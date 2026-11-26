@@ -742,21 +742,22 @@ async function fetchUserRepositories(username, token, org = '') {
 		try {
 			const storageData = await browser.storage.local.get(['startingDate', 'endingDate', 'yesterdayContribution']);
 
+			// Local calendar dates, like the report itself (toISOString() would give UTC dates)
 			let startDate;
 			let endDate;
 			if (storageData.yesterdayContribution) {
 				const today = new Date();
 				const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
-				startDate = yesterday.toISOString().split('T')[0];
-				endDate = today.toISOString().split('T')[0];
+				startDate = window.formatLocalDate(yesterday);
+				endDate = window.formatLocalDate(today);
 			} else if (storageData.startingDate && storageData.endingDate) {
 				startDate = storageData.startingDate;
 				endDate = storageData.endingDate;
 			} else {
 				const today = new Date();
 				const lastWeek = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7);
-				startDate = lastWeek.toISOString().split('T')[0];
-				endDate = today.toISOString().split('T')[0];
+				startDate = window.formatLocalDate(lastWeek);
+				endDate = window.formatLocalDate(today);
 			}
 
 			dateRange = `+created:${startDate}..${endDate}`;
@@ -765,8 +766,8 @@ async function fetchUserRepositories(username, token, org = '') {
 			console.warn('Could not determine date range, using last 30 days:', err);
 			const today = new Date();
 			const thirtyDaysAgo = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 30);
-			const startDate = thirtyDaysAgo.toISOString().split('T')[0];
-			const endDate = today.toISOString().split('T')[0];
+			const startDate = window.formatLocalDate(thirtyDaysAgo);
+			const endDate = window.formatLocalDate(today);
 			dateRange = `+created:${startDate}..${endDate}`;
 		}
 		const orgPart = buildGithubOrgQuery(org);
