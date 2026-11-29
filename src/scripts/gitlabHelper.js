@@ -1019,7 +1019,8 @@ if (window.PlatformRegistry) {
 
 				if (storageData.yesterdayContribution) {
 					const today = new Date();
-					const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
+					const yesterday = new Date(today);
+					yesterday.setDate(today.getDate() - 1);
 					startDate = window.formatLocalDate(yesterday);
 					endDate = window.formatLocalDate(today);
 				} else if (storageData.startingDate && storageData.endingDate) {

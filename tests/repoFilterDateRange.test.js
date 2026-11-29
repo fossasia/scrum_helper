@@ -75,6 +75,20 @@ describe('repo filter date range', () => {
 			}
 		});
 
+		it('goes back one calendar day after a spring forward night', async () => {
+			// 12:30 AM on 9 Mar in California, right after the 23 hour day on 8 Mar
+			process.env.TZ = 'America/Los_Angeles';
+			try {
+				vi.setSystemTime(new Date('2026-03-09T00:30:00-07:00'));
+				mockStorage({ yesterdayContribution: true });
+				await window.fetchUserRepositories('octocat', '', '');
+
+				expect(searchUrls()[0]).toContain('created:2026-03-08..2026-03-09');
+			} finally {
+				process.env.TZ = 'Asia/Kolkata';
+			}
+		});
+
 		it('uses the local last 7 days when no range is saved', async () => {
 			mockStorage({});
 			await window.fetchUserRepositories('octocat', '', '');
@@ -110,6 +124,19 @@ describe('repo filter date range', () => {
 
 			// after and before are exclusive, so they sit one day outside the range
 			expect(eventsUrl()).toContain('after=2026-11-24&before=2026-11-27');
+		});
+
+		it('goes back one calendar day after a spring forward night', async () => {
+			process.env.TZ = 'America/Los_Angeles';
+			try {
+				vi.setSystemTime(new Date('2026-03-09T00:30:00-07:00'));
+				mockStorage({ yesterdayContribution: true });
+				await window.PlatformRegistry.get('gitlab').fetchUserRepositories('octocat', '', '');
+
+				expect(eventsUrl()).toContain('after=2026-03-07&before=2026-03-10');
+			} finally {
+				process.env.TZ = 'Asia/Kolkata';
+			}
 		});
 
 		it('uses the local last 7 days when no range is saved', async () => {
