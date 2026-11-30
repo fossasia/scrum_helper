@@ -34,7 +34,7 @@
     "@tauri-apps/cli": "^2.12.5",
     "autoprefixer": "^10.7.0",
     "happy-dom": "^21.0.4",
-    "postcss": "^8.5.33",
+    "postcss": "^8.5.34",
     "tailwindcss": "^4.3.4",
     "vitest": "^5.1.1"
   },
