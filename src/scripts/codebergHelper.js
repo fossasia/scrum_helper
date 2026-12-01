@@ -256,6 +256,7 @@ class CodebergHelper {
 			fetching: false,
 			queue: [],
 		};
+		this.latestCall = 0;
 	}
 
 	/* ---------- CACHE ---------- */
@@ -378,6 +379,7 @@ class CodebergHelper {
 
 	async fetchCodebergData(username, startDate, endDate, token = null, showCommits = false) {
 		const cacheKey = `${this.baseUrl}-${username}-${startDate}-${endDate}-${getTokenMarker(token)}-${showCommits ? 'commits' : 'nocommits'}`;
+		const call = ++this.latestCall;
 
 		if (!this.cache.data && !this.cache.fetching) await this.loadFromStorage();
 
@@ -390,7 +392,9 @@ class CodebergHelper {
 			return this.cache.data;
 		}
 
-		if (!isCacheKeyMatch || !isCacheFresh) {
+		// Only the newest call changes the cache, so an older call that is still getting ready cannot take it over
+		const isNewestCall = call === this.latestCall;
+		if ((!isCacheKeyMatch || !isCacheFresh) && isNewestCall) {
 			this.cache.data = null;
 		}
 
@@ -401,9 +405,11 @@ class CodebergHelper {
 
 		// This request stays the current one for as long as this.cache.queue is this array
 		const queue = [];
-		this.cache.fetching = true;
-		this.cache.cacheKey = cacheKey;
-		this.cache.queue = queue;
+		if (isNewestCall) {
+			this.cache.fetching = true;
+			this.cache.cacheKey = cacheKey;
+			this.cache.queue = queue;
+		}
 
 		const headers = { Accept: 'application/json' };
 		if (token) headers.Authorization = `token ${token}`;

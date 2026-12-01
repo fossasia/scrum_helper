@@ -129,6 +129,7 @@ class GitLabHelper {
 			fetching: false,
 			queue: [],
 		};
+		this.latestCall = 0;
 	}
 
 	async getCacheTTL() {
@@ -176,6 +177,7 @@ class GitLabHelper {
 	}
 
 	async fetchGitLabData(username, startDate, endDate, token = null, orgName = '') {
+		const call = ++this.latestCall;
 		const itemsLocal = await browser.storage.local.get([
 			'showCommits',
 			'useRepoFilter',
@@ -224,7 +226,9 @@ class GitLabHelper {
 			return this.cache.data;
 		}
 
-		if (!isCacheKeyMatch) {
+		// Only the newest call changes the cache, so an older call that is still getting ready cannot take it over
+		const isNewestCall = call === this.latestCall;
+		if (!isCacheKeyMatch && isNewestCall) {
 			this.cache.data = null;
 		}
 
@@ -237,9 +241,11 @@ class GitLabHelper {
 
 		// This request stays the current one for as long as this.cache.queue is this array
 		const queue = [];
-		this.cache.fetching = true;
-		this.cache.cacheKey = cacheKey;
-		this.cache.queue = queue;
+		if (isNewestCall) {
+			this.cache.fetching = true;
+			this.cache.cacheKey = cacheKey;
+			this.cache.queue = queue;
+		}
 
 		// Build headers with optional token
 		const headers = {};

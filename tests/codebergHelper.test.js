@@ -200,6 +200,32 @@ describe('CodebergHelper', () => {
 				expect(helper.cache.fetching).toBe(false);
 			});
 
+			it('leaves the cache to the newest call when an older one is slow to get ready', async () => {
+				let releaseStorage;
+				const storageGate = new Promise((resolve) => {
+					releaseStorage = resolve;
+				});
+				let gated = false;
+				// alice's first read of the saved cache is held back until bob's report is done
+				browser.storage.local.get.mockImplementation(async (key) => {
+					if (key === 'codebergCache' && !gated) {
+						gated = true;
+						await storageGate;
+					}
+					return stored;
+				});
+
+				const aliceRequest = helper.fetchCodebergData('alice', '2026-09-01', '2026-09-20');
+				const bob = await helper.fetchCodebergData('bob', '2026-09-01', '2026-09-20');
+				releaseStorage();
+				releaseAlice();
+				const alice = await aliceRequest;
+
+				expect(alice.user.login).toBe('alice');
+				expect(helper.cache.cacheKey).toContain('-bob-');
+				expect(helper.cache.data).toBe(bob);
+			});
+
 			it('does not take over the cache when storage is read while another query starts', async () => {
 				const bobKey = `${helper.baseUrl}-bob-2026-09-01-2026-09-20-noauth-nocommits`;
 				stored.codebergCache = { data: { user: { login: 'old bob' } }, cacheKey: bobKey, timestamp: 1 };
@@ -208,8 +234,15 @@ describe('CodebergHelper', () => {
 					releaseStorage = resolve;
 				});
 				let gated = false;
+				let released = false;
+				let markBobRead;
+				const bobReadDone = new Promise((resolve) => {
+					markBobRead = resolve;
+				});
 				// bob's read of the saved cache is held back until alice's request has started
 				browser.storage.local.get.mockImplementation(async (key) => {
+					// the next read after the held one is bob's TTL read, so his storage load is done by then
+					if (released) markBobRead();
 					if (key === 'codebergCache' && !gated) {
 						gated = true;
 						await storageGate;
@@ -220,15 +253,18 @@ describe('CodebergHelper', () => {
 				const bobRequest = helper.fetchCodebergData('bob', '2026-09-01', '2026-09-20');
 				const aliceRequest = helper.fetchCodebergData('alice', '2026-09-01', '2026-09-20');
 				await aliceStarted;
+				released = true;
 				releaseStorage();
+				await bobReadDone;
 
-				const bob = await bobRequest;
+				// alice's request is still running, and the late read must not have replaced its key or data
+				expect(helper.cache.cacheKey).toContain('-alice-');
+				expect(helper.cache.data).toBeNull();
 				releaseAlice();
-				await aliceRequest;
+				const [bob, alice] = await Promise.all([bobRequest, aliceRequest]);
 
 				expect(bob.user.login).toBe('bob');
-				expect(helper.cache.cacheKey).toBe(bobKey);
-				expect(helper.cache.data).toBe(bob);
+				expect(helper.cache.data).toBe(alice);
 			});
 		});
 	});
