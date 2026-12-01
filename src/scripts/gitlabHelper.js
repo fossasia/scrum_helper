@@ -129,7 +129,8 @@ class GitLabHelper {
 			fetching: false,
 			queue: [],
 		};
-		this.latestCall = 0;
+		this.calls = 0;
+		this.ownerCall = 0;
 	}
 
 	async getCacheTTL() {
@@ -177,7 +178,7 @@ class GitLabHelper {
 	}
 
 	async fetchGitLabData(username, startDate, endDate, token = null, orgName = '') {
-		const call = ++this.latestCall;
+		const call = ++this.calls;
 		const itemsLocal = await browser.storage.local.get([
 			'showCommits',
 			'useRepoFilter',
@@ -226,9 +227,9 @@ class GitLabHelper {
 			return this.cache.data;
 		}
 
-		// Only the newest call changes the cache, so an older call that is still getting ready cannot take it over
-		const isNewestCall = call === this.latestCall;
-		if (!isCacheKeyMatch && isNewestCall) {
+		// A call only takes over the cache if it started after the call that owns it
+		const mayTakeCache = call > this.ownerCall;
+		if (!isCacheKeyMatch && mayTakeCache) {
 			this.cache.data = null;
 		}
 
@@ -241,7 +242,8 @@ class GitLabHelper {
 
 		// This request stays the current one for as long as this.cache.queue is this array
 		const queue = [];
-		if (isNewestCall) {
+		if (mayTakeCache) {
+			this.ownerCall = call;
 			this.cache.fetching = true;
 			this.cache.cacheKey = cacheKey;
 			this.cache.queue = queue;

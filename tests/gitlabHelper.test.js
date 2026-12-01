@@ -586,6 +586,17 @@ describe('GitLabHelper', () => {
 				expect(userLookups).toHaveLength(1);
 			});
 
+			it('shares one request when the same query is asked twice at once', async () => {
+				const first = helper.fetchGitLabData('alice', '2026-10-01', '2026-10-05');
+				const second = helper.fetchGitLabData('alice', '2026-10-01', '2026-10-05');
+				await aliceStarted;
+				releaseAlice();
+
+				expect(await second).toBe(await first);
+				const userLookups = global.fetch.mock.calls.filter(([url]) => url.includes('/users?username=alice'));
+				expect(userLookups).toHaveLength(1);
+			});
+
 			it('lets the newer query keep the cache when an older one finishes first', async () => {
 				let releaseBob;
 				let bobStarted;

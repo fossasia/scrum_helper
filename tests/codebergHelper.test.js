@@ -166,6 +166,16 @@ describe('CodebergHelper', () => {
 				expect(fetch.mock.calls.filter(([url]) => url.endsWith('/users/alice'))).toHaveLength(1);
 			});
 
+			it('shares one request when the same query is asked twice at once', async () => {
+				const first = helper.fetchCodebergData('alice', '2026-09-01', '2026-09-20');
+				const second = helper.fetchCodebergData('alice', '2026-09-01', '2026-09-20');
+				await aliceStarted;
+				releaseAlice();
+
+				expect(await second).toBe(await first);
+				expect(fetch.mock.calls.filter(([url]) => url.endsWith('/users/alice'))).toHaveLength(1);
+			});
+
 			it('lets the newer query keep the cache when an older one finishes first', async () => {
 				let releaseBob;
 				let bobStarted;
