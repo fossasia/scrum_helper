@@ -112,6 +112,125 @@ describe('CodebergHelper', () => {
 			expect(report.user.server).toBe('codeberg.org');
 			expect(fetch).toHaveBeenCalled();
 		});
+
+		describe('requests in flight', () => {
+			let releaseAlice;
+			let aliceStarted;
+
+			beforeEach(() => {
+				const aliceGate = new Promise((resolve) => {
+					releaseAlice = resolve;
+				});
+				let markStarted;
+				aliceStarted = new Promise((resolve) => {
+					markStarted = resolve;
+				});
+				// alice's user lookup waits until the test releases it, so her request stays in flight
+				vi.stubGlobal(
+					'fetch',
+					vi.fn(async (url) => {
+						if (url.endsWith('/users/alice')) {
+							markStarted();
+							await aliceGate;
+							return { ok: true, json: async () => ({ login: 'alice' }) };
+						}
+						if (url.endsWith('/users/bob')) return { ok: true, json: async () => ({ login: 'bob' }) };
+						return { ok: true, json: async () => [] };
+					}),
+				);
+			});
+
+			it('gives a different query its own data while another query is still loading', async () => {
+				const aliceRequest = helper.fetchCodebergData('alice', '2026-09-01', '2026-09-20');
+				await aliceStarted;
+
+				const bob = await helper.fetchCodebergData('bob', '2026-09-01', '2026-09-20');
+				releaseAlice();
+				const alice = await aliceRequest;
+
+				expect(bob.user.login).toBe('bob');
+				expect(alice.user.login).toBe('alice');
+				// alice's request finished last, but the cache still belongs to the newer query
+				expect(helper.cache.cacheKey).toContain('-bob-');
+				expect(helper.cache.data).toBe(bob);
+				expect(helper.cache.fetching).toBe(false);
+			});
+
+			it('still shares one request when the same query is asked for twice', async () => {
+				const first = helper.fetchCodebergData('alice', '2026-09-01', '2026-09-20');
+				await aliceStarted;
+				const second = helper.fetchCodebergData('alice', '2026-09-01', '2026-09-20');
+				releaseAlice();
+
+				expect(await second).toBe(await first);
+				expect(fetch.mock.calls.filter(([url]) => url.endsWith('/users/alice'))).toHaveLength(1);
+			});
+
+			it('lets the newer query keep the cache when an older one finishes first', async () => {
+				let releaseBob;
+				let bobStarted;
+				const bobGate = new Promise((resolve) => {
+					releaseBob = resolve;
+				});
+				const bobWaiting = new Promise((resolve) => {
+					bobStarted = resolve;
+				});
+				const fetchAliceOrBob = fetch;
+				vi.stubGlobal(
+					'fetch',
+					vi.fn(async (url, options) => {
+						if (url.endsWith('/users/bob')) {
+							bobStarted();
+							await bobGate;
+						}
+						return fetchAliceOrBob(url, options);
+					}),
+				);
+
+				const aliceRequest = helper.fetchCodebergData('alice', '2026-09-01', '2026-09-20');
+				await aliceStarted;
+				const bobRequest = helper.fetchCodebergData('bob', '2026-09-01', '2026-09-20');
+				await bobWaiting;
+				releaseAlice();
+				await aliceRequest;
+				releaseBob();
+				const bob = await bobRequest;
+
+				expect(helper.cache.data).toBe(bob);
+				expect(helper.cache.fetching).toBe(false);
+			});
+
+			it('does not take over the cache when storage is read while another query starts', async () => {
+				const bobKey = `${helper.baseUrl}-bob-2026-09-01-2026-09-20-noauth-nocommits`;
+				stored.codebergCache = { data: { user: { login: 'old bob' } }, cacheKey: bobKey, timestamp: 1 };
+				let releaseStorage;
+				const storageGate = new Promise((resolve) => {
+					releaseStorage = resolve;
+				});
+				let gated = false;
+				// bob's read of the saved cache is held back until alice's request has started
+				browser.storage.local.get.mockImplementation(async (key) => {
+					if (key === 'codebergCache' && !gated) {
+						gated = true;
+						await storageGate;
+					}
+					return stored;
+				});
+
+				const bobRequest = helper.fetchCodebergData('bob', '2026-09-01', '2026-09-20');
+				const aliceRequest = helper.fetchCodebergData('alice', '2026-09-01', '2026-09-20');
+				await aliceStarted;
+				releaseStorage();
+
+				const bob = await bobRequest;
+				releaseAlice();
+				await aliceRequest;
+
+				expect(bob.user.login).toBe('bob');
+				expect(helper.cache.cacheKey).toBe(bobKey);
+				expect(helper.cache.data).toBe(bob);
+			});
+		});
 	});
 
 	describe('mapCodebergReportItem', () => {

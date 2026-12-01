@@ -160,6 +160,8 @@ class GitLabHelper {
 	async loadFromStorage() {
 		try {
 			const items = await browser.storage.local.get(['gitlabCache']);
+			// A request that started or finished while storage was being read owns the cache now
+			if (this.cache.fetching || this.cache.data) return;
 			if (items.gitlabCache) {
 				this.cache.data = items.gitlabCache.data;
 				this.cache.cacheKey = items.gitlabCache.cacheKey;
@@ -226,14 +228,18 @@ class GitLabHelper {
 			this.cache.data = null;
 		}
 
-		if (this.cache.fetching) {
+		// Share a request in flight only when it is for this same query
+		if (this.cache.fetching && this.cache.cacheKey === cacheKey) {
 			return new Promise((resolve, reject) => {
 				this.cache.queue.push({ resolve, reject });
 			});
 		}
 
+		// This request stays the current one for as long as this.cache.queue is this array
+		const queue = [];
 		this.cache.fetching = true;
 		this.cache.cacheKey = cacheKey;
+		this.cache.queue = queue;
 
 		// Build headers with optional token
 		const headers = {};
@@ -544,29 +550,33 @@ class GitLabHelper {
 				issues: allIssues,
 				comments: [],
 			};
-			// Cache the data
-			this.cache.data = gitlabData;
-			this.cache.timestamp = Date.now();
+			// Only cache the data if no newer request has started since
+			if (this.cache.queue === queue) {
+				this.cache.data = gitlabData;
+				this.cache.timestamp = Date.now();
 
-			await this.saveToStorage(gitlabData);
+				await this.saveToStorage(gitlabData);
+			}
 
 			// Resolve queued calls
-			this.cache.queue.forEach(({ resolve }) => {
+			queue.forEach(({ resolve }) => {
 				resolve(gitlabData);
 			});
-			this.cache.queue = [];
 
 			return gitlabData;
 		} catch (err) {
 			console.error('GitLab Fetch Failed:', err);
 			// Reject queued calls on error
-			this.cache.queue.forEach(({ reject }) => {
+			queue.forEach(({ reject }) => {
 				reject(err);
 			});
-			this.cache.queue = [];
 			throw err;
 		} finally {
-			this.cache.fetching = false;
+			// Leave the in flight state alone if a newer request owns it
+			if (this.cache.queue === queue) {
+				this.cache.fetching = false;
+				this.cache.queue = [];
+			}
 		}
 	}
 

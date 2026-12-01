@@ -288,6 +288,8 @@ class CodebergHelper {
 	async loadFromStorage() {
 		try {
 			const res = await browser.storage.local.get('codebergCache');
+			// A request that started or finished while storage was being read owns the cache now
+			if (this.cache.fetching || this.cache.data) return;
 			if (res && res.codebergCache) {
 				const cached = res.codebergCache;
 				this.cache.data = cached.data;
@@ -377,7 +379,7 @@ class CodebergHelper {
 	async fetchCodebergData(username, startDate, endDate, token = null, showCommits = false) {
 		const cacheKey = `${this.baseUrl}-${username}-${startDate}-${endDate}-${getTokenMarker(token)}-${showCommits ? 'commits' : 'nocommits'}`;
 
-		if (!this.cache.data) await this.loadFromStorage();
+		if (!this.cache.data && !this.cache.fetching) await this.loadFromStorage();
 
 		const now = Date.now();
 		const ttl = await this.getCacheTTL();
@@ -392,12 +394,16 @@ class CodebergHelper {
 			this.cache.data = null;
 		}
 
-		if (this.cache.fetching) {
+		// Share a request in flight only when it is for this same query
+		if (this.cache.fetching && this.cache.cacheKey === cacheKey) {
 			return new Promise((resolve, reject) => this.cache.queue.push({ resolve, reject }));
 		}
 
+		// This request stays the current one for as long as this.cache.queue is this array
+		const queue = [];
 		this.cache.fetching = true;
 		this.cache.cacheKey = cacheKey;
+		this.cache.queue = queue;
 
 		const headers = { Accept: 'application/json' };
 		if (token) headers.Authorization = `token ${token}`;
@@ -545,22 +551,27 @@ class CodebergHelper {
 				comments: [],
 			};
 
-			this.cache.data = result;
-			this.cache.timestamp = Date.now();
+			// Only cache the result if no newer request has started since
+			if (this.cache.queue === queue) {
+				this.cache.data = result;
+				this.cache.timestamp = Date.now();
 
-			await this.saveToStorage(result);
+				await this.saveToStorage(result);
+			}
 
-			this.cache.queue.forEach((r) => r.resolve(result));
-			this.cache.queue = [];
+			queue.forEach((r) => r.resolve(result));
 
 			return result;
 		} catch (err) {
 			console.error('[Codeberg] Error:', err);
-			this.cache.queue.forEach((r) => r.reject(err));
-			this.cache.queue = [];
+			queue.forEach((r) => r.reject(err));
 			throw err;
 		} finally {
-			this.cache.fetching = false;
+			// Leave the in flight state alone if a newer request owns it
+			if (this.cache.queue === queue) {
+				this.cache.fetching = false;
+				this.cache.queue = [];
+			}
 		}
 	}
 
