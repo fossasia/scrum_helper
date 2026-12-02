@@ -118,6 +118,26 @@ function getTokenMarker(token) {
 	return `auth-${Math.abs(hash).toString(16)}`;
 }
 
+function buildGitLabRateLimitError(res) {
+	const utils = typeof window !== 'undefined' ? window.rateLimitUtils : null;
+	if (!utils?.isRateLimitResponse?.(res)) {
+		return null;
+	}
+	const resetTimestamp = utils.extractRateLimitReset(res);
+	if (typeof window !== 'undefined') {
+		window.showRateLimitWarning?.(resetTimestamp, 'GitLab');
+	}
+	const err = new Error(
+		utils.buildRateLimitMessage({
+			platform: 'GitLab',
+			resetTimestamp,
+			variant: 'error',
+		}),
+	);
+	err.rateLimited = true;
+	return err;
+}
+
 class GitLabHelper {
 	constructor(apiBaseUrl = DEFAULT_GITLAB_API_BASE_URL) {
 		this.baseUrl = normalizeGitLabApiBaseUrl(apiBaseUrl);
@@ -349,6 +369,8 @@ class GitLabHelper {
 				const userUrl = `${this.baseUrl}/users?username=${encodeURIComponent(username)}`;
 				const userRes = await fetch(userUrl, { headers });
 				if (!userRes.ok) {
+					const rateErr = buildGitLabRateLimitError(userRes);
+					if (rateErr) throw rateErr;
 					const err = new Error(
 						chrome?.i18n.getMessage('gitlabUserFetchError', [userRes.status, userRes.statusText]) ||
 							`Error fetching GitLab user: ${userRes.status} ${userRes.statusText}`,
@@ -373,6 +395,8 @@ class GitLabHelper {
 				const userUrl = `${this.baseUrl}/users?username=${encodeURIComponent(username)}`;
 				const userRes = await fetch(userUrl, { headers });
 				if (!userRes.ok) {
+					const rateErr = buildGitLabRateLimitError(userRes);
+					if (rateErr) throw rateErr;
 					const err = new Error(
 						chrome?.i18n.getMessage('gitlabUserFetchError', [userRes.status, userRes.statusText]) ||
 							`Error fetching GitLab user: ${userRes.status} ${userRes.statusText}`,
