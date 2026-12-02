@@ -43,6 +43,9 @@ window.fetch = async function (...args) {
 				const resetTimestamp = extractedReset ?? window.rateLimitResetByPlatform[detectedPlatform] ?? null;
 				if (detectedPlatform === 'GitHub') {
 					window.githubRateLimitExceeded = true;
+					if (!res.ok) {
+						window.githubRateLimitFailed = true;
+					}
 				}
 				if (!rateLimitWarningShownByPlatform[detectedPlatform]) {
 					rateLimitWarningShownByPlatform[detectedPlatform] = true;
@@ -409,6 +412,7 @@ function allIncluded(outputTarget = 'email') {
 	}
 	scrumGenerationInProgress = true;
 	window.githubRateLimitExceeded = false;
+	window.githubRateLimitFailed = false;
 	window.rateLimitResetByPlatform = {};
 	rateLimitWarningShownByPlatform = {};
 	console.log('allIncluded called with outputTarget:', outputTarget);
@@ -1446,7 +1450,8 @@ function allIncluded(outputTarget = 'email') {
 
 			// Cache the data only if no request failed (a 200 response with remaining=0 still completes the report)
 			const hasFailedRateLimitedRequest =
-				window.githubRateLimitExceeded && (!userCheckRes.ok || !issuesRes.ok || !prRes.ok);
+				Boolean(window.githubRateLimitFailed) ||
+				(window.githubRateLimitExceeded && (!userCheckRes.ok || !issuesRes.ok || !prRes.ok));
 			if (!hasFailedRateLimitedRequest) {
 				githubCache.data = { githubIssuesData, githubPrsReviewData, githubUserData };
 				githubCache.timestamp = Date.now();
