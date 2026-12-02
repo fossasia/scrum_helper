@@ -27,8 +27,33 @@
 		return null;
 	}
 
+	function parseRetryAfter(retryAfterRaw, nowMs) {
+		if (retryAfterRaw === null) return null;
+		if (/^\d+(\.\d+)?$/.test(retryAfterRaw)) {
+			const delaySeconds = Number(retryAfterRaw);
+			if (Number.isFinite(delaySeconds) && delaySeconds >= 0) {
+				return Math.ceil(nowMs / 1000) + Math.ceil(delaySeconds);
+			}
+			return null;
+		}
+		const parsedDate = Date.parse(retryAfterRaw);
+		if (Number.isFinite(parsedDate) && parsedDate > 0) {
+			return Math.floor(parsedDate / 1000);
+		}
+		return null;
+	}
+
 	function extractRateLimitReset(res, nowMs = Date.now()) {
 		if (!res || !res.headers) return null;
+
+		const remaining =
+			getHeaderValue(res.headers, 'x-ratelimit-remaining') ?? getHeaderValue(res.headers, 'ratelimit-remaining');
+		const retryAfterRaw = getHeaderValue(res.headers, 'retry-after');
+		const isSecondaryLimit = retryAfterRaw !== null && remaining !== null && remaining !== '0';
+		if (isSecondaryLimit) {
+			const retryTs = parseRetryAfter(retryAfterRaw, nowMs);
+			if (retryTs !== null) return retryTs;
+		}
 
 		const resetRaw = getHeaderValue(res.headers, 'x-ratelimit-reset') ?? getHeaderValue(res.headers, 'ratelimit-reset');
 		if (resetRaw !== null) {
@@ -38,22 +63,7 @@
 			}
 		}
 
-		const retryAfterRaw = getHeaderValue(res.headers, 'retry-after');
-		if (retryAfterRaw !== null) {
-			if (/^\d+(\.\d+)?$/.test(retryAfterRaw)) {
-				const delaySeconds = Number(retryAfterRaw);
-				if (Number.isFinite(delaySeconds) && delaySeconds >= 0) {
-					return Math.ceil(nowMs / 1000) + Math.ceil(delaySeconds);
-				}
-			} else {
-				const parsedDate = Date.parse(retryAfterRaw);
-				if (Number.isFinite(parsedDate) && parsedDate > 0) {
-					return Math.floor(parsedDate / 1000);
-				}
-			}
-		}
-
-		return null;
+		return parseRetryAfter(retryAfterRaw, nowMs);
 	}
 
 	function isRateLimitResponse(res) {
@@ -125,24 +135,18 @@
 		const resetText = formatRateLimitReset(resetTimestamp, nowMs);
 
 		if (variant === 'warning') {
-			if (resetText) {
-				return `Some data may be missing due to ${platformName} rate limit. ${resetText}. Please add or check your ${platformName} token in settings.`;
-			}
-			if (platformName === 'GitHub') {
-				const localized = getLocalizedMessage('rateLimitWarningMessage');
-				if (localized) return localized;
-			}
-			return `Some data may be missing due to ${platformName} rate limit. Please add or check your ${platformName} token in settings.`;
+			const localized = platformName === 'GitHub' ? getLocalizedMessage('rateLimitWarningMessage') : '';
+			const baseMsg =
+				localized ||
+				`Some data may be missing due to ${platformName} rate limit. Please add or check your ${platformName} token in settings.`;
+			return resetText ? `${baseMsg} ${resetText}.` : baseMsg;
 		}
 
-		if (resetText) {
-			return `${platformName} API rate limit exceeded. ${resetText}. Add or check your ${platformName} token in the Scrum Helper settings.`;
-		}
-		if (platformName === 'GitHub') {
-			const localized = getLocalizedMessage('rateLimitError');
-			if (localized) return localized;
-		}
-		return `${platformName} API rate limit exceeded. Please try again later or add/check your ${platformName} token in the Scrum Helper settings.`;
+		const localized = platformName === 'GitHub' ? getLocalizedMessage('rateLimitError') : '';
+		const baseMsg =
+			localized ||
+			`${platformName} API rate limit exceeded. Please try again later or add/check your ${platformName} token in the Scrum Helper settings.`;
+		return resetText ? `${baseMsg} ${resetText}.` : baseMsg;
 	}
 
 	const api = {

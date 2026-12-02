@@ -559,6 +559,7 @@ class CodebergHelper {
 								}
 							}
 						} catch (e) {
+							if (e?.rateLimited) throw e;
 							console.warn(`Failed to fetch issues for repo ${repo.name}:`, e);
 						}
 					}),

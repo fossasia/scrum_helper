@@ -1,4 +1,4 @@
-let rateLimitWarningShown = false;
+let rateLimitWarningShownByPlatform = {};
 const originalFetch = window.fetch;
 window.fetch = async function (...args) {
 	const res = await originalFetch(...args);
@@ -33,17 +33,22 @@ window.fetch = async function (...args) {
 				}
 			}
 			if (isRateLimit) {
-				const resetTimestamp = window.rateLimitUtils?.extractRateLimitReset?.(res) ?? null;
+				const extractedReset = window.rateLimitUtils?.extractRateLimitReset?.(res) ?? null;
+				if (!window.rateLimitResetByPlatform) {
+					window.rateLimitResetByPlatform = {};
+				}
+				if (extractedReset !== null) {
+					window.rateLimitResetByPlatform[detectedPlatform] = extractedReset;
+				}
+				const resetTimestamp = extractedReset ?? window.rateLimitResetByPlatform[detectedPlatform] ?? null;
 				if (detectedPlatform === 'GitHub') {
 					window.githubRateLimitExceeded = true;
 				}
-				window.rateLimitResetTimestamp = resetTimestamp;
-				window.rateLimitPlatform = detectedPlatform;
-				if (!rateLimitWarningShown) {
-					rateLimitWarningShown = true;
+				if (!rateLimitWarningShownByPlatform[detectedPlatform]) {
+					rateLimitWarningShownByPlatform[detectedPlatform] = true;
 					window.showRateLimitWarning?.(resetTimestamp, detectedPlatform);
 					setTimeout(() => {
-						rateLimitWarningShown = false;
+						rateLimitWarningShownByPlatform[detectedPlatform] = false;
 					}, 6000);
 				}
 			}
@@ -404,9 +409,8 @@ function allIncluded(outputTarget = 'email') {
 	}
 	scrumGenerationInProgress = true;
 	window.githubRateLimitExceeded = false;
-	window.rateLimitResetTimestamp = null;
-	window.rateLimitPlatform = null;
-	rateLimitWarningShown = false;
+	window.rateLimitResetByPlatform = {};
+	rateLimitWarningShownByPlatform = {};
 	console.log('allIncluded called with outputTarget:', outputTarget);
 
 	let scrumBody = null;
@@ -1016,11 +1020,13 @@ function allIncluded(outputTarget = 'email') {
 
 	function recordRateLimitReset(res, platformName = 'GitHub') {
 		const extracted = window.rateLimitUtils?.extractRateLimitReset?.(res) ?? null;
-		if (extracted !== null) {
-			window.rateLimitResetTimestamp = extracted;
+		if (!window.rateLimitResetByPlatform) {
+			window.rateLimitResetByPlatform = {};
 		}
-		window.rateLimitPlatform = platformName;
-		return window.rateLimitResetTimestamp ?? null;
+		if (extracted !== null) {
+			window.rateLimitResetByPlatform[platformName] = extracted;
+		}
+		return extracted ?? window.rateLimitResetByPlatform[platformName] ?? null;
 	}
 
 	/**
@@ -1281,7 +1287,7 @@ function allIncluded(outputTarget = 'email') {
 				const resetAt =
 					(isRateLimitResponse(issuesRes) ? recordRateLimitReset(issuesRes, 'GitHub') : null) ??
 					(isRateLimitResponse(prRes) ? recordRateLimitReset(prRes, 'GitHub') : null) ??
-					window.rateLimitResetTimestamp ??
+					window.rateLimitResetByPlatform?.GitHub ??
 					null;
 				window.showRateLimitWarning?.(resetAt, 'GitHub');
 			}
@@ -1357,8 +1363,9 @@ function allIncluded(outputTarget = 'email') {
 			}
 
 			if (window.githubRateLimitExceeded && !issuesRes.ok && !prRes.ok) {
-				const errMsg = getRateLimitErrorMessage(window.rateLimitResetTimestamp);
-				showRateLimitMessage(shouldProcess, window.rateLimitResetTimestamp);
+				const githubResetAt = window.rateLimitResetByPlatform?.GitHub ?? null;
+				const errMsg = getRateLimitErrorMessage(githubResetAt);
+				showRateLimitMessage(shouldProcess, githubResetAt);
 				throw new Error(errMsg);
 			}
 
@@ -1437,8 +1444,10 @@ function allIncluded(outputTarget = 'email') {
 				}
 			}
 
-			// Cache the data only if not rate-limited so incomplete results are not cached
-			if (!window.githubRateLimitExceeded) {
+			// Cache the data only if no request failed (a 200 response with remaining=0 still completes the report)
+			const hasFailedRateLimitedRequest =
+				window.githubRateLimitExceeded && (!userCheckRes.ok || !issuesRes.ok || !prRes.ok);
+			if (!hasFailedRateLimitedRequest) {
 				githubCache.data = { githubIssuesData, githubPrsReviewData, githubUserData };
 				githubCache.timestamp = Date.now();
 				await saveToStorage(githubCache.data);
@@ -1623,7 +1632,7 @@ function allIncluded(outputTarget = 'email') {
 		}
 	}
 
-	function getRateLimitErrorMessage(resetTimestamp = window.rateLimitResetTimestamp) {
+	function getRateLimitErrorMessage(resetTimestamp = window.rateLimitResetByPlatform?.GitHub ?? null) {
 		if (window.rateLimitUtils?.buildRateLimitMessage) {
 			return window.rateLimitUtils.buildRateLimitMessage({
 				platform: 'GitHub',
@@ -1637,7 +1646,10 @@ function allIncluded(outputTarget = 'email') {
 		);
 	}
 
-	function showRateLimitMessage(shouldProcess = true, resetTimestamp = window.rateLimitResetTimestamp) {
+	function showRateLimitMessage(
+		shouldProcess = true,
+		resetTimestamp = window.rateLimitResetByPlatform?.GitHub ?? null,
+	) {
 		const errMsg = getRateLimitErrorMessage(resetTimestamp);
 		if (outputTarget === 'popup' && shouldProcess) {
 			if (scrumReportEl) {

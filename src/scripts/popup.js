@@ -2037,7 +2037,8 @@ document.addEventListener('DOMContentLoaded', () => {
 						return;
 					}
 					if (validation.rateLimited) {
-						window.showRateLimitWarning?.(validation.resetAt ?? null, 'GitHub');
+						const platformLabel = platform === 'gitlab' ? 'GitLab' : platform === 'codeberg' ? 'Codeberg' : 'GitHub';
+						window.showRateLimitWarning?.(validation.resetAt ?? null, platformLabel);
 					}
 				}
 

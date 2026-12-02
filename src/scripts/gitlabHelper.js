@@ -495,6 +495,8 @@ class GitLabHelper {
 					try {
 						const projectMRsUrl = `${this.baseUrl}/projects/${project.id}/merge_requests?author_id=${userId}&created_after=${startDate}T00:00:00Z&created_before=${endDate}T23:59:59Z&per_page=100&order_by=updated_at&sort=desc`;
 						const projectMRsRes = await fetch(projectMRsUrl, { headers });
+						const mrRateErr = buildGitLabRateLimitError(projectMRsRes);
+						if (mrRateErr) throw mrRateErr;
 						if (projectMRsRes.ok) {
 							const projectMRs = await projectMRsRes.json();
 							allMergeRequests = allMergeRequests.concat(projectMRs);
@@ -502,6 +504,7 @@ class GitLabHelper {
 						// Add small delay to avoid rate limiting
 						await new Promise((resolve) => setTimeout(resolve, 100));
 					} catch (error) {
+						if (error?.rateLimited) throw error;
 						console.error(`Error fetching MRs for project ${project.name}:`, error);
 					}
 				}
@@ -511,6 +514,8 @@ class GitLabHelper {
 					try {
 						const projectIssuesUrl = `${this.baseUrl}/projects/${project.id}/issues?author_id=${userId}&created_after=${startDate}T00:00:00Z&created_before=${endDate}T23:59:59Z&per_page=100&order_by=updated_at&sort=desc`;
 						const projectIssuesRes = await fetch(projectIssuesUrl, { headers });
+						const issueRateErr = buildGitLabRateLimitError(projectIssuesRes);
+						if (issueRateErr) throw issueRateErr;
 						if (projectIssuesRes.ok) {
 							const projectIssues = await projectIssuesRes.json();
 							allIssues = allIssues.concat(projectIssues);
@@ -518,6 +523,7 @@ class GitLabHelper {
 						// Add small delay to avoid rate limiting
 						await new Promise((resolve) => setTimeout(resolve, 100));
 					} catch (error) {
+						if (error?.rateLimited) throw error;
 						console.error(`Error fetching issues for project ${project.name}:`, error);
 					}
 				}
@@ -859,6 +865,10 @@ if (window.PlatformRegistry) {
 					headers: { 'PRIVATE-TOKEN': trimmed },
 				});
 				if (res.status === 401) return { valid: false, status: 401, reason: 'invalid' };
+				if (window.rateLimitUtils?.isRateLimitResponse?.(res)) {
+					const resetAt = window.rateLimitUtils.extractRateLimitReset(res);
+					return resetAt != null ? { valid: true, rateLimited: true, resetAt } : { valid: true, rateLimited: true };
+				}
 				if (res.ok) return { valid: true, status: res.status };
 				return { valid: false, status: res.status, reason: 'error' };
 			} catch (err) {

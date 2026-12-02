@@ -63,6 +63,19 @@ describe('rateLimitUtils', () => {
 			expect(window.rateLimitUtils.extractRateLimitReset(res)).toBe(Math.floor(Date.parse(target) / 1000));
 		});
 
+		it('prefers Retry-After for secondary rate limits when remaining quota is non-zero', () => {
+			const nowMs = 1_700_000_000_000;
+			const nowSec = Math.floor(nowMs / 1000);
+			const res = {
+				headers: new Headers({
+					'x-ratelimit-remaining': '45',
+					'x-ratelimit-reset': String(nowSec + 600),
+					'Retry-After': '1200',
+				}),
+			};
+			expect(window.rateLimitUtils.extractRateLimitReset(res, nowMs)).toBe(nowSec + 1200);
+		});
+
 		it('returns null when reset headers are missing or invalid', () => {
 			expect(window.rateLimitUtils.extractRateLimitReset(null)).toBeNull();
 			expect(window.rateLimitUtils.extractRateLimitReset({ headers: {} })).toBeNull();
@@ -108,6 +121,8 @@ describe('rateLimitUtils', () => {
 	describe('formatRateLimitReset', () => {
 		const baseNowMs = 1_700_000_000_000;
 		const baseNowSec = Math.floor(baseNowMs / 1000);
+		const expectedClock = (tsSec) =>
+			new Date(tsSec * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
 		it('returns empty string for missing or invalid timestamps', () => {
 			expect(window.rateLimitUtils.formatRateLimitReset(null, baseNowMs)).toBe('');
@@ -118,31 +133,41 @@ describe('rateLimitUtils', () => {
 		});
 
 		it('formats past or immediate reset timestamps safely without negative values', () => {
-			const formatted = window.rateLimitUtils.formatRateLimitReset(baseNowSec - 5, baseNowMs);
-			expect(formatted).toMatch(/^Quota resets shortly \(at .+\)$/);
+			const target = baseNowSec - 5;
+			expect(window.rateLimitUtils.formatRateLimitReset(target, baseNowMs)).toBe(
+				`Quota resets shortly (at ${expectedClock(target)})`,
+			);
 		});
 
 		it('formats sub-minute countdowns', () => {
-			const formatted = window.rateLimitUtils.formatRateLimitReset(baseNowSec + 30, baseNowMs);
-			expect(formatted).toMatch(/^Quota resets in less than a minute \(at .+\)$/);
+			const target = baseNowSec + 30;
+			expect(window.rateLimitUtils.formatRateLimitReset(target, baseNowMs)).toBe(
+				`Quota resets in less than a minute (at ${expectedClock(target)})`,
+			);
 		});
 
 		it('uses singular minute for 1 minute', () => {
-			const formatted = window.rateLimitUtils.formatRateLimitReset(baseNowSec + 60, baseNowMs);
-			expect(formatted).toMatch(/^Quota resets in 1 minute \(at .+\)$/);
+			const target = baseNowSec + 60;
+			expect(window.rateLimitUtils.formatRateLimitReset(target, baseNowMs)).toBe(
+				`Quota resets in 1 minute (at ${expectedClock(target)})`,
+			);
 		});
 
 		it('formats multi-minute countdowns', () => {
-			const formatted = window.rateLimitUtils.formatRateLimitReset(baseNowSec + 18 * 60, baseNowMs);
-			expect(formatted).toMatch(/^Quota resets in 18 minutes \(at .+\)$/);
+			const target = baseNowSec + 18 * 60;
+			expect(window.rateLimitUtils.formatRateLimitReset(target, baseNowMs)).toBe(
+				`Quota resets in 18 minutes (at ${expectedClock(target)})`,
+			);
 		});
 
 		it('formats exact and mixed hour countdowns', () => {
-			expect(window.rateLimitUtils.formatRateLimitReset(baseNowSec + 60 * 60, baseNowMs)).toMatch(
-				/^Quota resets in 1 hour \(at .+\)$/,
+			const oneHour = baseNowSec + 60 * 60;
+			const mixedHours = baseNowSec + 75 * 60;
+			expect(window.rateLimitUtils.formatRateLimitReset(oneHour, baseNowMs)).toBe(
+				`Quota resets in 1 hour (at ${expectedClock(oneHour)})`,
 			);
-			expect(window.rateLimitUtils.formatRateLimitReset(baseNowSec + 75 * 60, baseNowMs)).toMatch(
-				/^Quota resets in 1h 15m \(at .+\)$/,
+			expect(window.rateLimitUtils.formatRateLimitReset(mixedHours, baseNowMs)).toBe(
+				`Quota resets in 1h 15m (at ${expectedClock(mixedHours)})`,
 			);
 		});
 	});
@@ -173,6 +198,23 @@ describe('rateLimitUtils', () => {
 			expect(errorMsg).toContain('Codeberg token');
 		});
 
+		it('preserves translated i18n messages when resetTimestamp is provided', () => {
+			const spy = vi
+				.spyOn(chrome.i18n, 'getMessage')
+				.mockImplementation((key) =>
+					key === 'rateLimitWarningMessage' ? 'Einige Daten fehlen aufgrund des GitHub-Limits.' : key,
+				);
+			const warningMsg = window.rateLimitUtils.buildRateLimitMessage({
+				platform: 'GitHub',
+				resetTimestamp: resetSec,
+				variant: 'warning',
+				nowMs: baseNowMs,
+			});
+			expect(warningMsg).toContain('Einige Daten fehlen aufgrund des GitHub-Limits.');
+			expect(warningMsg).toContain('Quota resets in 15 minutes');
+			spy.mockRestore();
+		});
+
 		it('falls back to standard message when resetTimestamp is absent', () => {
 			const warningMsg = window.rateLimitUtils.buildRateLimitMessage({
 				platform: 'GitLab',
@@ -197,8 +239,14 @@ describe('rateLimitUtils', () => {
 	});
 
 	describe('platform helper integration', () => {
-		it('surfaces RateLimit-Reset countdown for GitLab HTTP 429 responses', async () => {
-			const futureReset = Math.floor(Date.now() / 1000) + 12 * 60;
+		it('surfaces exact RateLimit-Reset countdown for GitLab HTTP 429 responses', async () => {
+			const nowMs = 1_700_000_000_000;
+			vi.spyOn(Date, 'now').mockReturnValue(nowMs);
+			const futureReset = Math.floor(nowMs / 1000) + 12 * 60;
+			const expectedClock = new Date(futureReset * 1000).toLocaleTimeString([], {
+				hour: 'numeric',
+				minute: '2-digit',
+			});
 			const warnSpy = vi.fn();
 			window.showRateLimitWarning = warnSpy;
 			const originalFetch = global.fetch;
@@ -212,7 +260,7 @@ describe('rateLimitUtils', () => {
 			try {
 				const gitlab = new GitLabHelper();
 				await expect(gitlab.fetchGitLabData('alice', '2026-01-01', '2026-01-02')).rejects.toThrow(
-					/GitLab API rate limit exceeded\. Quota resets in \d+ minutes/,
+					`Quota resets in 12 minutes (at ${expectedClock})`,
 				);
 				expect(warnSpy).toHaveBeenCalledWith(futureReset, 'GitLab');
 			} finally {
@@ -221,8 +269,14 @@ describe('rateLimitUtils', () => {
 			}
 		});
 
-		it('surfaces X-RateLimit-Reset countdown for Codeberg HTTP 429 responses', async () => {
-			const futureReset = Math.floor(Date.now() / 1000) + 8 * 60;
+		it('surfaces exact X-RateLimit-Reset countdown for Codeberg HTTP 429 responses', async () => {
+			const nowMs = 1_700_000_000_000;
+			vi.spyOn(Date, 'now').mockReturnValue(nowMs);
+			const futureReset = Math.floor(nowMs / 1000) + 8 * 60;
+			const expectedClock = new Date(futureReset * 1000).toLocaleTimeString([], {
+				hour: 'numeric',
+				minute: '2-digit',
+			});
 			const warnSpy = vi.fn();
 			window.showRateLimitWarning = warnSpy;
 			const originalFetch = global.fetch;
@@ -236,7 +290,7 @@ describe('rateLimitUtils', () => {
 			try {
 				const codeberg = new CodebergHelper();
 				await expect(codeberg.fetchCodebergData('bob', '2026-01-01', '2026-01-02')).rejects.toThrow(
-					/Codeberg API rate limit exceeded\. Quota resets in \d+ minutes/,
+					`Quota resets in 8 minutes (at ${expectedClock})`,
 				);
 				expect(warnSpy).toHaveBeenCalledWith(futureReset, 'Codeberg');
 			} finally {
