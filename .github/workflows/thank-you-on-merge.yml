@@ -21,24 +21,51 @@ jobs:
         uses: actions/github-script@v7
         with:
           script: |
-            const { data: prs } = await github.rest.repos.listPullRequestsAssociatedWithCommit({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              commit_sha: context.sha
-            });
-
-            const mergedPrs = prs.filter(
-              (pr) => pr.merged_at && pr.user?.type !== 'Bot'
+            const commitShas = Array.from(
+              new Set(
+                context.payload.commits?.length
+                  ? context.payload.commits.map((c) => c.id).filter(Boolean)
+                  : [context.sha]
+              )
             );
 
-            if (mergedPrs.length === 0) {
-              core.info('No merged non-bot PR associated with this commit.');
+            const mergedPrsByNumber = new Map();
+            for (const commitSha of commitShas) {
+              const { data: prs } = await github.rest.repos.listPullRequestsAssociatedWithCommit({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                commit_sha: commitSha
+              });
+              for (const pr of prs) {
+                if (pr.merged_at && pr.user?.login && pr.user.type !== 'Bot') {
+                  mergedPrsByNumber.set(pr.number, pr);
+                }
+              }
+            }
+
+            if (mergedPrsByNumber.size === 0) {
+              core.info('No merged non-bot PR associated with this push.');
               return;
             }
 
-            for (const pr of mergedPrs) {
+            const marker = 'Thank you for your contribution to FOSSASIA';
+            for (const pr of mergedPrsByNumber.values()) {
+              const comments = await github.paginate(github.rest.issues.listComments, {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: pr.number,
+                per_page: 100
+              });
+              const alreadyThanked = comments.some(
+                (c) => c.user?.type === 'Bot' && c.body?.includes(marker)
+              );
+              if (alreadyThanked) {
+                core.info(`PR #${pr.number} already has a thank-you comment; skipping.`);
+                continue;
+              }
+
               const author = pr.user.login;
-              const body = `Thank you for your contribution to FOSSASIA, @${author}! We appreciate your help in making this project better.`;
+              const body = `${marker}, @${author}! We appreciate your help in making this project better.`;
 
               await github.rest.issues.createComment({
                 owner: context.repo.owner,
