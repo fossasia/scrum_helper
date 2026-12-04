@@ -21,14 +21,21 @@ class EmailClientAdapter {
 		if (!clientType) return false;
 		const elements = this.getEditorElements();
 		if (!elements || !elements.subject) return false;
-		const currentSubject = (elements.subject.value || elements.subject.innerText || elements.subject.textContent || '').trim();
+		const currentSubject = (
+			elements.subject.value ||
+			elements.subject.innerText ||
+			elements.subject.textContent ||
+			''
+		).trim();
 		const isReplySubject = /^(?:re|fwd|fw)(?:\[\d+\])?\s*:/i.test(currentSubject);
 		let isReplyContext = false;
 
 		switch (clientType) {
 			case 'gmail': {
-				const editor = document.querySelector('.Am.Al.editable.LW-avf');
-				const isNewWindow = editor ? !!editor.closest('div[role="dialog"]') : false;
+				const editor = elements.body || document.querySelector('.Am.Al.editable.LW-avf');
+				const isNewWindow = editor
+					? !!(editor.closest('div[role="dialog"]') || editor.closest('[role="dialog"]'))
+					: false;
 				isReplyContext = !isNewWindow;
 				break;
 			}

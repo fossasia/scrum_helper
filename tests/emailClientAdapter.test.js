@@ -158,6 +158,22 @@ describe('EmailClientAdapter isNewConversation', () => {
 			expect(window.emailClientAdapter.isNewConversation()).toBe(true);
 		});
 
+		it('should classify focused Gmail dialog compose as new conversation even when an inline reply exists earlier in DOM', () => {
+			window.happyDOM.setURL('https://mail.google.com/');
+			document.body.innerHTML = `
+				<input name="subjectbox" tabindex="1" value="Old Thread" />
+				<div class="Am Al editable LW-avf" contenteditable="true" role="textbox"></div>
+				<div role="dialog">
+					<input name="subjectbox" tabindex="1" value="Fresh Topic" />
+					<div id="focused-dialog-editor" class="Am Al editable LW-avf" contenteditable="true" role="textbox" tabindex="0"></div>
+				</div>
+			`;
+			const dialogEditor = document.getElementById('focused-dialog-editor');
+			dialogEditor.focus();
+			expect(document.activeElement).toBe(dialogEditor);
+			expect(window.emailClientAdapter.isNewConversation()).toBe(true);
+		});
+
 		it('should recognize reply in Yahoo when compose header title indicates reply', () => {
 			window.happyDOM.setURL('https://mail.yahoo.com/');
 			document.body.innerHTML = `
