@@ -285,7 +285,19 @@ class EmailClientAdapter {
 			if (selection && selection.rangeCount > 0) {
 				const range = selection.getRangeAt(0);
 				if (element.contains(range.startContainer)) {
-					const quotedRoot = this.findQuotedRoot(element, range.startContainer);
+					let quotedRoot = this.findQuotedRoot(element, range.startContainer);
+					if (!quotedRoot) {
+						const rplyFwd = element.querySelector?.('#divRplyFwdMsg');
+						if (rplyFwd?.parentNode) {
+							const dividerRange = document.createRange();
+							dividerRange.setStartBefore(rplyFwd);
+							dividerRange.collapse(true);
+							const startToStart = typeof Range !== 'undefined' ? Range.START_TO_START : 0;
+							if (range.compareBoundaryPoints(startToStart, dividerRange) > 0) {
+								quotedRoot = rplyFwd;
+							}
+						}
+					}
 					if (quotedRoot && quotedRoot.parentNode) {
 						range.setStartBefore(quotedRoot);
 						range.collapse(true);

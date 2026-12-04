@@ -376,5 +376,38 @@ describe('EmailClientAdapter isNewConversation', () => {
 			expect(secondResult).toEqual({ success: true, alreadyInserted: true });
 			expect(bodyEditor.innerHTML).not.toContain('Duplicate Gmail Attempt');
 		});
+
+		it('should move Outlook caret at editor end after #divRplyFwdMsg before the divider so repeat calls do not duplicate', async () => {
+			window.happyDOM.setURL('https://outlook.live.com/');
+			document.body.innerHTML = `
+				<input aria-label="Subject" type="text" />
+				<div role="textbox" contenteditable="true" aria-multiline="true">
+					<p>Reply top</p>
+					<div id="divRplyFwdMsg">From: Alice</div>
+					<div>Quoted history</div>
+				</div>
+			`;
+			const subjectInput = document.querySelector('input[aria-label="Subject"]');
+			const bodyEditor = document.querySelector('div[role="textbox"][contenteditable="true"]');
+			subjectInput.value = 'RE: Outlook End Caret';
+
+			const range = document.createRange();
+			range.setStart(bodyEditor, bodyEditor.childNodes.length);
+			range.collapse(true);
+			const selection = window.getSelection();
+			selection.removeAllRanges();
+			selection.addRange(range);
+
+			const firstResult = await window.injectIntoEmailEditor('<p>Moved Before Divider</p>', '[Scrum] - Generated');
+			expect(firstResult).toEqual({ success: true });
+			expect(window.isReportAlreadyInserted(bodyEditor)).toBe(true);
+			const inserted = bodyEditor.querySelector('.scrum-helper-report-wrapper');
+			const divider = document.getElementById('divRplyFwdMsg');
+			expect(divider.compareDocumentPosition(inserted) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+
+			const secondResult = await window.injectIntoEmailEditor('<p>Duplicate End Attempt</p>', '[Scrum] - Generated');
+			expect(secondResult).toEqual({ success: true, alreadyInserted: true });
+			expect(bodyEditor.innerHTML).not.toContain('Duplicate End Attempt');
+		});
 	});
 });
