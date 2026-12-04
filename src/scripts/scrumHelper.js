@@ -3197,12 +3197,10 @@ function isReportAlreadyInserted(el) {
 		return false;
 	}
 
-	const QUOTED_CONTAINER_SELECTOR = 'blockquote, .gmail_quote, .gmail_extra, #divRplyFwdMsg, .yahoo_quoted';
 	if (el.querySelectorAll) {
 		const wrappers = el.querySelectorAll('.scrum-helper-report-wrapper, #scrum-helper-report-wrapper');
 		for (const wrapper of wrappers) {
-			const quoted = wrapper.closest?.(QUOTED_CONTAINER_SELECTOR);
-			if (quoted && quoted !== el && el.contains(quoted)) {
+			if (window.emailClientAdapter?.findQuotedRoot?.(el, wrapper)) {
 				continue;
 			}
 			// If an active wrapper exists outside quoted history, ensure it is non-empty

@@ -320,5 +320,61 @@ describe('EmailClientAdapter isNewConversation', () => {
 			expect(subjectInput.value).toBe('[Scrum] - Fresh');
 			expect(bodyEditor.innerHTML).toContain('Delayed Subject Report');
 		});
+
+		it('should ignore sibling quoted reports after Outlook #divRplyFwdMsg and count reports above it', async () => {
+			window.happyDOM.setURL('https://outlook.live.com/');
+			document.body.innerHTML = `
+				<input aria-label="Subject" type="text" />
+				<div role="textbox" contenteditable="true" aria-multiline="true">
+					<p>Reply notes</p>
+					<div id="divRplyFwdMsg">From: Alice</div>
+					<div><div class="scrum-helper-report-wrapper">Earlier thread report</div></div>
+				</div>
+			`;
+			const subjectInput = document.querySelector('input[aria-label="Subject"]');
+			const bodyEditor = document.querySelector('div[role="textbox"][contenteditable="true"]');
+			subjectInput.value = 'RE: Outlook Thread';
+
+			expect(window.isReportAlreadyInserted(bodyEditor)).toBe(false);
+			const firstResult = await window.injectIntoEmailEditor('<p>Current Outlook Reply</p>', '[Scrum] - Generated');
+			expect(firstResult).toEqual({ success: true });
+			expect(bodyEditor.innerHTML).toContain('Current Outlook Reply');
+			expect(window.isReportAlreadyInserted(bodyEditor)).toBe(true);
+
+			const secondResult = await window.injectIntoEmailEditor('<p>Duplicate Attempt</p>', '[Scrum] - Generated');
+			expect(secondResult).toEqual({ success: true, alreadyInserted: true });
+			expect(bodyEditor.innerHTML).not.toContain('Duplicate Attempt');
+		});
+
+		it('should move Gmail caret out of quoted history before inserting so repeat calls do not duplicate', async () => {
+			window.happyDOM.setURL('https://mail.google.com/');
+			document.body.innerHTML = `
+				<input name="subjectbox" tabindex="1" value="Re: Gmail Thread" />
+				<div class="Am Al editable LW-avf" contenteditable="true" role="textbox">
+					<p>Draft intro</p>
+					<div class="gmail_quote"><span id="quoted-caret">Quoted text</span></div>
+				</div>
+			`;
+			const bodyEditor = document.querySelector('.Am.Al.editable.LW-avf');
+			const quotedSpan = document.getElementById('quoted-caret');
+
+			const range = document.createRange();
+			range.setStart(quotedSpan.firstChild, 0);
+			range.collapse(true);
+			const selection = window.getSelection();
+			selection.removeAllRanges();
+			selection.addRange(range);
+
+			const firstResult = await window.injectIntoEmailEditor('<p>Gmail Reply Report</p>', '[Scrum] - Generated');
+			expect(firstResult).toEqual({ success: true });
+			const activeWrapper = bodyEditor.querySelector('.scrum-helper-report-wrapper');
+			expect(activeWrapper).not.toBeNull();
+			expect(activeWrapper.closest('.gmail_quote')).toBeNull();
+			expect(window.isReportAlreadyInserted(bodyEditor)).toBe(true);
+
+			const secondResult = await window.injectIntoEmailEditor('<p>Duplicate Gmail Attempt</p>', '[Scrum] - Generated');
+			expect(secondResult).toEqual({ success: true, alreadyInserted: true });
+			expect(bodyEditor.innerHTML).not.toContain('Duplicate Gmail Attempt');
+		});
 	});
 });

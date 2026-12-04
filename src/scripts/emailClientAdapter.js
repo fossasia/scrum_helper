@@ -1,3 +1,5 @@
+const QUOTED_CONTAINER_SELECTOR = 'blockquote, .gmail_quote, .gmail_extra, #divRplyFwdMsg, .yahoo_quoted';
+
 const CLIENT_PATTERNS = [
 	{ id: 'google-groups', match: (hostname) => hostname === 'groups.google.com' },
 	{ id: 'gmail', match: (hostname) => hostname === 'mail.google.com' },
@@ -245,6 +247,36 @@ class EmailClientAdapter {
 		});
 	}
 
+	findQuotedRoot(editorEl, node) {
+		if (!editorEl || !node) return null;
+		const elNode = node.nodeType === 1 ? node : node.parentElement;
+		if (!elNode || !editorEl.contains(elNode)) return null;
+
+		let outermostQuoted = null;
+		let cur = elNode;
+		while (cur && cur !== editorEl) {
+			if (cur.matches?.(QUOTED_CONTAINER_SELECTOR)) {
+				outermostQuoted = cur;
+			}
+			cur = cur.parentElement;
+		}
+		if (outermostQuoted) {
+			return outermostQuoted;
+		}
+
+		const rplyFwd = editorEl.querySelector?.('#divRplyFwdMsg');
+		if (
+			rplyFwd &&
+			rplyFwd !== elNode &&
+			editorEl.contains(rplyFwd) &&
+			typeof Node !== 'undefined' &&
+			rplyFwd.compareDocumentPosition(elNode) & Node.DOCUMENT_POSITION_FOLLOWING
+		) {
+			return rplyFwd;
+		}
+		return null;
+	}
+
 	insertHtmlAtCursorOrPrepend(element, content) {
 		const sanitizedContent = sanitizeHtml(content);
 
@@ -253,7 +285,11 @@ class EmailClientAdapter {
 			if (selection && selection.rangeCount > 0) {
 				const range = selection.getRangeAt(0);
 				if (element.contains(range.startContainer)) {
-					if (!range.collapsed) {
+					const quotedRoot = this.findQuotedRoot(element, range.startContainer);
+					if (quotedRoot && quotedRoot.parentNode) {
+						range.setStartBefore(quotedRoot);
+						range.collapse(true);
+					} else if (!range.collapsed) {
 						range.collapse(true);
 					}
 
