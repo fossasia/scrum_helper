@@ -112,6 +112,7 @@ function formatDate(dateString) {
 }
 
 window.formatDate = formatDate;
+window.formatLocalDate = formatLocalDate;
 
 // Converts cacheInput (minutes) to a TTL in ms, falling back to 10 minutes for invalid values.
 function resolveCacheTtlMs(cacheInput) {

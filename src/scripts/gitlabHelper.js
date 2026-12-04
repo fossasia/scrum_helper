@@ -1009,6 +1009,7 @@ if (window.PlatformRegistry) {
 			}
 			const userId = users[0].id;
 
+			// Local calendar dates, like the report itself (toISOString() would give UTC dates)
 			let startDate;
 			let endDate;
 			try {
@@ -1018,24 +1019,25 @@ if (window.PlatformRegistry) {
 
 				if (storageData.yesterdayContribution) {
 					const today = new Date();
-					const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
-					startDate = yesterday.toISOString().split('T')[0];
-					endDate = today.toISOString().split('T')[0];
+					const yesterday = new Date(today);
+					yesterday.setDate(today.getDate() - 1);
+					startDate = window.formatLocalDate(yesterday);
+					endDate = window.formatLocalDate(today);
 				} else if (storageData.startingDate && storageData.endingDate) {
 					startDate = storageData.startingDate;
 					endDate = storageData.endingDate;
 				} else {
 					const today = new Date();
 					const lastWeek = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7);
-					startDate = lastWeek.toISOString().split('T')[0];
-					endDate = today.toISOString().split('T')[0];
+					startDate = window.formatLocalDate(lastWeek);
+					endDate = window.formatLocalDate(today);
 				}
 			} catch (err) {
 				console.warn('[GitLab repo filter] Could not determine date range, using last 30 days:', err);
 				const today = new Date();
 				const thirtyDaysAgo = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 30);
-				startDate = thirtyDaysAgo.toISOString().split('T')[0];
-				endDate = today.toISOString().split('T')[0];
+				startDate = window.formatLocalDate(thirtyDaysAgo);
+				endDate = window.formatLocalDate(today);
 			}
 
 			const prevDay = new Date(new Date(startDate).getTime() - 24 * 60 * 60 * 1000);
