@@ -1,3 +1,5 @@
+const QUOTED_CONTAINER_SELECTOR = 'blockquote, .gmail_quote, .gmail_extra, #divRplyFwdMsg, .yahoo_quoted';
+
 const CLIENT_PATTERNS = [
 	{ id: 'google-groups', match: (hostname) => hostname === 'groups.google.com' },
 	{ id: 'gmail', match: (hostname) => hostname === 'mail.google.com' },
@@ -21,25 +23,36 @@ class EmailClientAdapter {
 		if (!clientType) return false;
 		const elements = this.getEditorElements();
 		if (!elements || !elements.subject) return false;
-		const currentSubject = elements.subject.value || '';
-		const isReplySubject = currentSubject.startsWith('Re:') || currentSubject.startsWith('Fwd:');
+		const currentSubject = (
+			elements.subject.value ||
+			elements.subject.innerText ||
+			elements.subject.textContent ||
+			''
+		).trim();
+		const isReplySubject = /^(?:re|fwd|fw)(?:\[\d+\])?\s*:/i.test(currentSubject);
 		let isReplyContext = false;
 
 		switch (clientType) {
 			case 'gmail': {
-				const editor = document.querySelector('.Am.Al.editable.LW-avf');
-				const isNewWindow = editor ? !!editor.closest('div[role="dialog"]') : false;
+				const editor = elements.body || document.querySelector('.Am.Al.editable.LW-avf');
+				const isNewWindow = editor
+					? !!(editor.closest('div[role="dialog"]') || editor.closest('[role="dialog"]'))
+					: false;
 				isReplyContext = !isNewWindow;
 				break;
 			}
 
 			case 'outlook': {
-				isReplyContext = !!document.querySelector('[aria-label="Reply"]');
+				const composeRoot =
+					(elements.body || elements.subject).closest?.('[role="dialog"], .compose-editor') || document;
+				isReplyContext = !!composeRoot.querySelector('[aria-label="Reply"]');
 				break;
 			}
 
 			case 'yahoo': {
-				const header = document.querySelector('[data-test-id="compose-header-title"]');
+				const composeRoot =
+					(elements.body || elements.subject).closest?.('[role="dialog"], .compose-editor') || document;
+				const header = composeRoot.querySelector('[data-test-id="compose-header-title"]');
 				if (header) {
 					const title = header.innerText.trim().toLowerCase();
 					isReplyContext = title.includes('reply') || title.includes('forward');
@@ -234,6 +247,36 @@ class EmailClientAdapter {
 		});
 	}
 
+	findQuotedRoot(editorEl, node) {
+		if (!editorEl || !node) return null;
+		const elNode = node.nodeType === 1 ? node : node.parentElement;
+		if (!elNode || !editorEl.contains(elNode)) return null;
+
+		let outermostQuoted = null;
+		let cur = elNode;
+		while (cur && cur !== editorEl) {
+			if (cur.matches?.(QUOTED_CONTAINER_SELECTOR)) {
+				outermostQuoted = cur;
+			}
+			cur = cur.parentElement;
+		}
+		if (outermostQuoted) {
+			return outermostQuoted;
+		}
+
+		const rplyFwd = editorEl.querySelector?.('#divRplyFwdMsg');
+		if (
+			rplyFwd &&
+			rplyFwd !== elNode &&
+			editorEl.contains(rplyFwd) &&
+			typeof Node !== 'undefined' &&
+			rplyFwd.compareDocumentPosition(elNode) & Node.DOCUMENT_POSITION_FOLLOWING
+		) {
+			return rplyFwd;
+		}
+		return null;
+	}
+
 	insertHtmlAtCursorOrPrepend(element, content) {
 		const sanitizedContent = sanitizeHtml(content);
 
@@ -242,7 +285,25 @@ class EmailClientAdapter {
 			if (selection && selection.rangeCount > 0) {
 				const range = selection.getRangeAt(0);
 				if (element.contains(range.startContainer)) {
-					range.deleteContents();
+					let quotedRoot = this.findQuotedRoot(element, range.startContainer);
+					if (!quotedRoot) {
+						const rplyFwd = element.querySelector?.('#divRplyFwdMsg');
+						if (rplyFwd?.parentNode) {
+							const dividerRange = document.createRange();
+							dividerRange.setStartBefore(rplyFwd);
+							dividerRange.collapse(true);
+							const startToStart = typeof Range !== 'undefined' ? Range.START_TO_START : 0;
+							if (range.compareBoundaryPoints(startToStart, dividerRange) > 0) {
+								quotedRoot = this.findQuotedRoot(element, rplyFwd) || rplyFwd;
+							}
+						}
+					}
+					if (quotedRoot && quotedRoot.parentNode) {
+						range.setStartBefore(quotedRoot);
+						range.collapse(true);
+					} else if (!range.collapsed) {
+						range.collapse(true);
+					}
 
 					const parser = new DOMParser();
 					const parsedDoc = parser.parseFromString(sanitizedContent, 'text/html');
