@@ -294,7 +294,7 @@ class EmailClientAdapter {
 							dividerRange.collapse(true);
 							const startToStart = typeof Range !== 'undefined' ? Range.START_TO_START : 0;
 							if (range.compareBoundaryPoints(startToStart, dividerRange) > 0) {
-								quotedRoot = rplyFwd;
+								quotedRoot = this.findQuotedRoot(element, rplyFwd) || rplyFwd;
 							}
 						}
 					}

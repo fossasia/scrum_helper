@@ -409,5 +409,40 @@ describe('EmailClientAdapter isNewConversation', () => {
 			expect(secondResult).toEqual({ success: true, alreadyInserted: true });
 			expect(bodyEditor.innerHTML).not.toContain('Duplicate End Attempt');
 		});
+
+		it('should move Outlook caret at editor end outside an enclosing blockquote wrapping #divRplyFwdMsg', async () => {
+			window.happyDOM.setURL('https://outlook.live.com/');
+			document.body.innerHTML = `
+				<input aria-label="Subject" type="text" />
+				<div role="textbox" contenteditable="true" aria-multiline="true">
+					<p>Reply top</p>
+					<blockquote>
+						<div id="divRplyFwdMsg">From: Alice</div>
+						<div>Quoted history</div>
+					</blockquote>
+				</div>
+			`;
+			const subjectInput = document.querySelector('input[aria-label="Subject"]');
+			const bodyEditor = document.querySelector('div[role="textbox"][contenteditable="true"]');
+			subjectInput.value = 'RE: Outlook Blockquote Divider';
+
+			const range = document.createRange();
+			range.setStart(bodyEditor, bodyEditor.childNodes.length);
+			range.collapse(true);
+			const selection = window.getSelection();
+			selection.removeAllRanges();
+			selection.addRange(range);
+
+			const firstResult = await window.injectIntoEmailEditor('<p>Outside Enclosing Blockquote</p>', '[Scrum] - Generated');
+			expect(firstResult).toEqual({ success: true });
+			const inserted = bodyEditor.querySelector('.scrum-helper-report-wrapper');
+			expect(inserted).not.toBeNull();
+			expect(inserted.closest('blockquote')).toBeNull();
+			expect(window.isReportAlreadyInserted(bodyEditor)).toBe(true);
+
+			const secondResult = await window.injectIntoEmailEditor('<p>Duplicate Enclosing Attempt</p>', '[Scrum] - Generated');
+			expect(secondResult).toEqual({ success: true, alreadyInserted: true });
+			expect(bodyEditor.innerHTML).not.toContain('Duplicate Enclosing Attempt');
+		});
 	});
 });
