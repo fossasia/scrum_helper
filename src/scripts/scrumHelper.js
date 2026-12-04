@@ -1873,9 +1873,12 @@ function allIncluded(outputTarget = 'email') {
 			let injected = false;
 			const interval = setInterval(() => {
 				const elements = window.emailClientAdapter?.getEditorElements();
-				if (elements && elements.subject && elements.body && !injected) {
-					elements.subject.value = activeEmailSubject;
-					elements.subject.dispatchEvent(new Event('input', { bubbles: true }));
+				const isNewConversation = Boolean(window.emailClientAdapter?.isNewConversation?.());
+				if (elements && elements.body && !injected && (elements.subject || !isNewConversation)) {
+					if (isNewConversation && elements.subject) {
+						elements.subject.value = activeEmailSubject;
+						elements.subject.dispatchEvent(new Event(elements.eventTypes?.subjectChange || 'input', { bubbles: true }));
+					}
 					window.emailClientAdapter.injectContent(elements.body, content, elements.eventTypes.contentChange);
 					injected = true;
 					clearInterval(interval);
@@ -2202,22 +2205,20 @@ function allIncluded(outputTarget = 'email') {
 					obs.disconnect();
 					return;
 				}
-				if (window.emailClientAdapter.isNewConversation()) {
-					const elements = window.emailClientAdapter.getEditorElements();
-					if (elements && elements.body) {
-						if (isReportAlreadyInserted(elements.body)) {
-							obs.disconnect();
-							window.hasInjectedContent = true;
-							scrumGenerationInProgress = false;
-							return;
-						}
+				const elements = window.emailClientAdapter.getEditorElements();
+				if (elements && elements.body) {
+					if (isReportAlreadyInserted(elements.body)) {
 						obs.disconnect();
-						log('MutationObserver found the editor body. Injecting scrum content.');
-						const wrappedContent = `<div class="scrum-helper-report-wrapper">${content}</div>`;
-						window.emailClientAdapter.injectContent(elements.body, wrappedContent, elements.eventTypes.contentChange);
 						window.hasInjectedContent = true;
 						scrumGenerationInProgress = false;
+						return;
 					}
+					obs.disconnect();
+					log('MutationObserver found the editor body. Injecting scrum content.');
+					const wrappedContent = `<div class="scrum-helper-report-wrapper">${content}</div>`;
+					window.emailClientAdapter.injectContent(elements.body, wrappedContent, elements.eventTypes.contentChange);
+					window.hasInjectedContent = true;
+					scrumGenerationInProgress = false;
 				}
 			});
 
@@ -3234,7 +3235,7 @@ async function injectIntoEmailEditor(content, subject) {
 			return true;
 		}
 
-		if (subject && currentElements.subject) {
+		if (subject && currentElements.subject && window.emailClientAdapter?.isNewConversation?.()) {
 			currentElements.subject.value = subject;
 			currentElements.subject.dispatchEvent(
 				new Event(currentElements.eventTypes?.subjectChange || 'input', { bubbles: true }),
@@ -3283,6 +3284,7 @@ async function injectIntoEmailEditor(content, subject) {
 		}, 30000);
 	});
 }
+window.injectIntoEmailEditor = injectIntoEmailEditor;
 
 let selectedRepos = [];
 let useRepoFilter = false;

@@ -1,5 +1,11 @@
-import { describe, it, expect, beforeAll, afterEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
+import DOMPurify from '../src/libs/purify.min.js';
 import '../src/scripts/emailClientAdapter.js';
+import '../src/scripts/scrumHelper.js';
+
+const loadSanitizeHtml = new Function(`${readFileSync(resolve('src/scripts/domSanitizer.js'), 'utf8')}\nreturn sanitizeHtml;`);
 
 function detectClientFor(hostname) {
 	window.happyDOM.setURL(`https://${hostname}/`);
@@ -137,6 +143,7 @@ describe('EmailClientAdapter isNewConversation', () => {
 				<input name="subjectbox" tabindex="1" value="Thread Discussion" />
 				<div class="Am Al editable LW-avf" contenteditable="true" role="textbox"></div>
 			`;
+			expect(document.querySelector('.Am.Al.editable.LW-avf')).not.toBeNull();
 			expect(window.emailClientAdapter.isNewConversation()).toBe(false);
 		});
 
@@ -159,6 +166,62 @@ describe('EmailClientAdapter isNewConversation', () => {
 				<div id="editor-container"><div contenteditable="true" role="textbox"></div></div>
 			`;
 			expect(window.emailClientAdapter.isNewConversation()).toBe(false);
+		});
+	});
+
+	describe('injectIntoEmailEditor reply thread subject preservation', () => {
+		let previousDOMPurify;
+		let previousSanitizeHtml;
+
+		beforeAll(() => {
+			previousDOMPurify = globalThis.DOMPurify;
+			previousSanitizeHtml = globalThis.sanitizeHtml;
+			globalThis.DOMPurify = DOMPurify;
+			globalThis.sanitizeHtml = loadSanitizeHtml();
+		});
+
+		afterAll(() => {
+			if (previousDOMPurify !== undefined) globalThis.DOMPurify = previousDOMPurify;
+			else delete globalThis.DOMPurify;
+			if (previousSanitizeHtml !== undefined) globalThis.sanitizeHtml = previousSanitizeHtml;
+			else delete globalThis.sanitizeHtml;
+		});
+
+		afterEach(() => {
+			window.hasInjectedContent = false;
+			document.body.innerHTML = '';
+		});
+
+		it('should inject report body without overwriting existing subject in reply threads', async () => {
+			window.happyDOM.setURL('https://outlook.live.com/');
+			document.body.innerHTML = `
+				<input aria-label="Subject" type="text" />
+				<div role="textbox" contenteditable="true" aria-multiline="true"></div>
+			`;
+			const subjectInput = document.querySelector('input[aria-label="Subject"]');
+			const bodyEditor = document.querySelector('div[role="textbox"][contenteditable="true"]');
+			subjectInput.value = 'RE: Existing Sprint Thread';
+
+			const result = await window.injectIntoEmailEditor('<p>Weekly Scrum Report</p>', '[Scrum] - Generated');
+			expect(result).toEqual({ success: true });
+			expect(subjectInput.value).toBe('RE: Existing Sprint Thread');
+			expect(bodyEditor.innerHTML).toContain('Weekly Scrum Report');
+		});
+
+		it('should set subject and inject body for a new conversation', async () => {
+			window.happyDOM.setURL('https://outlook.live.com/');
+			document.body.innerHTML = `
+				<input aria-label="Subject" type="text" />
+				<div role="textbox" contenteditable="true" aria-multiline="true"></div>
+			`;
+			const subjectInput = document.querySelector('input[aria-label="Subject"]');
+			const bodyEditor = document.querySelector('div[role="textbox"][contenteditable="true"]');
+			subjectInput.value = '';
+
+			const result = await window.injectIntoEmailEditor('<p>Weekly Scrum Report</p>', '[Scrum] - Generated');
+			expect(result).toEqual({ success: true });
+			expect(subjectInput.value).toBe('[Scrum] - Generated');
+			expect(bodyEditor.innerHTML).toContain('Weekly Scrum Report');
 		});
 	});
 });
