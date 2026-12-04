@@ -239,5 +239,86 @@ describe('EmailClientAdapter isNewConversation', () => {
 			expect(subjectInput.value).toBe('[Scrum] - Generated');
 			expect(bodyEditor.innerHTML).toContain('Weekly Scrum Report');
 		});
+
+		it('should inject report when only quoted history contains a previous scrum-helper-report-wrapper', async () => {
+			window.happyDOM.setURL('https://outlook.live.com/');
+			document.body.innerHTML = `
+				<input aria-label="Subject" type="text" />
+				<div role="textbox" contenteditable="true" aria-multiline="true">
+					<blockquote class="gmail_quote">
+						<div class="scrum-helper-report-wrapper">Older quoted report</div>
+					</blockquote>
+				</div>
+			`;
+			const subjectInput = document.querySelector('input[aria-label="Subject"]');
+			const bodyEditor = document.querySelector('div[role="textbox"][contenteditable="true"]');
+			subjectInput.value = 'RE: Weekly Sync';
+
+			expect(window.isReportAlreadyInserted(bodyEditor)).toBe(false);
+			const result = await window.injectIntoEmailEditor('<p>New Reply Report</p>', '[Scrum] - Generated');
+			expect(result).toEqual({ success: true });
+			expect(subjectInput.value).toBe('RE: Weekly Sync');
+			expect(bodyEditor.innerHTML).toContain('New Reply Report');
+			expect(window.isReportAlreadyInserted(bodyEditor)).toBe(true);
+		});
+
+		it('should preserve selected draft text when inserting report at selection', async () => {
+			window.happyDOM.setURL('https://outlook.live.com/');
+			document.body.innerHTML = `
+				<input aria-label="Subject" type="text" />
+				<div role="textbox" contenteditable="true" aria-multiline="true">My important draft notes</div>
+			`;
+			const subjectInput = document.querySelector('input[aria-label="Subject"]');
+			const bodyEditor = document.querySelector('div[role="textbox"][contenteditable="true"]');
+			subjectInput.value = 'RE: Draft Notes';
+
+			const range = document.createRange();
+			range.selectNodeContents(bodyEditor.firstChild);
+			const selection = window.getSelection();
+			selection.removeAllRanges();
+			selection.addRange(range);
+
+			const result = await window.injectIntoEmailEditor('<p>Appended Report</p>', '[Scrum] - Generated');
+			expect(result).toEqual({ success: true });
+			expect(bodyEditor.textContent).toContain('My important draft notes');
+			expect(bodyEditor.innerHTML).toContain('Appended Report');
+		});
+
+		it('should scope Outlook reply indicator check to dialog compose when background page has Reply button', () => {
+			window.happyDOM.setURL('https://outlook.live.com/');
+			document.body.innerHTML = `
+				<button aria-label="Reply">Reply</button>
+				<div role="dialog">
+					<input aria-label="Subject" type="text" />
+					<div role="textbox" contenteditable="true" aria-multiline="true"></div>
+				</div>
+			`;
+			const dialogSubject = document.querySelector('div[role="dialog"] input[aria-label="Subject"]');
+			dialogSubject.value = 'Brand New Draft';
+			expect(window.emailClientAdapter.isNewConversation()).toBe(true);
+		});
+
+		it('should wait for subject field before injecting when body mounts before subject', async () => {
+			window.happyDOM.setURL('https://outlook.live.com/');
+			document.body.innerHTML = `
+				<div role="textbox" contenteditable="true" aria-multiline="true"></div>
+			`;
+			const bodyEditor = document.querySelector('div[role="textbox"][contenteditable="true"]');
+
+			const pendingPromise = window.injectIntoEmailEditor('<p>Delayed Subject Report</p>', '[Scrum] - Fresh');
+			setTimeout(() => {
+				const subjectInput = document.createElement('input');
+				subjectInput.setAttribute('aria-label', 'Subject');
+				subjectInput.type = 'text';
+				subjectInput.value = '';
+				document.body.prepend(subjectInput);
+			}, 10);
+
+			const result = await pendingPromise;
+			const subjectInput = document.querySelector('input[aria-label="Subject"]');
+			expect(result).toEqual({ success: true });
+			expect(subjectInput.value).toBe('[Scrum] - Fresh');
+			expect(bodyEditor.innerHTML).toContain('Delayed Subject Report');
+		});
 	});
 });

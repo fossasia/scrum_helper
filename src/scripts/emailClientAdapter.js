@@ -41,12 +41,16 @@ class EmailClientAdapter {
 			}
 
 			case 'outlook': {
-				isReplyContext = !!document.querySelector('[aria-label="Reply"]');
+				const composeRoot =
+					(elements.body || elements.subject).closest?.('[role="dialog"], .compose-editor') || document;
+				isReplyContext = !!composeRoot.querySelector('[aria-label="Reply"]');
 				break;
 			}
 
 			case 'yahoo': {
-				const header = document.querySelector('[data-test-id="compose-header-title"]');
+				const composeRoot =
+					(elements.body || elements.subject).closest?.('[role="dialog"], .compose-editor') || document;
+				const header = composeRoot.querySelector('[data-test-id="compose-header-title"]');
 				if (header) {
 					const title = header.innerText.trim().toLowerCase();
 					isReplyContext = title.includes('reply') || title.includes('forward');
@@ -249,7 +253,9 @@ class EmailClientAdapter {
 			if (selection && selection.rangeCount > 0) {
 				const range = selection.getRangeAt(0);
 				if (element.contains(range.startContainer)) {
-					range.deleteContents();
+					if (!range.collapsed) {
+						range.collapse(true);
+					}
 
 					const parser = new DOMParser();
 					const parsedDoc = parser.parseFromString(sanitizedContent, 'text/html');

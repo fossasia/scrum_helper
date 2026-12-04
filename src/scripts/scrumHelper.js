@@ -1873,15 +1873,15 @@ function allIncluded(outputTarget = 'email') {
 			let injected = false;
 			const interval = setInterval(() => {
 				const elements = window.emailClientAdapter?.getEditorElements();
-				const isNewConversation = Boolean(window.emailClientAdapter?.isNewConversation?.());
-				if (elements && elements.body && !injected && (elements.subject || !isNewConversation)) {
-					if (isNewConversation && elements.subject) {
+				if (elements && elements.subject && elements.body && !injected) {
+					if (window.emailClientAdapter?.isNewConversation?.()) {
 						elements.subject.value = activeEmailSubject;
 						elements.subject.dispatchEvent(new Event(elements.eventTypes?.subjectChange || 'input', { bubbles: true }));
 					}
-					window.emailClientAdapter.injectContent(elements.body, content, elements.eventTypes.contentChange);
-					injected = true;
-					clearInterval(interval);
+					if (window.emailClientAdapter.injectContent(elements.body, content, elements.eventTypes.contentChange)) {
+						injected = true;
+						clearInterval(interval);
+					}
 				}
 			}, 200);
 			setTimeout(() => {
@@ -2213,12 +2213,14 @@ function allIncluded(outputTarget = 'email') {
 						scrumGenerationInProgress = false;
 						return;
 					}
-					obs.disconnect();
-					log('MutationObserver found the editor body. Injecting scrum content.');
 					const wrappedContent = `<div class="scrum-helper-report-wrapper">${content}</div>`;
-					window.emailClientAdapter.injectContent(elements.body, wrappedContent, elements.eventTypes.contentChange);
-					window.hasInjectedContent = true;
-					scrumGenerationInProgress = false;
+					if (
+						window.emailClientAdapter.injectContent(elements.body, wrappedContent, elements.eventTypes.contentChange)
+					) {
+						obs.disconnect();
+						window.hasInjectedContent = true;
+						scrumGenerationInProgress = false;
+					}
 				}
 			});
 
@@ -3195,13 +3197,20 @@ function isReportAlreadyInserted(el) {
 		return false;
 	}
 
-	if (el.querySelector) {
-		const wrapper =
-			el.querySelector('.scrum-helper-report-wrapper') || el.querySelector('#scrum-helper-report-wrapper');
-		if (wrapper) {
-			// If wrapper exists, it must contain text content to be considered inserted
-			return !!(wrapper.textContent && wrapper.textContent.trim());
+	const QUOTED_CONTAINER_SELECTOR = 'blockquote, .gmail_quote, .gmail_extra, #divRplyFwdMsg, .yahoo_quoted';
+	if (el.querySelectorAll) {
+		const wrappers = el.querySelectorAll('.scrum-helper-report-wrapper, #scrum-helper-report-wrapper');
+		for (const wrapper of wrappers) {
+			const quoted = wrapper.closest?.(QUOTED_CONTAINER_SELECTOR);
+			if (quoted && quoted !== el && el.contains(quoted)) {
+				continue;
+			}
+			// If an active wrapper exists outside quoted history, ensure it is non-empty
+			if (wrapper.textContent && wrapper.textContent.trim()) {
+				return true;
+			}
 		}
+		return false;
 	}
 
 	if (el.innerHTML && el.innerHTML.includes('scrum-helper-report-wrapper')) {
@@ -3212,6 +3221,7 @@ function isReportAlreadyInserted(el) {
 	}
 	return false;
 }
+window.isReportAlreadyInserted = isReportAlreadyInserted;
 
 async function injectIntoEmailEditor(content, subject) {
 	if (!window.emailClientAdapter) {
@@ -3229,6 +3239,7 @@ async function injectIntoEmailEditor(content, subject) {
 	const tryInject = () => {
 		const currentElements = window.emailClientAdapter.getEditorElements?.();
 		if (!currentElements?.body) return false;
+		if (subject && !currentElements.subject) return false;
 
 		if (isReportAlreadyInserted(currentElements.body)) {
 			window.hasInjectedContent = true;
@@ -3244,11 +3255,12 @@ async function injectIntoEmailEditor(content, subject) {
 
 		//for body
 		const wrappedContent = `<div class="scrum-helper-report-wrapper">${content}</div>`;
-		window.emailClientAdapter.injectContent(
+		const inserted = window.emailClientAdapter.injectContent(
 			currentElements.body,
 			wrappedContent,
 			currentElements.eventTypes?.contentChange || 'input',
 		);
+		if (!inserted) return false;
 		window.hasInjectedContent = true;
 		return true;
 	};
