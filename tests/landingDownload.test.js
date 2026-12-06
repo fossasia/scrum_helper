@@ -106,6 +106,8 @@ describe('Landing page desktop download resolution', () => {
 		}
 	});
 
+const GITHUB_RELEASES_API_URL = 'https://api.github.com/repos/fossasia/scrum_helper/releases?per_page=15';
+
 	it('falls back to cached release assets when manifest fails and GitHub API is rate-limited (403)', async () => {
 		localStorage.setItem(
 			'scrumHelperReleaseCache',
@@ -119,37 +121,91 @@ describe('Landing page desktop download resolution', () => {
 			if (url === './releases.json') {
 				return new Response('Not found', { status: 404 });
 			}
-			return new Response(JSON.stringify({ message: 'API rate limit exceeded' }), { status: 403 });
+			if (url === GITHUB_RELEASES_API_URL) {
+				return new Response(JSON.stringify({ message: 'API rate limit exceeded' }), { status: 403 });
+			}
+			throw new Error(`Unexpected fetch to ${url}`);
 		});
 		vi.stubGlobal('fetch', fetchMock);
 
 		await bootLandingScript();
 
 		expect(fetchMock).toHaveBeenCalledTimes(2);
+		expect(fetchMock).toHaveBeenNthCalledWith(1, './releases.json', { cache: 'no-cache' });
+		expect(fetchMock).toHaveBeenNthCalledWith(2, GITHUB_RELEASES_API_URL);
 		expect(document.getElementById('download-button').getAttribute('href')).toContain('x64-setup.exe');
 		expect(document.getElementById('linux-download').getAttribute('href')).toContain('amd64.deb');
 	});
 
-	it('skips draft/empty releases and caches live GitHub API fallback when manifest is unavailable', async () => {
+	it('skips draft, prerelease, and empty releases and caches live GitHub API fallback when manifest is unavailable', async () => {
+		const draftAssets = [
+			{
+				name: 'scrum-helper_9.9.9_x64-setup.exe',
+				browser_download_url: 'https://github.com/fossasia/scrum_helper/releases/download/v9.9.9-draft/scrum-helper_9.9.9_x64-setup.exe',
+			},
+		];
+		const prereleaseAssets = [
+			{
+				name: 'scrum-helper_9.9.8-rc1_x64-setup.exe',
+				browser_download_url: 'https://github.com/fossasia/scrum_helper/releases/download/v9.9.8-rc1/scrum-helper_9.9.8-rc1_x64-setup.exe',
+			},
+		];
+
 		const fetchMock = vi.fn(async (url) => {
 			if (url === './releases.json') {
 				throw new Error('Manifest unavailable');
 			}
-			return new Response(
-				JSON.stringify([
-					{ tag_name: 'v2.1.6', draft: true, prerelease: false, assets: releasesManifest.assets },
-					{ tag_name: 'v2.1.6-empty', draft: false, prerelease: false, assets: [] },
-					{ tag_name: 'v2.1.5', draft: false, prerelease: false, assets: releasesManifest.assets },
-				]),
-				{ status: 200, headers: { 'Content-Type': 'application/json' } },
-			);
+			if (url === GITHUB_RELEASES_API_URL) {
+				return new Response(
+					JSON.stringify([
+						{ tag_name: 'v9.9.9-draft', draft: true, prerelease: false, assets: draftAssets },
+						{ tag_name: 'v9.9.8-rc1', draft: false, prerelease: true, assets: prereleaseAssets },
+						{ tag_name: 'v2.1.6-empty', draft: false, prerelease: false, assets: [] },
+						{ tag_name: 'v2.1.5', draft: false, prerelease: false, assets: releasesManifest.assets },
+					]),
+					{ status: 200, headers: { 'Content-Type': 'application/json' } },
+				);
+			}
+			throw new Error(`Unexpected fetch to ${url}`);
 		});
 		vi.stubGlobal('fetch', fetchMock);
 
 		await bootLandingScript();
 
-		expect(document.getElementById('download-button').getAttribute('href')).toContain('x64-setup.exe');
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+		expect(fetchMock).toHaveBeenNthCalledWith(2, GITHUB_RELEASES_API_URL);
+
+		const ctaHref = document.getElementById('download-button').getAttribute('href');
+		expect(ctaHref).toContain('/releases/download/v2.1.5/scrum-helper_0.1.0_x64-setup.exe');
+		expect(ctaHref).not.toContain('9.9.9');
+		expect(ctaHref).not.toContain('9.9.8');
+
 		const cached = JSON.parse(localStorage.getItem('scrumHelperReleaseCache'));
-		expect(cached.assets).toHaveLength(releasesManifest.assets.length);
+		expect(cached.assets).toEqual(releasesManifest.assets);
+	});
+
+	it('directs primary CTA to #download instead of /releases/latest on unrecognized platforms', async () => {
+		Object.defineProperty(navigator, 'userAgent', { value: 'CustomOS/1.0', configurable: true });
+		Object.defineProperty(navigator, 'platform', { value: 'Unknown', configurable: true });
+
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url) => {
+				if (url === './releases.json') {
+					return new Response(JSON.stringify(releasesManifest), {
+						status: 200,
+						headers: { 'Content-Type': 'application/json' },
+					});
+				}
+				throw new Error(`Unexpected fetch to ${url}`);
+			}),
+		);
+
+		await bootLandingScript();
+
+		const cta = document.getElementById('download-button');
+		expect(cta.getAttribute('href')).toBe('#download');
+		expect(cta.hasAttribute('target')).toBe(false);
+		expect(document.getElementById('win-download').getAttribute('href')).toContain('x64-setup.exe');
 	});
 });

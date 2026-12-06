@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion != 'cancelled' && github.event.workflow_run.conclusion != 'skipped')
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -34,6 +34,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'release' && (github.event.repository.default_branch || 'main') || '' }}
 
       - name: Update release download manifest
         uses: actions/github-script@v7
@@ -42,32 +44,59 @@ jobs:
             const fs = require('node:fs');
             const path = require('node:path');
 
-            const isDesktopAsset = (name) => {
-              const lower = (name || '').toLowerCase();
-              return (
-                lower.endsWith('.exe') ||
-                lower.endsWith('.msi') ||
-                lower.endsWith('.dmg') ||
-                lower.endsWith('.deb') ||
-                lower.endsWith('.appimage') ||
-                ((lower.endsWith('.tar.gz') || lower.endsWith('.zip')) &&
-                  (lower.includes('darwin') || lower.includes('mac') || lower.includes('apple') || lower.includes('linux')))
-              );
-            };
-
-            try {
-              const { data: releases } = await github.rest.repos.listReleases({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                per_page: 15,
+            const hasWindowsAsset = (assets) =>
+              assets.some((a) => {
+                const n = (a.name || '').toLowerCase();
+                return n.endsWith('.exe') || n.endsWith('.msi');
               });
 
-              const match = releases.find(
-                (rel) => !rel.draft && !rel.prerelease && Array.isArray(rel.assets) && rel.assets.some((a) => isDesktopAsset(a.name)),
-              );
+            const hasMacAsset = (assets) =>
+              assets.some((a) => {
+                const n = (a.name || '').toLowerCase();
+                return (
+                  n.endsWith('.dmg') ||
+                  ((n.endsWith('.tar.gz') || n.endsWith('.zip')) &&
+                    (n.includes('darwin') || n.includes('mac') || n.includes('apple')))
+                );
+              });
 
+            const hasLinuxAsset = (assets) =>
+              assets.some((a) => {
+                const n = (a.name || '').toLowerCase();
+                return (
+                  n.endsWith('.deb') ||
+                  n.endsWith('.appimage') ||
+                  (n.endsWith('.tar.gz') && n.includes('linux'))
+                );
+              });
+
+            const hasAllDesktopPlatforms = (rel) =>
+              !rel.draft &&
+              !rel.prerelease &&
+              Array.isArray(rel.assets) &&
+              hasWindowsAsset(rel.assets) &&
+              hasMacAsset(rel.assets) &&
+              hasLinuxAsset(rel.assets);
+
+            try {
+              let match = null;
+              for await (const { data: releases } of github.paginate.iterator(
+                github.rest.repos.listReleases,
+                {
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  per_page: 30,
+                },
+              )) {
+                match = releases.find(hasAllDesktopPlatforms);
+                if (match) break;
+              }
+
+              const outPath = path.join(process.cwd(), 'docs', 'releases.json');
               if (!match) {
-                core.info('No published release with desktop assets found; keeping committed docs/releases.json.');
+                const emptyManifest = { tag: null, releaseUrl: null, assets: [] };
+                fs.writeFileSync(outPath, `${JSON.stringify(emptyManifest, null, '\t')}\n`, 'utf8');
+                core.info('No published release with all desktop platform assets found; cleared docs/releases.json.');
                 return;
               }
 
@@ -82,7 +111,6 @@ jobs:
                   })),
               };
 
-              const outPath = path.join(process.cwd(), 'docs', 'releases.json');
               fs.writeFileSync(outPath, `${JSON.stringify(manifest, null, '\t')}\n`, 'utf8');
               core.info(`Updated docs/releases.json for ${manifest.tag} (${manifest.assets.length} assets).`);
             } catch (error) {

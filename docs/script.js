@@ -244,6 +244,10 @@ document.addEventListener('DOMContentLoaded', () => {
 				updateDownloadButton(linuxAsset.url, 'fab fa-linux', `Download for Linux (${linuxAsset.format})`, true);
 			}
 		}
+
+		if (detectedOS === 'other' && (winAsset || macAsset || linuxAsset)) {
+			updateDownloadButton('#download', 'fa-solid fa-download', 'Choose Your Platform Below', false);
+		}
 	}
 
 	function readReleaseCache() {
@@ -278,6 +282,10 @@ document.addEventListener('DOMContentLoaded', () => {
 		downloadButton.href = href;
 		if (isDirectDownload) {
 			downloadButton.setAttribute('download', '');
+			downloadButton.removeAttribute('target');
+			downloadButton.removeAttribute('rel');
+		} else if (href.startsWith('#')) {
+			downloadButton.removeAttribute('download');
 			downloadButton.removeAttribute('target');
 			downloadButton.removeAttribute('rel');
 		} else {
