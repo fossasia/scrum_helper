@@ -162,6 +162,27 @@ async function getGitLabRepoCacheKey(username, org, account) {
 	return JSON.stringify([username, parseGitlabGroups(org).sort(), await getGitLabAccountKey(account)]);
 }
 
+function buildGitLabRateLimitError(res) {
+	const utils = typeof window !== 'undefined' ? window.rateLimitUtils : null;
+	if (!utils?.isRateLimitResponse?.(res)) return null;
+	const resetTimestamp = utils.extractRateLimitReset(res);
+	window.showRateLimitWarning?.(resetTimestamp, 'GitLab');
+	const err = new Error(
+		utils.buildRateLimitMessage({
+			platform: 'GitLab',
+			resetTimestamp,
+			variant: 'error',
+		}),
+	);
+	err.rateLimited = true;
+	return err;
+}
+
+function throwIfGitLabRateLimited(res) {
+	const error = buildGitLabRateLimitError(res);
+	if (error) throw error;
+}
+
 async function isGitLabAccountCurrent({ apiBaseUrl, token }) {
 	const current = await loadGitLabAccount();
 	return apiBaseUrl === current.apiBaseUrl && token === current.token;
@@ -205,7 +226,9 @@ async function requestGitLab(apiBaseUrl, url, headers) {
 	if (isGitLabContentScript()) {
 		const accountKey = await getGitLabAccountKey({ apiBaseUrl, token: headers['PRIVATE-TOKEN'] });
 		const { status, statusText, body } = await sendGitLabBackgroundRequest({ apiBaseUrl, url, accountKey });
-		return new Response(body || null, { status, statusText });
+		const response = new Response(body || null, { status, statusText });
+		throwIfGitLabRateLimited(response);
+		return response;
 	}
 	await ensureGitLabAccess(apiBaseUrl);
 	const target = new URL(url);
@@ -214,8 +237,11 @@ async function requestGitLab(apiBaseUrl, url, headers) {
 	}
 	const signal = AbortSignal.timeout(15_000);
 	try {
-		return await fetch(target.href, { headers, redirect: 'error', credentials: 'omit', signal });
+		const response = await fetch(target.href, { headers, redirect: 'error', credentials: 'omit', signal });
+		throwIfGitLabRateLimited(response);
+		return response;
 	} catch (error) {
+		if (error?.rateLimited) throw error;
 		const messageKey = signal.aborted ? 'gitlabRequestTimedOut' : 'gitlabRequestConnectionFailed';
 		throw new Error(browser.i18n.getMessage(messageKey), { cause: error });
 	}

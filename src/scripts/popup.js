@@ -2175,6 +2175,10 @@ document.addEventListener('DOMContentLoaded', () => {
 						}
 						return;
 					}
+					if (validation.rateLimited) {
+						const platformLabel = platform === 'gitlab' ? 'GitLab' : platform === 'codeberg' ? 'Codeberg' : 'GitHub';
+						window.showRateLimitWarning?.(validation.resetAt ?? null, platformLabel);
+					}
 				}
 
 				if (tokenWarning) {
@@ -3545,8 +3549,16 @@ function handleOrgInputBlurValidation(org) {
 		});
 	}
 
-	window.showRateLimitWarning = function () {
+	window.showRateLimitWarning = function (resetTimestamp = null, platformName = 'GitHub') {
 		const banner = document.getElementById('rateLimitWarning');
+		const textEl = document.getElementById('rateLimitWarningText');
+		if (textEl && window.rateLimitUtils?.buildRateLimitMessage) {
+			textEl.textContent = window.rateLimitUtils.buildRateLimitMessage({
+				platform: platformName || 'GitHub',
+				resetTimestamp,
+				variant: 'warning',
+			});
+		}
 		if (banner) {
 			banner.classList.remove('hidden');
 			if (rateLimitTimeout) {
@@ -3554,7 +3566,7 @@ function handleOrgInputBlurValidation(org) {
 			}
 			rateLimitTimeout = setTimeout(() => {
 				banner.classList.add('hidden');
-			}, 6000); // 6 seconds
+			}, 8000);
 		}
 	};
 })();

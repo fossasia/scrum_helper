@@ -289,6 +289,7 @@
 		return getIssueSelectionId(issue).startsWith('gitlab:');
 	}
 
+	// Legacy numeric IDs remain selectable only when they identify one issue.
 	function resolveIssueSelection(id, issues) {
 		const selectionId = String(id);
 		const match = issues.find((issue) => getIssueSelectionId(issue) === selectionId);
