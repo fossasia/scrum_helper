@@ -520,6 +520,20 @@ document.addEventListener('DOMContentLoaded', () => {
 			}
 		});
 
+		// Reveal hidden containers immediately if a keyboard user tabs into a focusable descendant
+		document.addEventListener('focusin', (event) => {
+			const target = event.target;
+			if (!target || typeof target.closest !== 'function') return;
+			let hiddenReveal = target.closest('.scroll-reveal:not(.is-visible)');
+			while (hiddenReveal) {
+				revealElement(hiddenReveal);
+				observer.unobserve(hiddenReveal);
+				hiddenReveal = hiddenReveal.parentElement
+					? hiddenReveal.parentElement.closest('.scroll-reveal:not(.is-visible)')
+					: null;
+			}
+		});
+
 		if (typeof reducedMotionQuery?.addEventListener === 'function') {
 			reducedMotionQuery.addEventListener('change', (event) => {
 				if (!event.matches) return;
@@ -532,51 +546,73 @@ document.addEventListener('DOMContentLoaded', () => {
 	initScrollReveal();
 
 	// Typewriter Effect for the Hero Badge (starts after 1 second of load)
-	setTimeout(() => {
+	(() => {
 		const words = ['seconds.', 'clicks.', 'one go.'];
 		const badge = document.getElementById('hero-typing-badge');
-		if (!badge) return;
-		if (reducedMotionQuery?.matches) return;
+		if (!badge || reducedMotionQuery?.matches) return;
 
-		let wordIndex = 0;
-		let charIndex = badge.textContent.length;
-		let isDeleting = true;
+		let typewriterTimerId = null;
+		let typewriterStopped = false;
 
-		/**
-		 * Sequentially types and deletes phrases in the hero badge.
-		 * @returns {void}
-		 */
-		function type() {
-			if (reducedMotionQuery?.matches) {
+		if (typeof reducedMotionQuery?.addEventListener === 'function') {
+			reducedMotionQuery.addEventListener('change', (event) => {
+				if (!event.matches) return;
+				typewriterStopped = true;
+				if (typewriterTimerId !== null) {
+					clearTimeout(typewriterTimerId);
+					typewriterTimerId = null;
+				}
+				badge.textContent = words[0];
+			});
+		}
+
+		typewriterTimerId = setTimeout(() => {
+			typewriterTimerId = null;
+			if (typewriterStopped || reducedMotionQuery?.matches) {
 				badge.textContent = words[0];
 				return;
 			}
-			const currentWord = words[wordIndex];
-			const fullText = badge.textContent;
 
-			if (isDeleting) {
-				badge.textContent = fullText.slice(0, -1);
-				if (badge.textContent === '') {
-					isDeleting = false;
-					charIndex = 0;
-					setTimeout(type, 300); // pause before typing next word
-				} else {
-					setTimeout(type, 80);
+			let wordIndex = 0;
+			let charIndex = badge.textContent.length;
+			let isDeleting = true;
+
+			/**
+			 * Sequentially types and deletes phrases in the hero badge.
+			 * @returns {void}
+			 */
+			function type() {
+				if (typewriterStopped || reducedMotionQuery?.matches) {
+					badge.textContent = words[0];
+					return;
 				}
-			} else {
-				badge.textContent = currentWord.slice(0, charIndex + 1);
-				charIndex++;
-				if (charIndex === currentWord.length) {
-					// finished typing word
-					isDeleting = true;
-					wordIndex = (wordIndex + 1) % words.length;
-					setTimeout(type, 3000); // wait 3 seconds before deleting
+				const currentWord = words[wordIndex];
+				const fullText = badge.textContent;
+
+				if (isDeleting) {
+					badge.textContent = fullText.slice(0, -1);
+					if (badge.textContent === '') {
+						isDeleting = false;
+						charIndex = 0;
+						typewriterTimerId = setTimeout(type, 300); // pause before typing next word
+					} else {
+						typewriterTimerId = setTimeout(type, 80);
+					}
 				} else {
-					setTimeout(type, 100);
+					badge.textContent = currentWord.slice(0, charIndex + 1);
+					charIndex++;
+					if (charIndex === currentWord.length) {
+						// finished typing word
+						isDeleting = true;
+						wordIndex = (wordIndex + 1) % words.length;
+						typewriterTimerId = setTimeout(type, 3000); // wait 3 seconds before deleting
+					} else {
+						typewriterTimerId = setTimeout(type, 100);
+					}
 				}
 			}
-		}
 
-		type();
-	}, 1000);
+			type();
+		}, 1000);
+	})();
 });
