@@ -1,3 +1,30 @@
+/* Scroll-reveal states (progressive enhancement via docs/script.js) */
+.scroll-reveal:not(.is-settled) {
+	will-change: opacity, transform;
+}
+
+.scroll-reveal:not(.is-visible) {
+	opacity: 0;
+	transform: translate3d(0, 16px, 0);
+}
+
+.scroll-reveal.is-visible:not(.is-settled) {
+	opacity: 1;
+	transform: translate3d(0, 0, 0);
+	transition:
+		opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+		transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.scroll-reveal-delay-1.is-visible:not(.is-settled) {
+	transition-delay: 80ms;
+}
+
+.scroll-reveal-delay-2.is-visible:not(.is-settled) {
+	transition-delay: 160ms;
+}
+
+/* Interactive cards */
 .modern-card {
 	background: #ffffff;
 	border: 1px solid rgba(226, 232, 240, 0.9);
@@ -5,25 +32,135 @@
 	box-shadow:
 		0 1px 3px 0 rgba(15, 23, 42, 0.04),
 		0 1px 2px -1px rgba(15, 23, 42, 0.04);
-	transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+	transition:
+		transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+		opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+		box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+		border-color 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.modern-card:hover {
+.modern-card:hover,
+.modern-card.is-visible:hover {
 	border-color: rgba(203, 213, 225, 0.9);
 	box-shadow:
 		0 10px 25px -5px rgba(15, 23, 42, 0.06),
 		0 8px 10px -6px rgba(15, 23, 42, 0.04);
-	transform: translateY(-2px);
+	transform: translate3d(0, -2px, 0);
 }
 
-@media (prefers-reduced-motion: reduce) {
-	.modern-card,
-	.modern-card:hover {
-		transition: none;
-		transform: none;
-	}
+a.modern-card:active {
+	transform: translate3d(0, 0, 0) scale(0.99);
+}
+
+header .rounded-2xl.border,
+section .grid > .rounded-2xl.border {
+	transition-property: transform, opacity, box-shadow, border-color;
+	transition-duration: 0.25s;
+	transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+header .rounded-2xl.border:hover,
+section .grid > .rounded-2xl.border:hover {
+	transform: translate3d(0, -2px, 0);
+}
+
+/* Interactive buttons & pill links */
+nav a.rounded-lg,
+header a.rounded-xl,
+#download a.rounded-xl,
+#download a.rounded-lg {
+	transition-property: transform, opacity, background-color, border-color, color, box-shadow;
+	transition-duration: 0.2s;
+	transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+nav a.rounded-lg:hover,
+header a.rounded-xl:hover,
+#download a.rounded-xl:hover,
+#download a.rounded-lg:hover {
+	transform: translate3d(0, -1px, 0);
+	opacity: 0.95;
+}
+
+nav a.rounded-lg:active,
+header a.rounded-xl:active,
+#download a.rounded-xl:active,
+#download a.rounded-lg:active {
+	transform: translate3d(0, 0, 0) scale(0.985);
+	opacity: 1;
+}
+
+/* Navigation & footer text links */
+nav a:not(.rounded-lg),
+footer a {
+	transition-property: transform, opacity, color;
+	transition-duration: 0.18s;
+	transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+nav a:not(.group):not(.rounded-lg):hover,
+footer div > a:hover {
+	transform: translate3d(0, -1px, 0);
+	opacity: 0.85;
+}
+
+footer p a:hover {
+	opacity: 0.82;
 }
 
 #hero-typing-badge::after {
 	content: "\200B";
+}
+
+/* Disable all animations and transitions when reduced motion is preferred */
+@media (prefers-reduced-motion: reduce) {
+	html,
+	html.scroll-smooth {
+		scroll-behavior: auto !important;
+	}
+
+	*,
+	*::before,
+	*::after {
+		animation: none !important;
+		transition: none !important;
+		transition-delay: 0ms !important;
+	}
+
+	.scroll-reveal,
+	.scroll-reveal:not(.is-visible),
+	.scroll-reveal.is-visible {
+		opacity: 1 !important;
+		transform: none !important;
+		will-change: auto !important;
+	}
+
+	.modern-card,
+	.modern-card:hover,
+	.modern-card.is-visible:hover,
+	a.modern-card:active,
+	header .rounded-2xl.border,
+	header .rounded-2xl.border:hover,
+	section .grid > .rounded-2xl.border,
+	section .grid > .rounded-2xl.border:hover,
+	nav a.rounded-lg,
+	nav a.rounded-lg:hover,
+	nav a.rounded-lg:active,
+	header a.rounded-xl,
+	header a.rounded-xl:hover,
+	header a.rounded-xl:active,
+	#download a.rounded-xl,
+	#download a.rounded-xl:hover,
+	#download a.rounded-xl:active,
+	#download a.rounded-lg,
+	#download a.rounded-lg:hover,
+	#download a.rounded-lg:active,
+	nav a:not(.rounded-lg),
+	nav a:not(.group):not(.rounded-lg):hover,
+	footer a,
+	footer div > a:hover,
+	.group:hover [class*="group-hover:scale-"] {
+		transform: none !important;
+		transition: none !important;
+	}
 }
