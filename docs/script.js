@@ -414,4 +414,141 @@ document.addEventListener('DOMContentLoaded', () => {
 
 		type();
 	}, 1000);
+
+	// Interactive Hero Scrum Preview
+	const HERO_PREVIEWS = {
+		github: {
+			iconClass: 'fab fa-github text-slate-900',
+			source: 'fossasia/scrum_helper',
+			meta: '3 PRs · 5 commits',
+			yesterday: [
+				'Merged PR #998: Fix end-to-end installer release pipeline',
+				'Reviewed #995: Automate thank-you comment on merged PRs',
+			],
+			today: ['Refine landing page hero layout and run Biome checks'],
+			blockers: 'None',
+		},
+		gitlab: {
+			iconClass: 'fab fa-gitlab text-[#fc6d26]',
+			source: 'fossasia/open-event-server',
+			meta: '2 MRs · 4 commits',
+			yesterday: [
+				'Merged MR !412: Speed up event schedule export query',
+				'Resolved review comments on !418 authentication tests',
+			],
+			today: ['Add integration coverage for OAuth token refresh'],
+			blockers: 'None',
+		},
+		codeberg: {
+			iconClass: 'fa-solid fa-code-branch text-[#2185d0]',
+			source: 'fossasia/scrum-helper-mirror',
+			meta: '2 PRs · 3 issues',
+			yesterday: [
+				'Fixed pagination cursor handling in Codeberg helper (#891)',
+				'Closed issue #884: Normalize open PR commit fetching',
+			],
+			today: ['Verify rate-limit countdown display across providers'],
+			blockers: 'None',
+		},
+	};
+
+	function initHeroPreview() {
+		const tabs = Array.from(document.querySelectorAll('[data-hero-platform]'));
+		const sourceEl = document.getElementById('hero-preview-source');
+		const metaEl = document.getElementById('hero-preview-meta');
+		const yesterdayEl = document.getElementById('hero-preview-yesterday');
+		const todayEl = document.getElementById('hero-preview-today');
+		const blockersEl = document.getElementById('hero-preview-blockers');
+		const copyBtn = document.getElementById('hero-copy-preview');
+
+		if (tabs.length === 0 || !sourceEl || !metaEl || !yesterdayEl || !todayEl || !blockersEl) return;
+
+		let activePlatform = 'github';
+		let copyResetTimerId = null;
+
+		function renderList(listEl, items) {
+			listEl.textContent = '';
+			for (const item of items) {
+				const li = document.createElement('li');
+				li.textContent = item;
+				listEl.appendChild(li);
+			}
+		}
+
+		function setPlatform(platformKey) {
+			const data = HERO_PREVIEWS[platformKey];
+			if (!data) return;
+			activePlatform = platformKey;
+
+			for (const tab of tabs) {
+				tab.setAttribute('aria-selected', String(tab.dataset.heroPlatform === platformKey));
+			}
+
+			sourceEl.textContent = '';
+			const icon = document.createElement('i');
+			icon.className = data.iconClass;
+			const label = document.createElement('span');
+			label.textContent = data.source;
+			sourceEl.appendChild(icon);
+			sourceEl.appendChild(label);
+
+			metaEl.textContent = data.meta;
+			renderList(yesterdayEl, data.yesterday);
+			renderList(todayEl, data.today);
+			blockersEl.textContent = data.blockers;
+		}
+
+		tabs.forEach((tab, index) => {
+			tab.addEventListener('click', () => {
+				setPlatform(tab.dataset.heroPlatform);
+			});
+
+			tab.addEventListener('keydown', (event) => {
+				if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+				event.preventDefault();
+				const step = event.key === 'ArrowRight' ? 1 : -1;
+				const nextTab = tabs[(index + step + tabs.length) % tabs.length];
+				nextTab.focus();
+				setPlatform(nextTab.dataset.heroPlatform);
+			});
+		});
+
+		if (copyBtn) {
+			copyBtn.addEventListener('click', async () => {
+				const data = HERO_PREVIEWS[activePlatform] || HERO_PREVIEWS.github;
+				const reportText = [
+					'1. What did I do yesterday?',
+					...data.yesterday.map((item) => `- ${item}`),
+					'',
+					'2. What will I do today?',
+					...data.today.map((item) => `- ${item}`),
+					'',
+					'3. Any blockers?',
+					data.blockers,
+				].join('\n');
+
+				try {
+					if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+						await navigator.clipboard.writeText(reportText);
+					}
+				} catch {
+					// Ignore clipboard permission errors in restricted contexts
+				}
+
+				const btnLabel = copyBtn.querySelector('span');
+				const btnIcon = copyBtn.querySelector('i');
+				if (btnLabel) btnLabel.textContent = 'Copied!';
+				if (btnIcon) btnIcon.className = 'fa-solid fa-check text-[11px]';
+
+				if (copyResetTimerId !== null) clearTimeout(copyResetTimerId);
+				copyResetTimerId = setTimeout(() => {
+					if (btnLabel) btnLabel.textContent = 'Copy Report';
+					if (btnIcon) btnIcon.className = 'fa-regular fa-copy text-[11px]';
+					copyResetTimerId = null;
+				}, 1800);
+			});
+		}
+	}
+
+	initHeroPreview();
 });
