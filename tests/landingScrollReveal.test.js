@@ -9,6 +9,36 @@ function mountLandingPage() {
 	document.body.innerHTML = bodyMatch ? bodyMatch[1] : landingHtml;
 }
 
+function mockPositions(getTopForSection) {
+	const sections = Array.from(document.querySelectorAll('section'));
+	for (const [index, section] of sections.entries()) {
+		const top = getTopForSection(index, section);
+		vi.spyOn(section, 'getBoundingClientRect').mockReturnValue({ top, bottom: top + 300 });
+		for (const el of section.querySelectorAll('.text-center, .modern-card, .grid > *, :scope > div, :scope > div > .flex')) {
+			vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({ top, bottom: top + 120 });
+		}
+	}
+	const footerContainer = document.querySelector('footer > div');
+	if (footerContainer) {
+		vi.spyOn(footerContainer, 'getBoundingClientRect').mockReturnValue({ top: 3600, bottom: 3800 });
+	}
+	return sections;
+}
+
+function createMatchMediaStub(initialMatches) {
+	const changeHandlers = [];
+	vi.stubGlobal(
+		'matchMedia',
+		vi.fn((query) => ({
+			matches: query === '(prefers-reduced-motion: reduce)' ? initialMatches : false,
+			addEventListener: vi.fn((event, handler) => {
+				if (event === 'change') changeHandlers.push(handler);
+			}),
+		})),
+	);
+	return changeHandlers;
+}
+
 async function bootLandingScript(trackedFocusinListeners) {
 	vi.resetModules();
 	let domLoadedHandler = null;
@@ -60,188 +90,158 @@ describe('Landing page scroll-reveal and reduced motion', () => {
 		vi.restoreAllMocks();
 	});
 
-	it('marks below-the-fold sections and cards with scroll-reveal and reveals on intersection without inline styles', async () => {
+	it('hides below-the-fold cards with sequential grid staggers and reveals only intersecting targets', async () => {
 		Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true });
 
-		const observed = [];
-		const unobserved = [];
 		let observerCallback = null;
-
 		class MockIntersectionObserver {
 			constructor(callback) {
 				observerCallback = callback;
 			}
-			observe(el) {
-				observed.push(el);
-			}
-			unobserve(el) {
-				unobserved.push(el);
-			}
+			observe() {}
+			unobserve() {}
 			disconnect() {}
 		}
 
 		vi.stubGlobal('IntersectionObserver', MockIntersectionObserver);
-		vi.stubGlobal(
-			'matchMedia',
-			vi.fn(() => ({
-				matches: false,
-				addEventListener: vi.fn(),
-			})),
-		);
-
-		const sections = Array.from(document.querySelectorAll('section'));
-		for (const [index, section] of sections.entries()) {
-			const top = index === 0 ? 400 : 1000 + index * 400;
-			vi.spyOn(section, 'getBoundingClientRect').mockReturnValue({ top, bottom: top + 300 });
-			for (const el of section.querySelectorAll('.text-center, .modern-card, .grid > *, :scope > div')) {
-				vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({ top, bottom: top + 120 });
-			}
-		}
-		const footerContainer = document.querySelector('footer > div');
-		vi.spyOn(footerContainer, 'getBoundingClientRect').mockReturnValue({ top: 3600, bottom: 3800 });
+		createMatchMediaStub(false);
+		const sections = mockPositions((index) => (index === 0 ? 400 : 1000 + index * 400));
 
 		await bootLandingScript(trackedFocusinListeners);
 
-		// Above-the-fold first section stays immediately visible without scroll-reveal
-		const firstSectionContainer = sections[0].querySelector(':scope > div');
-		expect(firstSectionContainer.classList.contains('scroll-reveal')).toBe(false);
+		// Above-the-fold first section stays immediately visible
+		expect(sections[0].querySelector(':scope > div > .text-center').classList.contains('scroll-reveal')).toBe(false);
+		expect(sections[0].querySelector(':scope > div > .flex').classList.contains('scroll-reveal')).toBe(false);
 
-		// Below-the-fold cards receive scroll-reveal and stagger delays without inline styles
-		const howItWorksCards = document.querySelectorAll('#how-it-works .modern-card');
-		expect(howItWorksCards[0].classList.contains('scroll-reveal')).toBe(true);
-		expect(howItWorksCards[0].classList.contains('scroll-reveal-delay-1')).toBe(false);
-		expect(howItWorksCards[1].classList.contains('scroll-reveal-delay-1')).toBe(true);
-		expect(howItWorksCards[2].classList.contains('scroll-reveal-delay-2')).toBe(true);
+		// Below-the-fold grid cards start hidden with sequential DOM-order stagger classes and no inline styles
+		const howItWorksCards = Array.from(document.querySelectorAll('#how-it-works .modern-card'));
+		expect(howItWorksCards.map((c) => c.classList.contains('scroll-reveal'))).toEqual([true, true, true]);
+		expect(howItWorksCards.map((c) => c.classList.contains('is-visible'))).toEqual([false, false, false]);
+		expect(howItWorksCards.map((c) => c.className.match(/scroll-reveal-delay-\d/)?.[0] ?? null)).toEqual([
+			null,
+			'scroll-reveal-delay-1',
+			'scroll-reveal-delay-2',
+		]);
+
+		const featureCards = Array.from(document.querySelectorAll('#features .modern-card'));
+		expect(featureCards.map((c) => c.className.match(/scroll-reveal-delay-\d/)?.[0] ?? null)).toEqual([
+			null,
+			'scroll-reveal-delay-1',
+			'scroll-reveal-delay-2',
+			null,
+			'scroll-reveal-delay-1',
+			'scroll-reveal-delay-2',
+		]);
 		expect(howItWorksCards[0].getAttribute('style')).toBeNull();
 
-		expect(observed.length).toBeGreaterThan(0);
+		// Non-intersecting callback leaves targets hidden
+		observerCallback([{ target: howItWorksCards[1], isIntersecting: false }]);
+		expect(howItWorksCards[1].classList.contains('is-visible')).toBe(false);
 
-		// Trigger intersection for the first card
+		// Intersecting callback reveals only the matching target while off-screen targets stay hidden
 		observerCallback([{ target: howItWorksCards[0], isIntersecting: true }]);
 		expect(howItWorksCards[0].classList.contains('is-visible')).toBe(true);
-		expect(unobserved).toContain(howItWorksCards[0]);
+		expect(howItWorksCards[1].classList.contains('is-visible')).toBe(false);
+		expect(howItWorksCards[2].classList.contains('is-visible')).toBe(false);
+		expect(featureCards[0].classList.contains('is-visible')).toBe(false);
 
-		// Simulate opacity transitionend to settle
+		// Opacity transitionend settles the revealed card
 		const transitionEvent = new Event('transitionend');
 		Object.defineProperty(transitionEvent, 'propertyName', { value: 'opacity' });
 		howItWorksCards[0].dispatchEvent(transitionEvent);
 		expect(howItWorksCards[0].classList.contains('is-settled')).toBe(true);
 	});
 
-	it('skips scroll-reveal and IntersectionObserver when prefers-reduced-motion is reduce', async () => {
-		const observerSpy = vi.fn();
-		vi.stubGlobal('IntersectionObserver', observerSpy);
-		vi.stubGlobal(
-			'matchMedia',
-			vi.fn((query) => ({
-				matches: query === '(prefers-reduced-motion: reduce)',
-				addEventListener: vi.fn(),
-			})),
-		);
-
-		await bootLandingScript(trackedFocusinListeners);
-
-		expect(observerSpy).not.toHaveBeenCalled();
-		const howItWorksCards = document.querySelectorAll('#how-it-works .modern-card');
-		for (const card of howItWorksCards) {
-			expect(card.classList.contains('scroll-reveal')).toBe(false);
-		}
-	});
-
-	it('disconnects observer and reveals all elements if prefers-reduced-motion turns on dynamically', async () => {
+	it('reveals both the integrations bar heading and badge row cleanly when below the fold', async () => {
 		Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true });
 
-		const disconnectSpy = vi.fn();
+		let observerCallback = null;
 		class MockIntersectionObserver {
+			constructor(callback) {
+				observerCallback = callback;
+			}
 			observe() {}
 			unobserve() {}
-			disconnect() {
-				disconnectSpy();
-			}
-		}
-
-		const changeHandlers = [];
-		vi.stubGlobal('IntersectionObserver', MockIntersectionObserver);
-		vi.stubGlobal(
-			'matchMedia',
-			vi.fn(() => ({
-				matches: false,
-				addEventListener: vi.fn((event, handler) => {
-					if (event === 'change') changeHandlers.push(handler);
-				}),
-			})),
-		);
-
-		for (const el of document.querySelectorAll('section .text-center, section .grid > *, footer > div')) {
-			vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({ top: 1200, bottom: 1400 });
-		}
-
-		await bootLandingScript(trackedFocusinListeners);
-
-		const howItWorksCards = document.querySelectorAll('#how-it-works .modern-card');
-		expect(howItWorksCards[0].classList.contains('scroll-reveal')).toBe(true);
-		expect(howItWorksCards[0].classList.contains('is-visible')).toBe(false);
-
-		for (const handler of changeHandlers) {
-			handler({ matches: true });
-		}
-
-		expect(disconnectSpy).toHaveBeenCalledTimes(1);
-		expect(howItWorksCards[0].classList.contains('is-visible')).toBe(true);
-		expect(howItWorksCards[0].classList.contains('is-settled')).toBe(true);
-		expect(howItWorksCards[1].classList.contains('scroll-reveal-delay-1')).toBe(false);
-	});
-
-	it('reveals a hidden scroll-reveal container immediately when a keyboard user focuses a descendant or card', async () => {
-		Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true });
-
-		const unobserved = [];
-		class MockIntersectionObserver {
-			observe() {}
-			unobserve(el) {
-				unobserved.push(el);
-			}
 			disconnect() {}
 		}
 
 		vi.stubGlobal('IntersectionObserver', MockIntersectionObserver);
-		vi.stubGlobal(
-			'matchMedia',
-			vi.fn(() => ({
-				matches: false,
-				addEventListener: vi.fn(),
-			})),
-		);
+		createMatchMediaStub(false);
+		const sections = mockPositions((index) => 1000 + index * 400);
 
-		for (const el of document.querySelectorAll(
-			'section .text-center, section .grid > *, section .modern-card, section > div, footer > div',
-		)) {
-			vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({ top: 1200, bottom: 1400 });
+		await bootLandingScript(trackedFocusinListeners);
+
+		const integrationsHeading = sections[0].querySelector(':scope > div > .text-center');
+		const integrationsBadgeRow = sections[0].querySelector(':scope > div > .flex');
+
+		expect(integrationsHeading.classList.contains('scroll-reveal')).toBe(true);
+		expect(integrationsHeading.classList.contains('is-visible')).toBe(false);
+		expect(integrationsBadgeRow.classList.contains('scroll-reveal')).toBe(true);
+		expect(integrationsBadgeRow.classList.contains('scroll-reveal-delay-1')).toBe(true);
+		expect(integrationsBadgeRow.classList.contains('is-visible')).toBe(false);
+
+		observerCallback([{ target: integrationsHeading, isIntersecting: true }]);
+		expect(integrationsHeading.classList.contains('is-visible')).toBe(true);
+		expect(integrationsBadgeRow.classList.contains('is-visible')).toBe(false);
+
+		observerCallback([{ target: integrationsBadgeRow, isIntersecting: true }]);
+		expect(integrationsBadgeRow.classList.contains('is-visible')).toBe(true);
+	});
+
+	it('reveals a hidden scroll-reveal card immediately on keyboard focusin while leaving siblings hidden', async () => {
+		Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true });
+
+		class MockIntersectionObserver {
+			observe() {}
+			unobserve() {}
+			disconnect() {}
 		}
+
+		vi.stubGlobal('IntersectionObserver', MockIntersectionObserver);
+		createMatchMediaStub(false);
+		mockPositions((index) => 1000 + index * 400);
 
 		await bootLandingScript(trackedFocusinListeners);
 
 		const downloadCard = document.querySelector('#download .modern-card');
 		const downloadButton = document.getElementById('download-button');
+		const extensionCards = Array.from(document.querySelectorAll('#extensions a.modern-card'));
+
 		expect(downloadCard.classList.contains('scroll-reveal')).toBe(true);
 		expect(downloadCard.classList.contains('is-visible')).toBe(false);
 
 		downloadButton.dispatchEvent(new Event('focusin', { bubbles: true }));
-
 		expect(downloadCard.classList.contains('is-visible')).toBe(true);
-		expect(unobserved).toContain(downloadCard);
+		expect(extensionCards.every((c) => !c.classList.contains('is-visible'))).toBe(true);
 
-		const extensionCard = document.querySelector('#extensions a.modern-card');
-		expect(extensionCard.classList.contains('scroll-reveal')).toBe(true);
-		expect(extensionCard.classList.contains('is-visible')).toBe(false);
-
-		extensionCard.dispatchEvent(new Event('focusin', { bubbles: true }));
-
-		expect(extensionCard.classList.contains('is-visible')).toBe(true);
-		expect(unobserved).toContain(extensionCard);
+		extensionCards[0].dispatchEvent(new Event('focusin', { bubbles: true }));
+		expect(extensionCards[0].classList.contains('is-visible')).toBe(true);
+		expect(extensionCards[1].classList.contains('is-visible')).toBe(false);
+		expect(extensionCards[2].classList.contains('is-visible')).toBe(false);
 	});
 
-	it('cancels the active typewriter timer and restores full badge text when reduced motion turns on mid-animation', async () => {
+	it('keeps all elements visible and disables the typewriter when prefers-reduced-motion is reduce', async () => {
+		vi.useFakeTimers();
+		createMatchMediaStub(true);
+
+		const preMarked = document.querySelector('#how-it-works .modern-card');
+		preMarked.classList.add('scroll-reveal');
+
+		await bootLandingScript(trackedFocusinListeners);
+
+		expect(document.querySelectorAll('.scroll-reveal:not(.is-visible)')).toHaveLength(0);
+		expect(preMarked.classList.contains('is-visible')).toBe(true);
+		expect(preMarked.classList.contains('is-settled')).toBe(true);
+
+		const badge = document.getElementById('hero-typing-badge');
+		expect(badge.textContent).toBe('seconds.');
+		expect(vi.getTimerCount()).toBe(0);
+
+		await vi.advanceTimersByTimeAsync(5000);
+		expect(badge.textContent).toBe('seconds.');
+	});
+
+	it('reveals hidden elements and cancels the active typewriter timer when reduced motion turns on dynamically', async () => {
 		vi.useFakeTimers();
 		Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true });
 
@@ -251,40 +251,35 @@ describe('Landing page scroll-reveal and reduced motion', () => {
 			disconnect() {}
 		}
 
-		const changeHandlers = [];
 		vi.stubGlobal('IntersectionObserver', MockIntersectionObserver);
-		vi.stubGlobal(
-			'matchMedia',
-			vi.fn(() => ({
-				matches: false,
-				addEventListener: vi.fn((event, handler) => {
-					if (event === 'change') changeHandlers.push(handler);
-				}),
-			})),
-		);
+		const changeHandlers = createMatchMediaStub(false);
+		mockPositions((index) => 1000 + index * 400);
 
 		await bootLandingScript(trackedFocusinListeners);
 
+		const howItWorksCards = Array.from(document.querySelectorAll('#how-it-works .modern-card'));
 		const badge = document.getElementById('hero-typing-badge');
-		expect(badge.textContent).toBe('seconds.');
+		expect(howItWorksCards.every((c) => c.classList.contains('scroll-reveal') && !c.classList.contains('is-visible'))).toBe(
+			true,
+		);
 
-		// Start typewriter after 1000ms and advance 160ms (2 more deletions)
-		await vi.advanceTimersByTimeAsync(1000);
-		expect(badge.textContent).toBe('seconds');
-		await vi.advanceTimersByTimeAsync(160);
+		// Advance into active typewriter deletion mid-word
+		await vi.advanceTimersByTimeAsync(1160);
 		expect(badge.textContent).toBe('secon');
-
-		const clearTimeoutSpy = vi.spyOn(globalThis, 'clearTimeout');
 		expect(vi.getTimerCount()).toBeGreaterThan(0);
 
 		for (const handler of changeHandlers) {
 			handler({ matches: true });
 		}
 
-		expect(clearTimeoutSpy).toHaveBeenCalled();
+		expect(document.querySelectorAll('.scroll-reveal:not(.is-visible)')).toHaveLength(0);
+		expect(howItWorksCards.every((c) => c.classList.contains('is-visible') && c.classList.contains('is-settled'))).toBe(
+			true,
+		);
+		expect(howItWorksCards[1].classList.contains('scroll-reveal-delay-1')).toBe(false);
 		expect(badge.textContent).toBe('seconds.');
+		expect(vi.getTimerCount()).toBe(0);
 
-		// Confirm animation does not resume if timers continue advancing
 		await vi.advanceTimersByTimeAsync(5000);
 		expect(badge.textContent).toBe('seconds.');
 	});

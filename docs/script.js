@@ -404,12 +404,23 @@ document.addEventListener('DOMContentLoaded', () => {
 					});
 				}
 			} else {
-				const container = section.querySelector(':scope > div');
-				if (container && !header) {
-					targets.add(container);
-				} else {
-					for (const card of section.querySelectorAll('.modern-card')) {
+				const cards = section.querySelectorAll('.modern-card');
+				if (cards.length > 0) {
+					for (const card of cards) {
 						targets.add(card);
+					}
+				} else {
+					const badgeRow = section.querySelector(':scope > div > .flex');
+					if (badgeRow) {
+						if (header) {
+							badgeRow.classList.add('scroll-reveal-delay-1');
+						}
+						targets.add(badgeRow);
+					} else {
+						const container = section.querySelector(':scope > div');
+						if (container && !header) {
+							targets.add(container);
+						}
 					}
 				}
 			}

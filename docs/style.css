@@ -48,7 +48,8 @@
 	transform: translate3d(0, -2px, 0);
 }
 
-a.modern-card:active {
+a.modern-card:active,
+a.modern-card.is-visible:active {
 	transform: translate3d(0, 0, 0) scale(0.99);
 }
 
@@ -139,6 +140,7 @@ footer p a:hover {
 	.modern-card:hover,
 	.modern-card.is-visible:hover,
 	a.modern-card:active,
+	a.modern-card.is-visible:active,
 	header .rounded-2xl.border,
 	header .rounded-2xl.border:hover,
 	section .grid > .rounded-2xl.border,
