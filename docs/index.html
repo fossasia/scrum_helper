@@ -7,7 +7,26 @@
     <meta name="description" content="Scrum Helper simplifies development reports by using your Git activity.">
     <link rel="icon" type="image/png" href="images/icon128x128.png">
     <title>Scrum Helper - Simplify Your Development Reports</title>
-    <script src="theme.js"></script>
+    <script>
+        (() => {
+            let t;
+            try {
+                const s = window.localStorage?.getItem('scrumHelperLandingTheme');
+                if (s === 'light' || s === 'dark') t = s;
+            } catch {}
+            if (!t) {
+                try {
+                    t = window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                } catch {
+                    t = 'light';
+                }
+            }
+            const r = document.documentElement;
+            r.dataset.theme = t;
+            r.classList.toggle('dark', t === 'dark');
+        })();
+    </script>
+    <script defer src="theme.js"></script>
     <!-- Google Fonts: Outfit for Headings, Inter for Body -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

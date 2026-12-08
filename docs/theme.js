@@ -6,14 +6,23 @@
 	let activeTheme = 'light';
 	let boundMediaQueryList = null;
 	let boundMediaChangeHandler = null;
+	let boundStorageHandler = null;
 
 	function isValidTheme(value) {
 		return value === 'light' || value === 'dark';
 	}
 
+	function getStorage() {
+		try {
+			return window.localStorage || null;
+		} catch {
+			return null;
+		}
+	}
+
 	function readStoredTheme() {
 		try {
-			const stored = window.localStorage?.getItem(THEME_STORAGE_KEY);
+			const stored = getStorage()?.getItem(THEME_STORAGE_KEY);
 			return isValidTheme(stored) ? stored : null;
 		} catch {
 			return null;
@@ -22,7 +31,9 @@
 
 	function writeStoredTheme(theme) {
 		try {
-			window.localStorage?.setItem(THEME_STORAGE_KEY, theme);
+			const storage = getStorage();
+			if (!storage) return false;
+			storage.setItem(THEME_STORAGE_KEY, theme);
 			return true;
 		} catch {
 			return false;
@@ -63,8 +74,13 @@
 
 		const root = document.documentElement;
 		if (root) {
-			root.dataset.theme = normalized;
-			root.classList.toggle('dark', normalized === 'dark');
+			if (root.dataset.theme !== normalized) {
+				root.dataset.theme = normalized;
+			}
+			const isDark = normalized === 'dark';
+			if (root.classList.contains('dark') !== isDark) {
+				root.classList.toggle('dark', isDark);
+			}
 		}
 
 		syncToggleButton(normalized);
@@ -103,10 +119,47 @@
 		}
 	}
 
+	function detachStorageListener() {
+		if (!boundStorageHandler || typeof window === 'undefined') return;
+		window.removeEventListener('storage', boundStorageHandler);
+		boundStorageHandler = null;
+	}
+
+	function handleStorageChange(event) {
+		if (!event) return;
+		const storage = getStorage();
+		if (event.storageArea && storage && event.storageArea !== storage) return;
+		if (event.key !== null && event.key !== THEME_STORAGE_KEY) return;
+
+		if (event.key === THEME_STORAGE_KEY && isValidTheme(event.newValue)) {
+			manualThemePreference = event.newValue;
+			applyTheme(event.newValue);
+			return;
+		}
+
+		// Removed, cleared (key === null), or invalid cross-tab value: revert to system preference without rewriting storage
+		manualThemePreference = null;
+		applyTheme(getSystemTheme());
+	}
+
+	function attachStorageListener() {
+		detachStorageListener();
+		if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+		boundStorageHandler = handleStorageChange;
+		window.addEventListener('storage', boundStorageHandler);
+	}
+
+	function detachListeners() {
+		detachSystemThemeListener();
+		detachStorageListener();
+	}
+
 	function setManualTheme(theme) {
 		if (!isValidTheme(theme)) return activeTheme;
 		manualThemePreference = theme;
-		writeStoredTheme(theme);
+		if (readStoredTheme() !== theme) {
+			writeStoredTheme(theme);
+		}
 		return applyTheme(theme);
 	}
 
@@ -131,9 +184,12 @@
 	function initializeTheme() {
 		manualThemePreference = readStoredTheme();
 		const mql = getMediaQueryList();
-		const initialTheme = manualThemePreference ?? getSystemTheme(mql);
+		const preRenderedTheme = document.documentElement?.dataset?.theme;
+		const fallbackTheme = mql ? getSystemTheme(mql) : isValidTheme(preRenderedTheme) ? preRenderedTheme : 'light';
+		const initialTheme = manualThemePreference ?? fallbackTheme;
 		applyTheme(initialTheme);
 		attachSystemThemeListener(mql);
+		attachStorageListener();
 		return activeTheme;
 	}
 
@@ -161,6 +217,8 @@
 		getActiveTheme: () => activeTheme,
 		getManualPreference: () => manualThemePreference,
 		detachSystemThemeListener,
+		detachStorageListener,
+		detachListeners,
 	};
 
 	if (typeof module !== 'undefined' && module.exports) {

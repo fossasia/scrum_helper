@@ -516,15 +516,37 @@ footer p a[href*="fossasia.org"]:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.modern-card,
-	.modern-card:hover,
-	.landing-nav,
-	.landing-nav-link,
-	.landing-github-btn,
-	.theme-toggle-btn,
-	.landing-btn-primary {
+	html.scroll-smooth {
+		scroll-behavior: auto;
+	}
+
+	:root .landing-body .animate-pulse {
+		animation: none;
+	}
+
+	nav.landing-nav a.group > div:first-child,
+	#extensions a.group > div:first-child,
+	nav.landing-nav a.group:hover > div:first-child,
+	#extensions a.group:hover > div:first-child,
+	.landing-body .modern-card,
+	.landing-body .modern-card:hover {
 		transition: none;
 		transform: none;
+	}
+
+	.landing-body .landing-nav,
+	.landing-body .landing-nav-link,
+	.landing-body .landing-github-btn,
+	.landing-body .theme-toggle-btn,
+	.landing-body .landing-btn-primary,
+	.landing-body header a,
+	.landing-body header .rounded-2xl.border,
+	.landing-body section.border-y .inline-flex.rounded-xl,
+	.landing-body #download a,
+	.landing-body #extensions h3,
+	.landing-body section.border-t:not([id]) .rounded-2xl.border,
+	.landing-body footer a {
+		transition: none;
 	}
 }
 

@@ -374,47 +374,90 @@ document.addEventListener('DOMContentLoaded', () => {
 	fetchLatestRelease();
 
 	// Typewriter Effect for the Hero Badge (starts after 1 second of load)
-	setTimeout(() => {
-		const words = ['seconds.', 'clicks.', 'one go.'];
-		const badge = document.getElementById('hero-typing-badge');
-		if (!badge) return;
-		if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+	const words = ['seconds.', 'clicks.', 'one go.'];
+	const badge = document.getElementById('hero-typing-badge');
+	if (badge) {
+		const defaultWord = badge.textContent || words[0];
+		const reducedMotionQuery =
+			typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+		let typingTimerId = null;
+		let isReducedMotion = Boolean(reducedMotionQuery?.matches);
 
-		let wordIndex = 0;
-		let charIndex = badge.textContent.length;
-		let isDeleting = true;
+		const stopTypewriter = () => {
+			if (typingTimerId !== null) {
+				clearTimeout(typingTimerId);
+				typingTimerId = null;
+			}
+			badge.textContent = defaultWord;
+		};
 
-		/**
-		 * Sequentially types and deletes phrases in the hero badge.
-		 * @returns {void}
-		 */
-		function type() {
-			const currentWord = words[wordIndex];
-			const fullText = badge.textContent;
+		const startTypewriter = () => {
+			if (isReducedMotion || typingTimerId !== null) return;
+			let wordIndex = 0;
+			let charIndex = badge.textContent.length;
+			let isDeleting = true;
 
-			if (isDeleting) {
-				badge.textContent = fullText.slice(0, -1);
-				if (badge.textContent === '') {
-					isDeleting = false;
-					charIndex = 0;
-					setTimeout(type, 300); // pause before typing next word
-				} else {
-					setTimeout(type, 80);
+			/**
+			 * Sequentially types and deletes phrases in the hero badge.
+			 * @returns {void}
+			 */
+			function type() {
+				if (isReducedMotion) {
+					stopTypewriter();
+					return;
 				}
-			} else {
-				badge.textContent = currentWord.slice(0, charIndex + 1);
-				charIndex++;
-				if (charIndex === currentWord.length) {
-					// finished typing word
-					isDeleting = true;
-					wordIndex = (wordIndex + 1) % words.length;
-					setTimeout(type, 3000); // wait 3 seconds before deleting
+				const currentWord = words[wordIndex];
+				const fullText = badge.textContent;
+
+				if (isDeleting) {
+					badge.textContent = fullText.slice(0, -1);
+					if (badge.textContent === '') {
+						isDeleting = false;
+						charIndex = 0;
+						typingTimerId = setTimeout(type, 300); // pause before typing next word
+					} else {
+						typingTimerId = setTimeout(type, 80);
+					}
 				} else {
-					setTimeout(type, 100);
+					badge.textContent = currentWord.slice(0, charIndex + 1);
+					charIndex++;
+					if (charIndex === currentWord.length) {
+						// finished typing word
+						isDeleting = true;
+						wordIndex = (wordIndex + 1) % words.length;
+						typingTimerId = setTimeout(type, 3000); // wait 3 seconds before deleting
+					} else {
+						typingTimerId = setTimeout(type, 100);
+					}
 				}
+			}
+
+			typingTimerId = setTimeout(() => {
+				typingTimerId = null;
+				if (!isReducedMotion) {
+					type();
+				}
+			}, 1000);
+		};
+
+		if (reducedMotionQuery) {
+			const handleMotionChange = (event) => {
+				isReducedMotion = Boolean(event?.matches);
+				if (isReducedMotion) {
+					stopTypewriter();
+				} else {
+					startTypewriter();
+				}
+			};
+			if (typeof reducedMotionQuery.addEventListener === 'function') {
+				reducedMotionQuery.addEventListener('change', handleMotionChange);
+			} else if (typeof reducedMotionQuery.addListener === 'function') {
+				reducedMotionQuery.addListener(handleMotionChange);
 			}
 		}
 
-		type();
-	}, 1000);
+		if (!isReducedMotion) {
+			startTypewriter();
+		}
+	}
 });
