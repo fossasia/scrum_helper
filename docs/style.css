@@ -1,24 +1,528 @@
+/* Theme Design Tokens */
+:root {
+	color-scheme: light;
+	--bg: #ffffff;
+	--bg-subtle: #f8fafc;
+	--bg-nav: rgba(255, 255, 255, 0.88);
+	--bg-ambient: rgba(239, 246, 255, 0.7);
+	--bg-card: #ffffff;
+	--bg-card-subtle: #f8fafc;
+	--bg-surface-muted: #f1f5f9;
+	--bg-toggle-hover: #e2e8f0;
+	--bg-github-btn: #0f172a;
+	--bg-github-btn-hover: #1e293b;
+	--text: #0f172a;
+	--text-secondary: #334155;
+	--text-muted: #475569;
+	--text-inverse: #ffffff;
+	--border-color: rgba(226, 232, 240, 0.9);
+	--border-strong: rgba(203, 213, 225, 0.95);
+	--border-interactive: #64748b;
+	--focus-ring: #1d4ed8;
+	/* Scrum Helper primary blue */
+	--color-primary: #2563eb;
+	--color-primary-hover: #1d4ed8;
+	--color-primary-btn: #2563eb;
+	--color-primary-btn-hover: #1d4ed8;
+	--color-primary-soft: #eff6ff;
+	--color-primary-border: rgba(191, 219, 254, 0.9);
+	--color-primary-tint-text: #1d4ed8;
+	/* FOSSASIA Rosso Corsa accent (used sparingly) */
+	--color-accent: #d40000;
+	--color-accent-hover: #b00000;
+	/* Feature, extension & VCS icon tints */
+	--color-gitlab: #ea580c;
+	--color-codeberg: #2185d0;
+	--color-windows: #2563eb;
+	--tint-indigo-bg: #eef2ff;
+	--tint-indigo-border: #e0e7ff;
+	--tint-indigo-fg: #4f46e5;
+	--tint-emerald-bg: #ecfdf5;
+	--tint-emerald-border: #d1fae5;
+	--tint-emerald-fg: #059669;
+	--tint-amber-bg: #fffbeb;
+	--tint-amber-border: #fde68a;
+	--tint-amber-fg: #b45309;
+	--tint-purple-bg: #faf5ff;
+	--tint-purple-border: #f3e8ff;
+	--tint-purple-fg: #9333ea;
+	--tint-rose-bg: #fff1f2;
+	--tint-rose-border: #ffe4e6;
+	--tint-rose-fg: #e11d48;
+	--tint-blue-bg: #eff6ff;
+	--tint-blue-border: #dbeafe;
+	--tint-blue-fg: #2563eb;
+	--tint-orange-bg: #fff7ed;
+	--tint-orange-border: #ffedd5;
+	--tint-orange-fg: #ea580c;
+	--color-toggle-icon: #334155;
+	--shadow-card: 0 1px 3px 0 rgba(15, 23, 42, 0.04), 0 1px 2px -1px rgba(15, 23, 42, 0.04);
+	--shadow-card-hover: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+}
+
+:root[data-theme="dark"] {
+	color-scheme: dark;
+	--bg: #0b1120;
+	--bg-subtle: #0f172a;
+	--bg-nav: rgba(11, 17, 32, 0.88);
+	--bg-ambient: rgba(37, 99, 235, 0.14);
+	--bg-card: #111a2e;
+	--bg-card-subtle: #17233c;
+	--bg-surface-muted: #1e293b;
+	--bg-toggle-hover: #243352;
+	--bg-github-btn: #17233c;
+	--bg-github-btn-hover: #243352;
+	--text: #f1f5f9;
+	--text-secondary: #cbd5e1;
+	--text-muted: #94a3b8;
+	--border-color: rgba(51, 65, 85, 0.85);
+	--border-strong: rgba(71, 85, 105, 0.95);
+	--border-interactive: #64748b;
+	--focus-ring: #93c5fd;
+	--color-primary: #60a5fa;
+	--color-primary-hover: #93c5fd;
+	--color-primary-btn: #2563eb;
+	--color-primary-btn-hover: #1d4ed8;
+	--color-primary-soft: #172554;
+	--color-primary-border: rgba(59, 130, 246, 0.4);
+	--color-primary-tint-text: #93c5fd;
+	--color-accent: #f87171;
+	--color-accent-hover: #fca5a5;
+	--color-gitlab: #fb923c;
+	--color-codeberg: #60a5fa;
+	--color-windows: #60a5fa;
+	--tint-indigo-bg: #1e1b4b;
+	--tint-indigo-border: rgba(129, 140, 248, 0.35);
+	--tint-indigo-fg: #a5b4fc;
+	--tint-emerald-bg: #064e3b;
+	--tint-emerald-border: rgba(52, 211, 153, 0.35);
+	--tint-emerald-fg: #34d399;
+	--tint-amber-bg: #451a03;
+	--tint-amber-border: rgba(251, 191, 36, 0.35);
+	--tint-amber-fg: #fbbf24;
+	--tint-purple-bg: #3b0764;
+	--tint-purple-border: rgba(216, 180, 254, 0.35);
+	--tint-purple-fg: #d8b4fe;
+	--tint-rose-bg: #4c0519;
+	--tint-rose-border: rgba(253, 164, 175, 0.35);
+	--tint-rose-fg: #fda4af;
+	--tint-blue-bg: #172554;
+	--tint-blue-border: rgba(96, 165, 250, 0.35);
+	--tint-blue-fg: #60a5fa;
+	--tint-orange-bg: #431407;
+	--tint-orange-border: rgba(251, 146, 60, 0.35);
+	--tint-orange-fg: #fb923c;
+	--color-toggle-icon: #fbbf24;
+	--shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.35), 0 1px 2px -1px rgba(0, 0, 0, 0.25);
+	--shadow-card-hover: 0 14px 28px -6px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(96, 165, 250, 0.18);
+}
+
+/* Base & Semantic Components */
+.landing-body {
+	margin: 0;
+	background-color: var(--bg);
+	color: var(--text-secondary);
+}
+
+.landing-ambient {
+	background: linear-gradient(to bottom, var(--bg-ambient), transparent);
+}
+
+.landing-nav {
+	background-color: var(--bg-nav);
+	border-bottom: 1px solid var(--border-color);
+	transition:
+		background-color 0.2s ease,
+		border-color 0.2s ease;
+}
+
+.landing-brand-title {
+	color: var(--text);
+}
+
+.landing-nav-badge {
+	color: var(--text-muted);
+	background-color: var(--bg-surface-muted);
+	border: 1px solid var(--border-color);
+}
+
+.landing-nav-badge-dot {
+	background-color: var(--color-accent);
+}
+
+.landing-nav-link {
+	color: var(--text-secondary);
+	transition: color 0.18s ease;
+}
+
+.landing-nav-link:hover {
+	color: var(--color-primary-hover);
+}
+
+.landing-github-btn {
+	background-color: var(--bg-github-btn);
+	color: var(--text-inverse);
+	border: 1px solid var(--border-interactive);
+	transition:
+		background-color 0.2s ease,
+		border-color 0.2s ease;
+}
+
+.landing-github-btn:hover {
+	background-color: var(--bg-github-btn-hover);
+	border-color: var(--color-primary);
+}
+
+.theme-toggle-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2rem;
+	height: 2rem;
+	padding: 0;
+	border-radius: 0.5rem;
+	flex-shrink: 0;
+	cursor: pointer;
+	background-color: var(--bg-card-subtle);
+	color: var(--color-toggle-icon);
+	border: 1px solid var(--border-interactive);
+	transition:
+		background-color 0.2s ease,
+		border-color 0.2s ease,
+		color 0.2s ease;
+}
+
+.theme-toggle-btn:hover {
+	background-color: var(--bg-toggle-hover);
+	border-color: var(--color-primary);
+}
+
+.theme-toggle-icon {
+	width: 1rem;
+	height: 1rem;
+	display: block;
+}
+
+.theme-toggle-btn .theme-icon-sun,
+:root[data-theme="dark"] .theme-toggle-btn .theme-icon-moon {
+	display: none;
+}
+
+:root[data-theme="dark"] .theme-toggle-btn .theme-icon-sun {
+	display: block;
+}
+
+.landing-btn-primary {
+	background-color: var(--color-primary-btn);
+	color: var(--text-inverse);
+	transition:
+		background-color 0.2s ease,
+		box-shadow 0.2s ease;
+}
+
+.landing-btn-primary:hover {
+	background-color: var(--color-primary-btn-hover);
+}
+
+.landing-os-icon--windows {
+	color: var(--color-windows);
+}
+
+.landing-os-icon--neutral {
+	color: var(--text);
+}
+
+.landing-os-icon--linux {
+	color: var(--tint-amber-fg);
+}
+
+.landing-os-icon--brand {
+	color: var(--color-primary);
+}
+
 .modern-card {
-	background: #ffffff;
-	border: 1px solid rgba(226, 232, 240, 0.9);
+	background: var(--bg-card);
+	border: 1px solid var(--border-color);
 	border-radius: 1rem;
-	box-shadow:
-		0 1px 3px 0 rgba(15, 23, 42, 0.04),
-		0 1px 2px -1px rgba(15, 23, 42, 0.04);
+	box-shadow: var(--shadow-card);
 	transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .modern-card:hover {
-	border-color: rgba(203, 213, 225, 0.9);
-	box-shadow:
-		0 10px 25px -5px rgba(15, 23, 42, 0.06),
-		0 8px 10px -6px rgba(15, 23, 42, 0.04);
+	border-color: var(--border-strong);
+	box-shadow: var(--shadow-card-hover);
 	transform: translateY(-2px);
+}
+
+/* Focus indicators */
+.landing-nav a:focus-visible,
+.theme-toggle-btn:focus-visible,
+header a:focus-visible,
+#download a:focus-visible,
+#extensions a:focus-visible,
+footer a:focus-visible {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: 2px;
+}
+
+/* Light-mode WCAG contrast fixes for existing landing elements */
+section.border-y p.text-slate-400,
+#download p.text-slate-400,
+header .rounded-2xl.border .text-slate-400,
+header .rounded-2xl.border .text-slate-500,
+footer .text-slate-400 {
+	color: var(--text-muted);
+}
+
+#features .text-amber-600,
+#download .fa-linux.text-amber-500 {
+	color: var(--tint-amber-fg);
+}
+
+section.border-y .fa-gitlab {
+	color: var(--color-gitlab);
+}
+
+header .inline-flex.rounded-full > .rounded-full {
+	background-color: var(--color-accent);
+}
+
+footer p a[href*="fossasia.org"] {
+	color: var(--color-accent);
+}
+
+footer p a[href*="fossasia.org"]:hover {
+	color: var(--color-accent-hover);
+}
+
+/* Tightly scoped dark-theme styling for existing landing sections */
+:root[data-theme="dark"] header {
+	background-color: transparent;
+}
+
+:root[data-theme="dark"] header h1,
+:root[data-theme="dark"] #how-it-works h2,
+:root[data-theme="dark"] #how-it-works h3,
+:root[data-theme="dark"] #features h2,
+:root[data-theme="dark"] #features h3,
+:root[data-theme="dark"] #download h2,
+:root[data-theme="dark"] #download h3,
+:root[data-theme="dark"] #extensions h2,
+:root[data-theme="dark"] #extensions h3,
+:root[data-theme="dark"] section.border-t:not([id]) h2,
+:root[data-theme="dark"] footer span.text-slate-900 {
+	color: var(--text);
+}
+
+:root[data-theme="dark"] header p.text-slate-600 {
+	color: var(--text-secondary);
+}
+
+:root[data-theme="dark"] header .text-slate-500,
+:root[data-theme="dark"] header .rounded-2xl.border .text-slate-600,
+:root[data-theme="dark"] section.border-y .text-slate-400,
+:root[data-theme="dark"] #how-it-works p,
+:root[data-theme="dark"] #features p,
+:root[data-theme="dark"] #download p,
+:root[data-theme="dark"] #extensions p,
+:root[data-theme="dark"] section.border-t:not([id]) p,
+:root[data-theme="dark"] footer p {
+	color: var(--text-muted);
+}
+
+:root[data-theme="dark"] header .border-t,
+:root[data-theme="dark"] section.border-y,
+:root[data-theme="dark"] #features,
+:root[data-theme="dark"] #download,
+:root[data-theme="dark"] #download .border-t,
+:root[data-theme="dark"] #extensions,
+:root[data-theme="dark"] section.border-t:not([id]),
+:root[data-theme="dark"] footer,
+:root[data-theme="dark"] footer .border-t {
+	border-color: var(--border-color);
+}
+
+:root[data-theme="dark"] #how-it-works,
+:root[data-theme="dark"] #download,
+:root[data-theme="dark"] section.border-t:not([id]),
+:root[data-theme="dark"] footer {
+	background-color: var(--bg);
+}
+
+:root[data-theme="dark"] section.border-y,
+:root[data-theme="dark"] #features,
+:root[data-theme="dark"] #extensions {
+	background-color: var(--bg-subtle);
+}
+
+:root[data-theme="dark"] header .text-brand-600,
+:root[data-theme="dark"] #how-it-works .text-brand-600,
+:root[data-theme="dark"] #features .text-brand-600,
+:root[data-theme="dark"] #download .text-brand-600,
+:root[data-theme="dark"] #extensions .text-brand-600,
+:root[data-theme="dark"] #extensions .group:hover h3,
+:root[data-theme="dark"] section.border-t:not([id]) .text-brand-600,
+:root[data-theme="dark"] footer a:hover {
+	color: var(--color-primary);
+}
+
+:root[data-theme="dark"] header .inline-flex.rounded-full,
+:root[data-theme="dark"] #hero-typing-badge,
+:root[data-theme="dark"] #how-it-works .bg-brand-50,
+:root[data-theme="dark"] #features .bg-brand-50 {
+	background-color: var(--color-primary-soft);
+	border-color: var(--color-primary-border);
+	color: var(--color-primary-tint-text);
+}
+
+:root[data-theme="dark"] header a[href="#extensions"] {
+	background-color: var(--bg-card-subtle);
+	border-color: var(--border-interactive);
+	color: var(--text);
+}
+
+:root[data-theme="dark"] header a[href="#extensions"]:hover {
+	background-color: var(--bg-surface-muted);
+	border-color: var(--color-primary);
+}
+
+:root[data-theme="dark"] header a[href="#extensions"] i {
+	color: var(--color-primary);
+}
+
+/* Mockup preview frames */
+:root[data-theme="dark"] header .rounded-2xl.border,
+:root[data-theme="dark"] section.border-t:not([id]) .rounded-2xl.border {
+	background-color: var(--bg-card);
+	border-color: var(--border-color);
+	box-shadow: var(--shadow-card-hover);
+}
+
+:root[data-theme="dark"] header .rounded-2xl.border .rounded-t-xl,
+:root[data-theme="dark"] section.border-t:not([id]) .rounded-2xl.border .rounded-t-xl {
+	background-color: var(--bg-card-subtle);
+	border-color: var(--border-color);
+}
+
+:root[data-theme="dark"] header .rounded-2xl.border img,
+:root[data-theme="dark"] section.border-t:not([id]) .rounded-2xl.border img,
+:root[data-theme="dark"] header .rounded-2xl.border .border-slate-100 {
+	border-color: var(--border-color);
+}
+
+/* Platform integration chips */
+:root[data-theme="dark"] section.border-y .inline-flex.rounded-xl {
+	background-color: var(--bg-card);
+	border-color: var(--border-color);
+	color: var(--text);
+}
+
+:root[data-theme="dark"] section.border-y .inline-flex.rounded-xl:hover {
+	border-color: var(--border-strong);
+}
+
+:root[data-theme="dark"] section.border-y .fa-github {
+	color: var(--text);
+}
+
+:root[data-theme="dark"] section.border-y .fa-code-branch {
+	color: var(--color-codeberg);
+}
+
+/* Feature icon tiles */
+:root[data-theme="dark"] #features .bg-indigo-50 {
+	background-color: var(--tint-indigo-bg);
+	border-color: var(--tint-indigo-border);
+	color: var(--tint-indigo-fg);
+}
+
+:root[data-theme="dark"] #features .bg-emerald-50 {
+	background-color: var(--tint-emerald-bg);
+	border-color: var(--tint-emerald-border);
+	color: var(--tint-emerald-fg);
+}
+
+:root[data-theme="dark"] #features .bg-amber-50 {
+	background-color: var(--tint-amber-bg);
+	border-color: var(--tint-amber-border);
+	color: var(--tint-amber-fg);
+}
+
+:root[data-theme="dark"] #features .bg-purple-50 {
+	background-color: var(--tint-purple-bg);
+	border-color: var(--tint-purple-border);
+	color: var(--tint-purple-fg);
+}
+
+:root[data-theme="dark"] #features .bg-rose-50 {
+	background-color: var(--tint-rose-bg);
+	border-color: var(--tint-rose-border);
+	color: var(--tint-rose-fg);
+}
+
+/* Download card badge & OS buttons */
+:root[data-theme="dark"] #download .rounded-full {
+	background-color: var(--bg-surface-muted);
+	border-color: var(--border-color);
+	color: var(--text);
+}
+
+:root[data-theme="dark"] #download a.rounded-lg {
+	background-color: var(--bg-card-subtle);
+	border-color: var(--border-interactive);
+	color: var(--text-secondary);
+}
+
+:root[data-theme="dark"] #download a.rounded-lg:hover {
+	background-color: var(--bg-surface-muted);
+	border-color: var(--color-primary);
+	color: var(--text);
+}
+
+:root[data-theme="dark"] #download a.rounded-lg .fa-apple {
+	color: var(--text);
+}
+
+:root[data-theme="dark"] #download a.rounded-lg .fa-windows {
+	color: var(--color-windows);
+}
+
+/* Extension icon tiles */
+:root[data-theme="dark"] #extensions .bg-blue-50 {
+	background-color: var(--tint-blue-bg);
+	border-color: var(--tint-blue-border);
+	color: var(--tint-blue-fg);
+}
+
+:root[data-theme="dark"] #extensions .bg-orange-50 {
+	background-color: var(--tint-orange-bg);
+	border-color: var(--tint-orange-border);
+	color: var(--tint-orange-fg);
+}
+
+:root[data-theme="dark"] #extensions .bg-rose-50 {
+	background-color: var(--tint-rose-bg);
+	border-color: var(--tint-rose-border);
+	color: var(--tint-rose-fg);
+}
+
+/* Footer text & separators */
+:root[data-theme="dark"] footer {
+	color: var(--text-secondary);
+}
+
+:root[data-theme="dark"] footer span.text-slate-300 {
+	color: var(--border-strong);
 }
 
 @media (prefers-reduced-motion: reduce) {
 	.modern-card,
-	.modern-card:hover {
+	.modern-card:hover,
+	.landing-nav,
+	.landing-nav-link,
+	.landing-github-btn,
+	.theme-toggle-btn,
+	.landing-btn-primary {
 		transition: none;
 		transform: none;
 	}

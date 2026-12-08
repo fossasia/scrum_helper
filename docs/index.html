@@ -7,6 +7,7 @@
     <meta name="description" content="Scrum Helper simplifies development reports by using your Git activity.">
     <link rel="icon" type="image/png" href="images/icon128x128.png">
     <title>Scrum Helper - Simplify Your Development Reports</title>
+    <script src="theme.js"></script>
     <!-- Google Fonts: Outfit for Headings, Inter for Body -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,40 +20,63 @@
     <script src="script.js"></script>
 </head>
 
-<body class="bg-white text-slate-800 font-sans antialiased selection:bg-brand-600 selection:text-white relative min-h-screen">
+<body class="landing-body font-sans antialiased selection:bg-brand-600 selection:text-white relative min-h-screen">
 
     <!-- Ambient background gradient -->
-    <div class="absolute top-0 inset-x-0 h-96 bg-gradient-to-b from-brand-50/60 via-slate-50/40 to-transparent -z-10 pointer-events-none"></div>
+    <div class="landing-ambient absolute top-0 inset-x-0 h-96 -z-10 pointer-events-none"></div>
 
     <!-- Navigation -->
-    <nav class="sticky top-0 z-50 backdrop-blur-md bg-white/85 border-b border-slate-200/80 transition-all duration-200">
+    <nav class="landing-nav sticky top-0 z-50 backdrop-blur-md">
         <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
             <a href="#" class="flex items-center gap-3 group">
                 <div class="w-9 h-9 rounded-xl bg-brand-600 p-1 shadow-sm flex items-center justify-center group-hover:scale-105 transition-transform duration-200">
                     <img src="images/icon128x128.png" alt="Scrum Helper logo" class="w-full h-full object-contain">
                 </div>
                 <div class="flex items-center gap-2">
-                    <span class="text-base sm:text-lg font-extrabold font-display tracking-tight text-slate-900 leading-none">Scrum Helper</span>
-                    <span class="text-[9px] font-bold text-slate-500 uppercase tracking-wider hidden sm:inline-block px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200/80">by FOSSASIA</span>
+                    <span class="landing-brand-title text-base sm:text-lg font-extrabold font-display tracking-tight leading-none">Scrum Helper</span>
+                    <span class="landing-nav-badge text-[9px] font-bold uppercase tracking-wider hidden sm:inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded">
+                        <span class="landing-nav-badge-dot w-1.5 h-1.5 rounded-full" aria-hidden="true"></span>
+                        by FOSSASIA
+                    </span>
                 </div>
             </a>
 
-            <div class="hidden md:flex items-center gap-7 font-semibold text-slate-600 text-xs uppercase tracking-wider">
-                <a href="#how-it-works" class="hover:text-brand-600 transition-colors">How it works</a>
-                <a href="#features" class="hover:text-brand-600 transition-colors">Features</a>
-                <a href="#download" class="hover:text-brand-600 transition-colors">Download</a>
-                <a href="#extensions" class="hover:text-brand-600 transition-colors">Extensions</a>
+            <div class="hidden md:flex items-center gap-7 font-semibold text-xs uppercase tracking-wider">
+                <a href="#how-it-works" class="landing-nav-link">How it works</a>
+                <a href="#features" class="landing-nav-link">Features</a>
+                <a href="#download" class="landing-nav-link">Download</a>
+                <a href="#extensions" class="landing-nav-link">Extensions</a>
             </div>
             
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2.5 sm:gap-3">
+                <button id="theme-toggle" type="button"
+                   class="theme-toggle-btn"
+                   aria-label="Dark mode"
+                   aria-pressed="false"
+                   title="Dark mode">
+                    <svg class="theme-toggle-icon theme-icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                    <svg class="theme-toggle-icon theme-icon-sun hidden" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                </button>
                 <a href="https://github.com/fossasia/scrum_helper" target="_blank" rel="noopener noreferrer" 
-                   class="flex items-center justify-center w-8 h-8 rounded-lg bg-slate-900 hover:bg-slate-850 text-slate-400 hover:text-white transition-all duration-200"
+                   class="landing-github-btn flex items-center justify-center w-8 h-8 rounded-lg shrink-0"
                    title="GitHub Repository"
                    aria-label="GitHub Repository">
-                    <i class="fab fa-github text-base"></i>
+                    <i class="fab fa-github text-base" aria-hidden="true"></i>
                     <span class="sr-only">GitHub Repository</span>
                 </a>
-                <a href="#download" class="hidden sm:inline-flex items-center px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs shadow-sm hover:shadow transition-all font-display">
+                <a href="#download" class="landing-btn-primary hidden sm:inline-flex items-center px-4 py-2 rounded-lg font-semibold text-xs shadow-sm hover:shadow font-display">
                     Get Desktop App
                 </a>
             </div>

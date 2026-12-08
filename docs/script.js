@@ -1,6 +1,7 @@
 // Tailwind CSS Configuration
 if (typeof tailwind !== 'undefined') {
 	tailwind.config = {
+		darkMode: 'class',
 		theme: {
 			extend: {
 				colors: {
@@ -54,21 +55,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
 	if (detectedOS === 'windows') {
 		if (osName) osName.innerText = 'Windows Detected';
-		if (osIcon) osIcon.className = 'fab fa-windows text-blue-500';
+		if (osIcon) osIcon.className = 'fab fa-windows landing-os-icon--windows';
 		if (downloadTitle) downloadTitle.innerText = 'Download for Windows';
 		if (downloadDescription) {
 			downloadDescription.innerText = 'Compatible with Windows 10, Windows 11, and modern 64-bit architectures.';
 		}
 	} else if (detectedOS === 'mac') {
 		if (osName) osName.innerText = 'macOS Detected';
-		if (osIcon) osIcon.className = 'fab fa-apple text-slate-700';
+		if (osIcon) osIcon.className = 'fab fa-apple landing-os-icon--neutral';
 		if (downloadTitle) downloadTitle.innerText = 'Download for macOS';
 		if (downloadDescription) {
 			downloadDescription.innerText = 'Available for Apple Silicon (M1/M2/M3) and Intel Macs.';
 		}
 	} else if (detectedOS === 'linux') {
 		if (osName) osName.innerText = 'Linux Detected';
-		if (osIcon) osIcon.className = 'fab fa-linux text-amber-500';
+		if (osIcon) osIcon.className = 'fab fa-linux landing-os-icon--linux';
 		if (downloadTitle) downloadTitle.innerText = 'Download for Linux';
 		if (downloadDescription) {
 			downloadDescription.innerText = 'Packaged as Debian (.deb) packages for Linux distributions.';
@@ -76,7 +77,9 @@ document.addEventListener('DOMContentLoaded', () => {
 	} else {
 		if (osName) osName.innerText = isMobile ? 'Mobile Device' : 'Universal Builds';
 		if (osIcon)
-			osIcon.className = isMobile ? 'fa-solid fa-mobile-screen text-brand-600' : 'fa-solid fa-laptop text-brand-600';
+			osIcon.className = isMobile
+				? 'fa-solid fa-mobile-screen landing-os-icon--brand'
+				: 'fa-solid fa-laptop landing-os-icon--brand';
 		if (downloadTitle) downloadTitle.innerText = 'Download Scrum Helper';
 		if (downloadDescription) {
 			downloadDescription.innerText = isMobile

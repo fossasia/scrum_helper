@@ -1,0 +1,169 @@
+(() => {
+	const THEME_STORAGE_KEY = 'scrumHelperLandingTheme';
+	const DARK_MEDIA_QUERY = '(prefers-color-scheme: dark)';
+
+	let manualThemePreference = null;
+	let activeTheme = 'light';
+	let boundMediaQueryList = null;
+	let boundMediaChangeHandler = null;
+
+	function isValidTheme(value) {
+		return value === 'light' || value === 'dark';
+	}
+
+	function readStoredTheme() {
+		try {
+			const stored = window.localStorage?.getItem(THEME_STORAGE_KEY);
+			return isValidTheme(stored) ? stored : null;
+		} catch {
+			return null;
+		}
+	}
+
+	function writeStoredTheme(theme) {
+		try {
+			window.localStorage?.setItem(THEME_STORAGE_KEY, theme);
+			return true;
+		} catch {
+			return false;
+		}
+	}
+
+	function getMediaQueryList() {
+		if (typeof window.matchMedia !== 'function') return null;
+		try {
+			return window.matchMedia(DARK_MEDIA_QUERY) || null;
+		} catch {
+			return null;
+		}
+	}
+
+	function getSystemTheme(mql = getMediaQueryList()) {
+		return mql?.matches ? 'dark' : 'light';
+	}
+
+	function syncToggleButton(theme) {
+		const toggleBtn = document.getElementById('theme-toggle');
+		if (!toggleBtn) return;
+
+		const isDark = theme === 'dark';
+		toggleBtn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+
+		const moonIcon = toggleBtn.querySelector('.theme-icon-moon');
+		const sunIcon = toggleBtn.querySelector('.theme-icon-sun');
+		if (moonIcon && sunIcon) {
+			moonIcon.classList.toggle('hidden', isDark);
+			sunIcon.classList.toggle('hidden', !isDark);
+		}
+	}
+
+	function applyTheme(theme) {
+		const normalized = isValidTheme(theme) ? theme : 'light';
+		activeTheme = normalized;
+
+		const root = document.documentElement;
+		if (root) {
+			root.dataset.theme = normalized;
+			root.classList.toggle('dark', normalized === 'dark');
+		}
+
+		syncToggleButton(normalized);
+		return normalized;
+	}
+
+	function detachSystemThemeListener() {
+		if (!boundMediaQueryList || !boundMediaChangeHandler) return;
+		if (typeof boundMediaQueryList.removeEventListener === 'function') {
+			boundMediaQueryList.removeEventListener('change', boundMediaChangeHandler);
+		} else if (typeof boundMediaQueryList.removeListener === 'function') {
+			boundMediaQueryList.removeListener(boundMediaChangeHandler);
+		}
+		boundMediaQueryList = null;
+		boundMediaChangeHandler = null;
+	}
+
+	function attachSystemThemeListener(mql) {
+		detachSystemThemeListener();
+		if (!mql) return;
+
+		const handleChange = (event) => {
+			if (manualThemePreference !== null) return;
+			const nextTheme = event?.matches ? 'dark' : 'light';
+			applyTheme(nextTheme);
+		};
+
+		if (typeof mql.addEventListener === 'function') {
+			mql.addEventListener('change', handleChange);
+			boundMediaQueryList = mql;
+			boundMediaChangeHandler = handleChange;
+		} else if (typeof mql.addListener === 'function') {
+			mql.addListener(handleChange);
+			boundMediaQueryList = mql;
+			boundMediaChangeHandler = handleChange;
+		}
+	}
+
+	function setManualTheme(theme) {
+		if (!isValidTheme(theme)) return activeTheme;
+		manualThemePreference = theme;
+		writeStoredTheme(theme);
+		return applyTheme(theme);
+	}
+
+	function toggleTheme() {
+		const nextTheme = activeTheme === 'dark' ? 'light' : 'dark';
+		return setManualTheme(nextTheme);
+	}
+
+	function initToggle() {
+		const toggleBtn = document.getElementById('theme-toggle');
+		if (!toggleBtn) return;
+
+		syncToggleButton(activeTheme);
+		if (toggleBtn.dataset.themeBound === 'true') return;
+
+		toggleBtn.dataset.themeBound = 'true';
+		toggleBtn.addEventListener('click', () => {
+			toggleTheme();
+		});
+	}
+
+	function initializeTheme() {
+		manualThemePreference = readStoredTheme();
+		const mql = getMediaQueryList();
+		const initialTheme = manualThemePreference ?? getSystemTheme(mql);
+		applyTheme(initialTheme);
+		attachSystemThemeListener(mql);
+		return activeTheme;
+	}
+
+	function bindToggleOnReady() {
+		if (typeof document === 'undefined') return;
+		if (document.readyState === 'loading') {
+			document.addEventListener('DOMContentLoaded', initToggle, { once: true });
+		} else {
+			initToggle();
+		}
+	}
+
+	initializeTheme();
+	bindToggleOnReady();
+
+	const api = {
+		THEME_STORAGE_KEY,
+		initializeTheme,
+		initToggle,
+		toggleTheme,
+		setManualTheme,
+		applyTheme,
+		readStoredTheme,
+		getSystemTheme,
+		getActiveTheme: () => activeTheme,
+		getManualPreference: () => manualThemePreference,
+		detachSystemThemeListener,
+	};
+
+	if (typeof module !== 'undefined' && module.exports) {
+		module.exports = api;
+	}
+})();
