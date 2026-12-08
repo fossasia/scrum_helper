@@ -45,7 +45,8 @@
 	}
 }
 
-.landing-section {
+.landing-section,
+#how-it-works {
 	padding-block: var(--section-py);
 }
 
@@ -53,7 +54,8 @@
 	padding-block: var(--section-py-compact);
 }
 
-.landing-section-header {
+.landing-section-header,
+#how-it-works > div > .text-center {
 	margin-bottom: var(--section-header-mb);
 }
 
