@@ -903,4 +903,109 @@ describe('Landing page Part A: design tokens, pre-paint theme & dark mode toggle
 		vi.advanceTimersByTime(5000);
 		expect(dynamicBadge?.textContent).toBe('seconds.');
 	});
+
+	it('preserves an unpersisted manual override against queued storage events, removal/clear, and OS changes until storage catches up', async () => {
+		const { triggerChange } = stubMatchMedia(true);
+		mountLandingBody();
+		localStorage.setItem('scrumHelperLandingTheme', 'dark');
+
+		const api = await bootThemeOnly();
+		const toggleBtn = document.getElementById('theme-toggle');
+		expect(api.getActiveTheme()).toBe('dark');
+		expect(api.getManualPreference()).toBe('dark');
+
+		// 1 & 2. Storage read succeeds ('dark'), but setItem('light') throws; delayed 'dark' event arrives late
+		const setItemSpy = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+			throw new DOMException('Quota exceeded', 'QuotaExceededError');
+		});
+		try {
+			api.setManualTheme('light');
+			expect(api.getManualPreference()).toBe('light');
+			expect(api.getActiveTheme()).toBe('light');
+			expect(document.documentElement.dataset.theme).toBe('light');
+			expect(toggleBtn.getAttribute('aria-pressed')).toBe('false');
+			expect(localStorage.getItem('scrumHelperLandingTheme')).toBe('dark');
+
+			dispatchRawStorageEvent({
+				key: 'scrumHelperLandingTheme',
+				newValue: 'dark',
+				oldValue: 'light',
+				storageArea: window.localStorage,
+			});
+			expect(api.getManualPreference()).toBe('light');
+			expect(api.getActiveTheme()).toBe('light');
+			expect(document.documentElement.dataset.theme).toBe('light');
+			expect(toggleBtn.getAttribute('aria-pressed')).toBe('false');
+
+			// 3. Removal and clear events during unpersisted manual override must also preserve 'light'
+			localStorage.removeItem('scrumHelperLandingTheme');
+			dispatchRawStorageEvent({
+				key: 'scrumHelperLandingTheme',
+				newValue: null,
+				oldValue: 'dark',
+				storageArea: window.localStorage,
+			});
+			expect(api.getManualPreference()).toBe('light');
+			expect(api.getActiveTheme()).toBe('light');
+
+			dispatchRawStorageEvent({
+				key: null,
+				newValue: null,
+				oldValue: null,
+				storageArea: window.localStorage,
+			});
+			expect(api.getManualPreference()).toBe('light');
+			expect(api.getActiveTheme()).toBe('light');
+
+			// 4. OS preference changes during unpersisted manual override must not override 'light'
+			triggerChange(false);
+			triggerChange(true);
+			expect(api.getManualPreference()).toBe('light');
+			expect(api.getActiveTheme()).toBe('light');
+		} finally {
+			setItemSpy.mockRestore();
+		}
+
+		// 5. Once persistence succeeds on a later selection, normal cross-tab sync resumes
+		api.setManualTheme('dark');
+		expect(api.getActiveTheme()).toBe('dark');
+		expect(localStorage.getItem('scrumHelperLandingTheme')).toBe('dark');
+
+		simulateTabStorageMutation({ key: 'scrumHelperLandingTheme', newValue: 'light' });
+		expect(api.getManualPreference()).toBe('light');
+		expect(api.getActiveTheme()).toBe('light');
+		expect(document.documentElement.dataset.theme).toBe('light');
+		expect(toggleBtn.getAttribute('aria-pressed')).toBe('false');
+	});
+
+	it('clears unpersisted override state without redundant writes when manual selection matches existing stored value', async () => {
+		stubMatchMedia(false);
+		mountLandingBody();
+		localStorage.setItem('scrumHelperLandingTheme', 'dark');
+
+		const api = await bootThemeOnly();
+		const setItemSpy = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+			throw new DOMException('Quota exceeded', 'QuotaExceededError');
+		});
+		try {
+			// Failed write leaves localStorage at 'dark' while in-memory override is 'light'
+			api.setManualTheme('light');
+			expect(api.getActiveTheme()).toBe('light');
+
+			// Manual selection matching already-stored 'dark' clears unpersisted override without invoking setItem
+			setItemSpy.mockClear();
+			api.setManualTheme('dark');
+			expect(setItemSpy).not.toHaveBeenCalled();
+			expect(api.getManualPreference()).toBe('dark');
+			expect(api.getActiveTheme()).toBe('dark');
+		} finally {
+			setItemSpy.mockRestore();
+		}
+
+		// Normal cross-tab synchronization resumes immediately afterward
+		simulateTabStorageMutation({ key: 'scrumHelperLandingTheme', newValue: 'light' });
+		expect(api.getManualPreference()).toBe('light');
+		expect(api.getActiveTheme()).toBe('light');
+		expect(document.documentElement.dataset.theme).toBe('light');
+	});
 });

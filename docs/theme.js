@@ -3,6 +3,7 @@
 	const DARK_MEDIA_QUERY = '(prefers-color-scheme: dark)';
 
 	let manualThemePreference = null;
+	let hasUnpersistedManualOverride = false;
 	let activeTheme = 'light';
 	let boundMediaQueryList = null;
 	let boundMediaChangeHandler = null;
@@ -133,6 +134,7 @@
 		const storage = getStorage();
 		if (!storage || event.storageArea !== storage) return;
 		if (event.key !== null && event.key !== THEME_STORAGE_KEY) return;
+		if (hasUnpersistedManualOverride) return;
 
 		let currentRaw;
 		try {
@@ -188,8 +190,10 @@
 	function setManualTheme(theme) {
 		if (!isValidTheme(theme)) return activeTheme;
 		manualThemePreference = theme;
-		if (readStoredTheme() !== theme) {
-			writeStoredTheme(theme);
+		if (readStoredTheme() === theme) {
+			hasUnpersistedManualOverride = false;
+		} else {
+			hasUnpersistedManualOverride = !writeStoredTheme(theme);
 		}
 		return applyTheme(theme);
 	}
@@ -218,6 +222,7 @@
 
 	function initializeTheme() {
 		manualThemePreference = readStoredTheme();
+		hasUnpersistedManualOverride = false;
 		const mql = getMediaQueryList();
 		const preRenderedTheme = document.documentElement?.dataset?.theme;
 		const fallbackTheme = mql ? getSystemTheme(mql) : isValidTheme(preRenderedTheme) ? preRenderedTheme : 'light';
