@@ -524,16 +524,16 @@ footer p a[href*="fossasia.org"]:hover {
 		animation: none;
 	}
 
-	nav.landing-nav a.group > div:first-child,
-	#extensions a.group > div:first-child,
 	nav.landing-nav a.group:hover > div:first-child,
 	#extensions a.group:hover > div:first-child,
-	.landing-body .modern-card,
 	.landing-body .modern-card:hover {
 		transition: none;
 		transform: none;
 	}
 
+	nav.landing-nav a.group > div:first-child,
+	#extensions a.group > div:first-child,
+	.landing-body .modern-card,
 	.landing-body .landing-nav,
 	.landing-body .landing-nav-link,
 	.landing-body .landing-github-btn,

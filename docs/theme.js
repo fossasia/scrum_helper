@@ -7,6 +7,9 @@
 	let boundMediaQueryList = null;
 	let boundMediaChangeHandler = null;
 	let boundStorageHandler = null;
+	let boundDomReadyHandler = null;
+	let boundToggleBtn = null;
+	let boundToggleClickHandler = null;
 
 	function isValidTheme(value) {
 		return value === 'light' || value === 'dark';
@@ -128,12 +131,23 @@
 	function handleStorageChange(event) {
 		if (!event) return;
 		const storage = getStorage();
-		if (event.storageArea && storage && event.storageArea !== storage) return;
+		if (!storage || event.storageArea !== storage) return;
 		if (event.key !== null && event.key !== THEME_STORAGE_KEY) return;
 
-		if (event.key === THEME_STORAGE_KEY && isValidTheme(event.newValue)) {
-			manualThemePreference = event.newValue;
-			applyTheme(event.newValue);
+		let currentRaw;
+		try {
+			currentRaw = storage.getItem(THEME_STORAGE_KEY) ?? null;
+		} catch {
+			return;
+		}
+
+		// Clear events (key === null) represent removal of stored keys
+		const expectedRaw = event.key === null ? null : (event.newValue ?? null);
+		if (expectedRaw !== currentRaw) return;
+
+		if (event.key === THEME_STORAGE_KEY && isValidTheme(currentRaw)) {
+			manualThemePreference = currentRaw;
+			applyTheme(currentRaw);
 			return;
 		}
 
@@ -149,9 +163,26 @@
 		window.addEventListener('storage', boundStorageHandler);
 	}
 
+	function detachDomReadyListener() {
+		if (!boundDomReadyHandler || typeof document === 'undefined') return;
+		document.removeEventListener('DOMContentLoaded', boundDomReadyHandler);
+		boundDomReadyHandler = null;
+	}
+
+	function detachToggleListener() {
+		if (boundToggleBtn && boundToggleClickHandler) {
+			boundToggleBtn.removeEventListener('click', boundToggleClickHandler);
+			delete boundToggleBtn.dataset.themeBound;
+		}
+		boundToggleBtn = null;
+		boundToggleClickHandler = null;
+	}
+
 	function detachListeners() {
 		detachSystemThemeListener();
 		detachStorageListener();
+		detachDomReadyListener();
+		detachToggleListener();
 	}
 
 	function setManualTheme(theme) {
@@ -169,16 +200,20 @@
 	}
 
 	function initToggle() {
+		detachDomReadyListener();
 		const toggleBtn = document.getElementById('theme-toggle');
 		if (!toggleBtn) return;
 
 		syncToggleButton(activeTheme);
-		if (toggleBtn.dataset.themeBound === 'true') return;
+		if (boundToggleBtn === toggleBtn && toggleBtn.dataset.themeBound === 'true') return;
 
+		detachToggleListener();
 		toggleBtn.dataset.themeBound = 'true';
-		toggleBtn.addEventListener('click', () => {
+		boundToggleBtn = toggleBtn;
+		boundToggleClickHandler = () => {
 			toggleTheme();
-		});
+		};
+		toggleBtn.addEventListener('click', boundToggleClickHandler);
 	}
 
 	function initializeTheme() {
@@ -194,9 +229,11 @@
 	}
 
 	function bindToggleOnReady() {
+		detachDomReadyListener();
 		if (typeof document === 'undefined') return;
 		if (document.readyState === 'loading') {
-			document.addEventListener('DOMContentLoaded', initToggle, { once: true });
+			boundDomReadyHandler = initToggle;
+			document.addEventListener('DOMContentLoaded', boundDomReadyHandler, { once: true });
 		} else {
 			initToggle();
 		}

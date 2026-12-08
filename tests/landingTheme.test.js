@@ -26,17 +26,117 @@ function runPrePaintScript() {
 	new Function(code)();
 }
 
-function dispatchStorageChange({ key, newValue = null, storageArea = window.localStorage } = {}) {
-	let event;
-	try {
-		event = new StorageEvent('storage', { key, newValue, storageArea });
-	} catch {
-		event = new Event('storage');
-		Object.defineProperty(event, 'key', { value: key });
-		Object.defineProperty(event, 'newValue', { value: newValue });
-		Object.defineProperty(event, 'storageArea', { value: storageArea });
+function stripCssComments(css) {
+	return css.replace(/\/\*[\s\S]*?\*\//g, '');
+}
+
+function normalizeCssText(text) {
+	return text.replace(/\s+/g, ' ').trim();
+}
+
+function extractBalancedBlock(text, openBraceIdx) {
+	let depth = 0;
+	let quote = null;
+	for (let i = openBraceIdx; i < text.length; i++) {
+		const ch = text[i];
+		if (quote) {
+			if (ch === '\\') {
+				i++;
+			} else if (ch === quote) {
+				quote = null;
+			}
+			continue;
+		}
+		if (ch === "'" || ch === '"') {
+			quote = ch;
+		} else if (ch === '{') {
+			depth++;
+		} else if (ch === '}') {
+			depth--;
+			if (depth === 0) {
+				return {
+					body: text.slice(openBraceIdx + 1, i),
+					endIndex: i,
+				};
+			}
+		}
 	}
+	throw new Error(`Unbalanced CSS block starting at index ${openBraceIdx}`);
+}
+
+function parseCssRuleBlockList(cssBody) {
+	const rules = [];
+	let i = 0;
+	while (i < cssBody.length) {
+		while (i < cssBody.length && /\s/.test(cssBody[i])) i++;
+		if (i >= cssBody.length) break;
+
+		const openIdx = cssBody.indexOf('{', i);
+		if (openIdx === -1) break;
+
+		const selectorRaw = normalizeCssText(cssBody.slice(i, openIdx));
+		const { body, endIndex } = extractBalancedBlock(cssBody, openIdx);
+		i = endIndex + 1;
+
+		if (selectorRaw.startsWith('@')) continue;
+
+		const selectors = selectorRaw
+			.split(',')
+			.map((s) => normalizeCssText(s))
+			.filter(Boolean);
+		const declarations = new Map();
+		for (const decl of body.split(';')) {
+			const colonIdx = decl.indexOf(':');
+			if (colonIdx === -1) continue;
+			const prop = normalizeCssText(decl.slice(0, colonIdx)).toLowerCase();
+			const value = normalizeCssText(decl.slice(colonIdx + 1)).toLowerCase();
+			if (prop) declarations.set(prop, value);
+		}
+		rules.push({ selectors, declarations });
+	}
+	return rules;
+}
+
+function extractReducedMotionRules(css) {
+	const cleaned = stripCssComments(css);
+	const rules = [];
+	const mediaRegex = /@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)\s*\{/g;
+	for (const match of cleaned.matchAll(mediaRegex)) {
+		const openIdx = match.index + match[0].length - 1;
+		const { body } = extractBalancedBlock(cleaned, openIdx);
+		rules.push(...parseCssRuleBlockList(body));
+	}
+	return rules;
+}
+
+function expectCssRuleDeclaration(rules, expectedSelector, expectedDeclarations) {
+	const target = normalizeCssText(expectedSelector);
+	const matchingRules = rules.filter((rule) => rule.selectors.includes(target));
+	expect(matchingRules.length).toBeGreaterThan(0);
+
+	const hasAllDeclarations = matchingRules.some((rule) =>
+		Object.entries(expectedDeclarations).every(
+			([prop, value]) => rule.declarations.get(prop.toLowerCase()) === value.toLowerCase(),
+		),
+	);
+	expect(hasAllDeclarations).toBe(true);
+}
+
+function dispatchRawStorageEvent({ key, newValue = null, oldValue = null, storageArea } = {}) {
+	const event = new StorageEvent('storage', { key, newValue, oldValue, storageArea });
 	window.dispatchEvent(event);
+}
+
+function simulateTabStorageMutation({ key, newValue = null } = {}) {
+	const oldValue = key === null ? null : window.localStorage.getItem(key);
+	if (key === null) {
+		window.localStorage.clear();
+	} else if (newValue === null) {
+		window.localStorage.removeItem(key);
+	} else {
+		window.localStorage.setItem(key, newValue);
+	}
+	dispatchRawStorageEvent({ key, newValue, oldValue, storageArea: window.localStorage });
 }
 
 function stubMatchMedia(initialDark, { useLegacyListener = false, initialReducedMotion = false } = {}) {
@@ -105,6 +205,7 @@ function stubMatchMedia(initialDark, { useLegacyListener = false, initialReduced
 let activeThemeApi = null;
 
 async function bootThemeOnly() {
+	activeThemeApi?.detachListeners();
 	vi.resetModules();
 	activeThemeApi = await import('../docs/theme.js');
 	return activeThemeApi;
@@ -148,6 +249,7 @@ describe('Landing page Part A: design tokens, pre-paint theme & dark mode toggle
 	afterEach(() => {
 		activeThemeApi?.detachListeners();
 		activeThemeApi = null;
+		vi.clearAllTimers();
 		vi.useRealTimers();
 		document.documentElement.removeAttribute('data-theme');
 		document.documentElement.classList.remove('dark');
@@ -197,11 +299,42 @@ describe('Landing page Part A: design tokens, pre-paint theme & dark mode toggle
 		expect(landingCss).toContain('width: 2rem;');
 		expect(landingCss).toContain('.theme-toggle-btn .theme-icon-sun');
 
-		// Reduced-motion CSS rules for scroll-smooth, hero pulse dot, hover scales and transitions
-		expect(landingCss).toContain('html.scroll-smooth');
-		expect(landingCss).toContain(':root .landing-body .animate-pulse');
-		expect(landingCss).toContain('nav.landing-nav a.group:hover > div:first-child');
-		expect(landingCss).toContain('#extensions a.group:hover > div:first-child');
+		// Verify exact reduced-motion CSS declarations inside @media (prefers-reduced-motion: reduce)
+		const reducedMotionRules = extractReducedMotionRules(landingCss);
+		expect(reducedMotionRules.length).toBeGreaterThan(0);
+		expect(reducedMotionRules.some((rule) => rule.selectors.includes('*'))).toBe(false);
+
+		expectCssRuleDeclaration(reducedMotionRules, 'html.scroll-smooth', { 'scroll-behavior': 'auto' });
+		expectCssRuleDeclaration(reducedMotionRules, ':root .landing-body .animate-pulse', { animation: 'none' });
+		expectCssRuleDeclaration(reducedMotionRules, 'nav.landing-nav a.group:hover > div:first-child', {
+			transform: 'none',
+			transition: 'none',
+		});
+		expectCssRuleDeclaration(reducedMotionRules, '#extensions a.group:hover > div:first-child', {
+			transform: 'none',
+			transition: 'none',
+		});
+		expectCssRuleDeclaration(reducedMotionRules, '.landing-body .modern-card:hover', {
+			transform: 'none',
+			transition: 'none',
+		});
+		for (const transitionSelector of [
+			'nav.landing-nav a.group > div:first-child',
+			'#extensions a.group > div:first-child',
+			'.landing-body .modern-card',
+			'.landing-body .landing-nav',
+			'.landing-body .theme-toggle-btn',
+			'.landing-body .landing-btn-primary',
+			'.landing-body header a',
+			'.landing-body #download a',
+			'.landing-body footer a',
+		]) {
+			expectCssRuleDeclaration(reducedMotionRules, transitionSelector, { transition: 'none' });
+		}
+
+		// Preserve normal animations/transitions outside reduced motion
+		const normalRules = parseCssRuleBlockList(stripCssComments(landingCss));
+		expectCssRuleDeclaration(normalRules, '.modern-card:hover', { transform: 'translatey(-2px)' });
 	});
 
 	it('wires toggle via DOMContentLoaded when executed synchronously in <head> without window globals or duplicate listeners', async () => {
@@ -434,37 +567,40 @@ describe('Landing page Part A: design tokens, pre-paint theme & dark mode toggle
 		const { triggerChange } = stubMatchMedia(false);
 		mountLandingBody();
 		const api = await bootThemeOnly();
-		await import('../docs/script.js');
 
 		const toggleBtn = document.getElementById('theme-toggle');
 		const setSpy = vi.spyOn(window.localStorage, 'setItem');
 
 		// Tab B writes dark -> Tab A adopts dark without writing back to localStorage
-		dispatchStorageChange({ key: 'scrumHelperLandingTheme', newValue: 'dark' });
+		simulateTabStorageMutation({ key: 'scrumHelperLandingTheme', newValue: 'dark' });
 		expect(api.getManualPreference()).toBe('dark');
 		expect(api.getActiveTheme()).toBe('dark');
 		expect(document.documentElement.dataset.theme).toBe('dark');
 		expect(document.documentElement.classList.contains('dark')).toBe(true);
 		expect(toggleBtn.getAttribute('aria-pressed')).toBe('true');
 		expect(toggleBtn.querySelector('.theme-icon-sun')?.classList.contains('hidden')).toBe(false);
-		expect(setSpy).not.toHaveBeenCalled();
+		expect(setSpy).toHaveBeenCalledTimes(1); // Only the helper simulating Tab B's setItem; theme.js made 0 writes
 
-		// Unrelated key and sessionStorage events are ignored cleanly
-		dispatchStorageChange({ key: 'otherKey', newValue: 'light' });
-		dispatchStorageChange({
+		setSpy.mockClear();
+
+		// Unrelated key, sessionStorage, and missing storageArea events are ignored cleanly
+		dispatchRawStorageEvent({ key: 'otherKey', newValue: 'light', storageArea: window.localStorage });
+		dispatchRawStorageEvent({
 			key: 'scrumHelperLandingTheme',
 			newValue: 'light',
 			storageArea: window.sessionStorage,
 		});
+		dispatchRawStorageEvent({ key: 'scrumHelperLandingTheme', newValue: 'light', storageArea: null });
 		expect(api.getManualPreference()).toBe('dark');
 		expect(api.getActiveTheme()).toBe('dark');
+		expect(setSpy).not.toHaveBeenCalled();
 
 		// Subsequent OS change still does not override synchronized manual preference
 		triggerChange(false);
 		expect(api.getActiveTheme()).toBe('dark');
 
 		// Tab B removes the key -> reverts to system theme and re-enables live OS tracking
-		dispatchStorageChange({ key: 'scrumHelperLandingTheme', newValue: null });
+		simulateTabStorageMutation({ key: 'scrumHelperLandingTheme', newValue: null });
 		expect(api.getManualPreference()).toBeNull();
 		expect(api.getActiveTheme()).toBe('light');
 		expect(toggleBtn.getAttribute('aria-pressed')).toBe('false');
@@ -474,20 +610,205 @@ describe('Landing page Part A: design tokens, pre-paint theme & dark mode toggle
 		expect(api.getActiveTheme()).toBe('dark');
 
 		// Tab B writes an invalid theme -> clears manual preference and tracks OS
-		dispatchStorageChange({ key: 'scrumHelperLandingTheme', newValue: 'sepia' });
+		simulateTabStorageMutation({ key: 'scrumHelperLandingTheme', newValue: 'sepia' });
 		expect(api.getManualPreference()).toBeNull();
 		expect(api.getActiveTheme()).toBe('dark');
 		triggerChange(false);
 		expect(api.getActiveTheme()).toBe('light');
 
+		setSpy.mockClear();
+
 		// Tab B sets light, then clears all localStorage (key === null) -> reverts to OS without redundant write
-		dispatchStorageChange({ key: 'scrumHelperLandingTheme', newValue: 'light' });
+		simulateTabStorageMutation({ key: 'scrumHelperLandingTheme', newValue: 'light' });
 		expect(api.getManualPreference()).toBe('light');
-		dispatchStorageChange({ key: null, newValue: null });
+		setSpy.mockClear();
+		simulateTabStorageMutation({ key: null, newValue: null });
 		expect(api.getManualPreference()).toBeNull();
 		triggerChange(true);
 		expect(api.getActiveTheme()).toBe('dark');
 		expect(setSpy).not.toHaveBeenCalled();
+	});
+
+	it('ignores delayed or out-of-order storage events when localStorage already holds a newer state', async () => {
+		const { triggerChange } = stubMatchMedia(true);
+		mountLandingBody();
+		const api = await bootThemeOnly();
+		const toggleBtn = document.getElementById('theme-toggle');
+
+		// 1. User selects light locally; queued stale 'dark' event arrives late -> must preserve 'light'
+		api.setManualTheme('light');
+		dispatchRawStorageEvent({
+			key: 'scrumHelperLandingTheme',
+			newValue: 'dark',
+			oldValue: null,
+			storageArea: window.localStorage,
+		});
+		expect(api.getManualPreference()).toBe('light');
+		expect(api.getActiveTheme()).toBe('light');
+		expect(document.documentElement.dataset.theme).toBe('light');
+		expect(toggleBtn.getAttribute('aria-pressed')).toBe('false');
+
+		// 2. Stale removal / stale clear / stale invalid events arriving after newer 'dark' write -> preserve 'dark'
+		api.setManualTheme('dark');
+		dispatchRawStorageEvent({
+			key: 'scrumHelperLandingTheme',
+			newValue: null,
+			oldValue: 'light',
+			storageArea: window.localStorage,
+		});
+		dispatchRawStorageEvent({
+			key: null,
+			newValue: null,
+			oldValue: null,
+			storageArea: window.localStorage,
+		});
+		dispatchRawStorageEvent({
+			key: 'scrumHelperLandingTheme',
+			newValue: 'sepia',
+			oldValue: null,
+			storageArea: window.localStorage,
+		});
+		expect(api.getManualPreference()).toBe('dark');
+		expect(api.getActiveTheme()).toBe('dark');
+		expect(toggleBtn.getAttribute('aria-pressed')).toBe('true');
+
+		// 3. Key is actually removed, then stale 'light' event arrives late -> must stay reverted to OS ('dark')
+		simulateTabStorageMutation({ key: 'scrumHelperLandingTheme', newValue: null });
+		expect(api.getManualPreference()).toBeNull();
+		expect(api.getActiveTheme()).toBe('dark');
+
+		dispatchRawStorageEvent({
+			key: 'scrumHelperLandingTheme',
+			newValue: 'light',
+			oldValue: null,
+			storageArea: window.localStorage,
+		});
+		expect(api.getManualPreference()).toBeNull();
+		expect(api.getActiveTheme()).toBe('dark');
+		triggerChange(false);
+		expect(api.getActiveTheme()).toBe('light');
+
+		// 4. If storage.getItem throws during event dispatch, preserve existing manual state
+		api.setManualTheme('dark');
+		const getItemSpy = vi.spyOn(window.localStorage, 'getItem').mockImplementation(() => {
+			throw new DOMException('Blocked', 'SecurityError');
+		});
+		dispatchRawStorageEvent({
+			key: 'scrumHelperLandingTheme',
+			newValue: 'light',
+			storageArea: window.localStorage,
+		});
+		expect(api.getManualPreference()).toBe('dark');
+		expect(api.getActiveTheme()).toBe('dark');
+		getItemSpy.mockRestore();
+	});
+
+	it('rejects sessionStorage or missing-storageArea events when localStorage is blocked or accessible', async () => {
+		// Case A: localStorage accessible, no manual preference, OS dark -> foreign storageArea cannot override system theme
+		const { triggerChange } = stubMatchMedia(true);
+		mountLandingBody();
+		const api = await bootThemeOnly();
+
+		window.sessionStorage.setItem('scrumHelperLandingTheme', 'light');
+		dispatchRawStorageEvent({
+			key: 'scrumHelperLandingTheme',
+			newValue: 'light',
+			storageArea: window.sessionStorage,
+		});
+		dispatchRawStorageEvent({
+			key: 'scrumHelperLandingTheme',
+			newValue: 'light',
+			storageArea: null,
+		});
+		expect(api.getManualPreference()).toBeNull();
+		expect(api.getActiveTheme()).toBe('dark');
+
+		// Case B: localStorage inaccessible -> sessionStorage and null storageArea events cannot clobber OS or in-memory selection
+		const originalDesc = Object.getOwnPropertyDescriptor(window, 'localStorage');
+		Object.defineProperty(window, 'localStorage', {
+			get() {
+				throw new DOMException('Storage disabled', 'SecurityError');
+			},
+			configurable: true,
+		});
+		try {
+			const blockedApi = await bootThemeOnly();
+			expect(blockedApi.getActiveTheme()).toBe('dark');
+
+			dispatchRawStorageEvent({
+				key: 'scrumHelperLandingTheme',
+				newValue: 'light',
+				storageArea: window.sessionStorage,
+			});
+			dispatchRawStorageEvent({
+				key: 'scrumHelperLandingTheme',
+				newValue: null,
+				storageArea: window.sessionStorage,
+			});
+			dispatchRawStorageEvent({
+				key: 'scrumHelperLandingTheme',
+				newValue: 'light',
+				storageArea: null,
+			});
+			expect(blockedApi.getManualPreference()).toBeNull();
+			expect(blockedApi.getActiveTheme()).toBe('dark');
+
+			triggerChange(false);
+			expect(blockedApi.getActiveTheme()).toBe('light');
+
+			// Explicit in-memory choice while localStorage is blocked cannot be cleared by sessionStorage events
+			const toggleBtn = document.getElementById('theme-toggle');
+			toggleBtn.click();
+			expect(blockedApi.getManualPreference()).toBe('dark');
+			expect(blockedApi.getActiveTheme()).toBe('dark');
+
+			dispatchRawStorageEvent({
+				key: 'scrumHelperLandingTheme',
+				newValue: null,
+				storageArea: window.sessionStorage,
+			});
+			dispatchRawStorageEvent({
+				key: null,
+				newValue: null,
+				storageArea: window.sessionStorage,
+			});
+			dispatchRawStorageEvent({
+				key: 'scrumHelperLandingTheme',
+				newValue: 'light',
+				storageArea: null,
+			});
+			expect(blockedApi.getManualPreference()).toBe('dark');
+			expect(blockedApi.getActiveTheme()).toBe('dark');
+			triggerChange(false);
+			expect(blockedApi.getActiveTheme()).toBe('dark');
+		} finally {
+			window.sessionStorage.clear();
+			if (originalDesc) {
+				Object.defineProperty(window, 'localStorage', originalDesc);
+			}
+		}
+	});
+
+	it('detaches previous module instance listeners on bootThemeOnly so stale modules cannot leak', async () => {
+		stubMatchMedia(false);
+		mountLandingBody();
+
+		const firstApi = await bootThemeOnly();
+		const removeSpy = vi.spyOn(window, 'removeEventListener');
+
+		const secondApi = await bootThemeOnly();
+		expect(removeSpy).toHaveBeenCalledWith('storage', expect.any(Function));
+
+		// Explicitly detach active instance too and verify events no longer mutate active theme via leaked prior module
+		secondApi.detachListeners();
+		localStorage.setItem('scrumHelperLandingTheme', 'dark');
+		dispatchRawStorageEvent({
+			key: 'scrumHelperLandingTheme',
+			newValue: 'dark',
+			storageArea: window.localStorage,
+		});
+		expect(firstApi.getActiveTheme()).toBe('light');
+		expect(secondApi.getActiveTheme()).toBe('light');
 	});
 
 	it('avoids duplicate storage listeners across re-initialization and avoids redundant setItem when stored value already matches', async () => {
@@ -554,10 +875,8 @@ describe('Landing page Part A: design tokens, pre-paint theme & dark mode toggle
 		expect(api3.getActiveTheme()).toBe('dark');
 	});
 
-	it('stops and resets the hero typewriter effect when prefers-reduced-motion: reduce is active or enabled dynamically', async () => {
+	it('does not start hero typewriter when prefers-reduced-motion: reduce is active on load', async () => {
 		vi.useFakeTimers();
-
-		// Case 1: reduced motion enabled on initial load
 		stubMatchMedia(false, { initialReducedMotion: true });
 		mountLandingBody();
 		await bootThemeAndLandingScript();
@@ -566,10 +885,10 @@ describe('Landing page Part A: design tokens, pre-paint theme & dark mode toggle
 		expect(badge?.textContent).toBe('seconds.');
 		vi.advanceTimersByTime(5000);
 		expect(badge?.textContent).toBe('seconds.');
+	});
 
-		// Case 2: reduced motion turned on dynamically mid-typewriter animation
-		activeThemeApi?.detachListeners();
-		document.body.innerHTML = '';
+	it('stops and resets the hero typewriter effect when prefers-reduced-motion: reduce is enabled dynamically', async () => {
+		vi.useFakeTimers();
 		const { triggerReducedMotion } = stubMatchMedia(false, { initialReducedMotion: false });
 		mountLandingBody();
 		await bootThemeAndLandingScript();
