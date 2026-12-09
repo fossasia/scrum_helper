@@ -251,6 +251,18 @@
     "tokenRequiredMergedPRsWarning": {
         "message": "マージされたPRでフィルターするには、GitHubトークンが必要です。設定で追加してください。"
     },
+    "includeUpdatedPRsLabel": {
+        "message": "更新されたPRをレポートに含める"
+    },
+    "includeUpdatedPRsTooltip": {
+        "message": "チェックすると、選択した日付範囲より前に作成され、期間内にアクティビティがあったPRもレポートに含まれます。チェックを外すと、期間内に作成したPRのみが一覧表示されます。"
+    },
+    "includeUpdatedIssuesLabel": {
+        "message": "更新された課題をレポートに含める"
+    },
+    "includeUpdatedIssuesTooltip": {
+        "message": "チェックすると、選択した日付範囲より前に作成され、期間内にアクティビティがあった課題もレポートに含まれます。チェックを外すと、期間内に作成した課題のみが一覧表示されます。"
+    },
     "usernameRequiredError": {
         "message": "レポートを生成するには、ユーザー名を入力してください。"
     },

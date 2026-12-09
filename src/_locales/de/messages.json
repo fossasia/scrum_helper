@@ -251,6 +251,18 @@
     "tokenRequiredMergedPRsWarning": {
         "message": "Ein GitHub-Token ist erforderlich, um nach zusammengeführten PRs zu filtern. Bitte fügen Sie eines in den Einstellungen hinzu."
     },
+    "includeUpdatedPRsLabel": {
+        "message": "Aktualisierte PRs in den Bericht aufnehmen"
+    },
+    "includeUpdatedPRsTooltip": {
+        "message": "Wenn aktiviert, enthält der Bericht PRs, die vor dem ausgewählten Datumsbereich eröffnet wurden und in diesem aktiv waren. Wenn deaktiviert, werden nur von Ihnen in diesem Zeitraum eröffnete PRs aufgelistet."
+    },
+    "includeUpdatedIssuesLabel": {
+        "message": "Aktualisierte Probleme in den Bericht aufnehmen"
+    },
+    "includeUpdatedIssuesTooltip": {
+        "message": "Wenn aktiviert, enthält der Bericht Probleme, die vor dem ausgewählten Datumsbereich eröffnet wurden und in diesem aktiv waren. Wenn deaktiviert, werden nur von Ihnen in diesem Zeitraum eröffnete Probleme aufgelistet."
+    },
     "usernameRequiredError": {
         "message": "Bitte geben Sie Ihren Benutzernamen ein, um einen Bericht zu erstellen."
     },

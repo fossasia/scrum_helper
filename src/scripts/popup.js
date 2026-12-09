@@ -745,6 +745,8 @@ document.addEventListener('DOMContentLoaded', () => {
 			'onlyPRs',
 			'onlyRevPRs',
 			'onlyMergedPRs',
+			'includeUpdatedPRs',
+			'includeUpdatedIssues',
 			'includeNextPlans',
 			'includeBlockers',
 			'selectedTimeframe',
@@ -867,6 +869,8 @@ document.addEventListener('DOMContentLoaded', () => {
 		const onlyPRsCheckbox = document.getElementById('onlyPRs');
 		const onlyRevPRsCheckbox = document.getElementById('onlyRevPRs');
 		const onlyMergedPRsCheckbox = document.getElementById('onlyMergedPRs');
+		const includeUpdatedPRsCheckbox = document.getElementById('includeUpdatedPRs');
+		const includeUpdatedIssuesCheckbox = document.getElementById('includeUpdatedIssues');
 		const includeNextPlansCheckbox = document.getElementById('includeNextPlans');
 
 		const githubTokenInput = document.getElementById('githubToken');
@@ -896,6 +900,8 @@ document.addEventListener('DOMContentLoaded', () => {
 				'onlyPRs',
 				'onlyRevPRs',
 				'onlyMergedPRs',
+				'includeUpdatedPRs',
+				'includeUpdatedIssues',
 				'includeNextPlans',
 				'yesterdayContribution',
 				'weeklyContribution',
@@ -951,6 +957,16 @@ document.addEventListener('DOMContentLoaded', () => {
 					onlyMergedPRsCheckbox.checked = result.onlyMergedPRs;
 				} else {
 					onlyMergedPRsCheckbox.checked = true;
+				}
+				if (typeof result.includeUpdatedPRs !== 'undefined') {
+					includeUpdatedPRsCheckbox.checked = result.includeUpdatedPRs;
+				} else {
+					includeUpdatedPRsCheckbox.checked = true;
+				}
+				if (typeof result.includeUpdatedIssues !== 'undefined') {
+					includeUpdatedIssuesCheckbox.checked = result.includeUpdatedIssues;
+				} else {
+					includeUpdatedIssuesCheckbox.checked = true;
 				}
 				if (typeof result.includeNextPlans !== 'undefined') {
 					includeNextPlansCheckbox.checked = result.includeNextPlans;
@@ -1610,6 +1626,8 @@ document.addEventListener('DOMContentLoaded', () => {
 						persistState: true,
 					}),
 			},
+			{ el: includeUpdatedPRsCheckbox, key: 'includeUpdatedPRs' },
+			{ el: includeUpdatedIssuesCheckbox, key: 'includeUpdatedIssues' },
 			{
 				el: showCommitsCheckbox,
 				key: 'showCommits',

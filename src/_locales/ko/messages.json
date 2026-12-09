@@ -296,6 +296,18 @@
   "tokenRequiredMergedPRsWarning": {
     "message": "정확한 병합 PR을 가져오려면 GitHub 토큰을 추가하는 것이 좋습니다. 설정에서 추가하세요."
   },
+  "includeUpdatedPRsLabel": {
+    "message": "업데이트된 PR을 보고서에 포함"
+  },
+  "includeUpdatedPRsTooltip": {
+    "message": "선택하면 선택한 날짜 범위 이전에 열렸지만 해당 기간 내에 활동이 있었던 PR도 보고서에 포함됩니다. 선택을 해제하면 해당 기간 내에 본인이 연 PR만 나열됩니다."
+  },
+  "includeUpdatedIssuesLabel": {
+    "message": "업데이트된 이슈를 보고서에 포함"
+  },
+  "includeUpdatedIssuesTooltip": {
+    "message": "선택하면 선택한 날짜 범위 이전에 열렸지만 해당 기간 내에 활동이 있었던 이슈도 보고서에 포함됩니다. 선택을 해제하면 해당 기간 내에 본인이 연 이슈만 나열됩니다."
+  },
   "usernameRequiredError": {
     "message": "보고서를 생성하려면 사용자 이름을 입력하세요."
   },

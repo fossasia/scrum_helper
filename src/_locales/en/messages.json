@@ -454,6 +454,22 @@
     "message": "A GitHub token is recommended to fetch accurate merged PRs. Please add one in settings.",
     "description": "Warning shown when merged PRs filter is enabled without a GitHub token."
   },
+  "includeUpdatedPRsLabel": {
+    "message": "Include updated PRs in the report",
+    "description": "Label for the checkbox to include updated PRs."
+  },
+  "includeUpdatedPRsTooltip": {
+    "message": "If checked, the report includes PRs opened before the selected date range that had activity inside it. If unchecked, only PRs you opened in the range are listed.",
+    "description": "Tooltip for the updated PRs filter checkbox."
+  },
+  "includeUpdatedIssuesLabel": {
+    "message": "Include updated issues in the report",
+    "description": "Label for the checkbox to include updated issues."
+  },
+  "includeUpdatedIssuesTooltip": {
+    "message": "If checked, the report includes issues opened before the selected date range that had activity inside it. If unchecked, only issues you opened in the range are listed.",
+    "description": "Tooltip for the updated issues filter checkbox."
+  },
   "usernameRequiredError": {
     "message": "Please enter your username to generate a report.",
     "description": "Error shown when username is missing."

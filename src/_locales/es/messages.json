@@ -251,6 +251,18 @@
     "tokenRequiredMergedPRsWarning": {
         "message": "Se requiere un token de GitHub para filtrar por PR combinados. Agregue uno en la configuración."
     },
+    "includeUpdatedPRsLabel": {
+        "message": "Incluir PRs actualizados en el informe"
+    },
+    "includeUpdatedPRsTooltip": {
+        "message": "Si se marca, el informe incluye los PRs abiertos antes del rango de fechas seleccionado que tuvieron actividad dentro de él. Si se desmarca, solo se listan los PRs que abriste en el rango."
+    },
+    "includeUpdatedIssuesLabel": {
+        "message": "Incluir incidencias actualizadas en el informe"
+    },
+    "includeUpdatedIssuesTooltip": {
+        "message": "Si se marca, el informe incluye las incidencias abiertas antes del rango de fechas seleccionado que tuvieron actividad dentro de él. Si se desmarca, solo se listan las incidencias que abriste en el rango."
+    },
     "usernameRequiredError": {
         "message": "Por favor, introduzca su nombre de usuario para generar un informe."
     },
