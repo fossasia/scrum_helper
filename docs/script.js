@@ -454,6 +454,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 	function initHeroPreview() {
 		const tabs = Array.from(document.querySelectorAll('[data-hero-platform]'));
+		const panelEl = document.getElementById('hero-preview-panel');
 		const sourceEl = document.getElementById('hero-preview-source');
 		const metaEl = document.getElementById('hero-preview-meta');
 		const yesterdayEl = document.getElementById('hero-preview-yesterday');
@@ -480,8 +481,18 @@ document.addEventListener('DOMContentLoaded', () => {
 			if (!data) return;
 			activePlatform = platformKey;
 
+			let activeTabId = '';
 			for (const tab of tabs) {
-				tab.setAttribute('aria-selected', String(tab.dataset.heroPlatform === platformKey));
+				const isSelected = tab.dataset.heroPlatform === platformKey;
+				tab.setAttribute('aria-selected', String(isSelected));
+				tab.setAttribute('tabindex', isSelected ? '0' : '-1');
+				if (isSelected && tab.id) {
+					activeTabId = tab.id;
+				}
+			}
+
+			if (panelEl && activeTabId) {
+				panelEl.setAttribute('aria-labelledby', activeTabId);
 			}
 
 			sourceEl.textContent = '';
@@ -504,12 +515,21 @@ document.addEventListener('DOMContentLoaded', () => {
 			});
 
 			tab.addEventListener('keydown', (event) => {
-				if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+				let nextIndex = null;
+				if (event.key === 'ArrowRight') {
+					nextIndex = (index + 1) % tabs.length;
+				} else if (event.key === 'ArrowLeft') {
+					nextIndex = (index - 1 + tabs.length) % tabs.length;
+				} else if (event.key === 'Home') {
+					nextIndex = 0;
+				} else if (event.key === 'End') {
+					nextIndex = tabs.length - 1;
+				}
+				if (nextIndex === null) return;
 				event.preventDefault();
-				const step = event.key === 'ArrowRight' ? 1 : -1;
-				const nextTab = tabs[(index + step + tabs.length) % tabs.length];
-				nextTab.focus();
+				const nextTab = tabs[nextIndex];
 				setPlatform(nextTab.dataset.heroPlatform);
+				nextTab.focus();
 			});
 		});
 
@@ -527,18 +547,22 @@ document.addEventListener('DOMContentLoaded', () => {
 					data.blockers,
 				].join('\n');
 
+				let copied = false;
 				try {
 					if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
 						await navigator.clipboard.writeText(reportText);
+						copied = true;
 					}
 				} catch {
-					// Ignore clipboard permission errors in restricted contexts
+					copied = false;
 				}
 
 				const btnLabel = copyBtn.querySelector('span');
 				const btnIcon = copyBtn.querySelector('i');
-				if (btnLabel) btnLabel.textContent = 'Copied!';
-				if (btnIcon) btnIcon.className = 'fa-solid fa-check text-[11px]';
+				if (btnLabel) btnLabel.textContent = copied ? 'Copied!' : 'Copy failed';
+				if (btnIcon) {
+					btnIcon.className = copied ? 'fa-solid fa-check text-[11px]' : 'fa-solid fa-circle-exclamation text-[11px]';
+				}
 
 				if (copyResetTimerId !== null) clearTimeout(copyResetTimerId);
 				copyResetTimerId = setTimeout(() => {

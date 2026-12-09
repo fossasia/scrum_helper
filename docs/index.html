@@ -106,7 +106,7 @@
                 <!-- Interactive Preview Card -->
                 <div class="flex justify-center lg:justify-end">
                     <div class="w-full max-w-[500px] rounded-2xl border border-slate-200/90 bg-white shadow-xl shadow-slate-900/5 hover:shadow-2xl transition-all duration-300 overflow-hidden">
-                        <div class="bg-slate-100/80 px-4 py-2.5 flex items-center justify-between gap-2 border-b border-slate-200/70">
+                        <div class="bg-slate-100/80 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/70">
                             <div class="flex items-center gap-2">
                                 <div class="flex gap-1.5" aria-hidden="true">
                                     <span class="w-2.5 h-2.5 rounded-full bg-[#ff5f56]/90 border border-[#e0443e]/50"></span>
@@ -114,15 +114,16 @@
                                     <span class="w-2.5 h-2.5 rounded-full bg-[#27c93f]/90 border border-[#1aab29]/50"></span>
                                 </div>
                                 <span class="text-[11px] font-semibold text-slate-600 font-display ml-1">Scrum Helper</span>
+                                <span class="px-1.5 py-0.5 rounded bg-white/80 border border-slate-200/80 text-[10px] font-medium text-slate-500">Sample preview</span>
                             </div>
                             <div class="inline-flex items-center gap-1 p-0.5 rounded-lg bg-slate-200/70" role="tablist" aria-label="Preview platform">
-                                <button type="button" role="tab" aria-selected="true" data-hero-platform="github" class="hero-platform-tab px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 border border-transparent hover:text-slate-900">GitHub</button>
-                                <button type="button" role="tab" aria-selected="false" data-hero-platform="gitlab" class="hero-platform-tab px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 border border-transparent hover:text-slate-900">GitLab</button>
-                                <button type="button" role="tab" aria-selected="false" data-hero-platform="codeberg" class="hero-platform-tab px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 border border-transparent hover:text-slate-900">Codeberg</button>
+                                <button id="hero-tab-github" type="button" role="tab" aria-selected="true" aria-controls="hero-preview-panel" tabindex="0" data-hero-platform="github" class="hero-platform-tab px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 border border-transparent hover:text-slate-900">GitHub</button>
+                                <button id="hero-tab-gitlab" type="button" role="tab" aria-selected="false" aria-controls="hero-preview-panel" tabindex="-1" data-hero-platform="gitlab" class="hero-platform-tab px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 border border-transparent hover:text-slate-900">GitLab</button>
+                                <button id="hero-tab-codeberg" type="button" role="tab" aria-selected="false" aria-controls="hero-preview-panel" tabindex="-1" data-hero-platform="codeberg" class="hero-platform-tab px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 border border-transparent hover:text-slate-900">Codeberg</button>
                             </div>
                         </div>
 
-                        <div class="p-4 sm:p-5 space-y-4 text-left" role="tabpanel">
+                        <div id="hero-preview-panel" class="p-4 sm:p-5 space-y-4 text-left" role="tabpanel" aria-labelledby="hero-tab-github">
                             <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 text-[11px]">
                                 <span id="hero-preview-source" class="inline-flex items-center gap-1.5 font-semibold text-slate-700">
                                     <i class="fab fa-github text-slate-900"></i>

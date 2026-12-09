@@ -26,6 +26,8 @@ async function bootLandingScript() {
 }
 
 describe('Landing page hero preview', () => {
+	const originalClipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+
 	beforeEach(() => {
 		mountLandingPage();
 		vi.stubGlobal(
@@ -35,54 +37,93 @@ describe('Landing page hero preview', () => {
 	});
 
 	afterEach(() => {
+		if (originalClipboardDescriptor) {
+			Object.defineProperty(navigator, 'clipboard', originalClipboardDescriptor);
+		} else {
+			delete navigator.clipboard;
+		}
 		vi.useRealTimers();
 		vi.unstubAllGlobals();
 		vi.restoreAllMocks();
 	});
 
-	it('renders hero CTAs and switches preview content when clicking platform tabs', async () => {
+	it('renders hero CTAs, sample preview label without duplicate static screenshot, and updates ARIA state on tab click', async () => {
 		await bootLandingScript();
 
+		const hero = document.querySelector('header');
 		expect(document.getElementById('hero-typing-badge')?.textContent).toBe('seconds.');
-		expect(document.querySelector('header a[href="#download"]')).not.toBeNull();
-		expect(document.querySelector('header a[href="#extensions"]')).not.toBeNull();
+		expect(hero.querySelector('a[href="#download"]')).not.toBeNull();
+		expect(hero.querySelector('a[href="#extensions"]')).not.toBeNull();
+		expect(hero.textContent).toContain('Sample preview');
+		expect(hero.querySelector('img[src*="image.png"]')).toBeNull();
 
-		const githubTab = document.querySelector('[data-hero-platform="github"]');
-		const gitlabTab = document.querySelector('[data-hero-platform="gitlab"]');
-		const codebergTab = document.querySelector('[data-hero-platform="codeberg"]');
+		const githubTab = document.getElementById('hero-tab-github');
+		const gitlabTab = document.getElementById('hero-tab-gitlab');
+		const codebergTab = document.getElementById('hero-tab-codeberg');
+		const panel = document.getElementById('hero-preview-panel');
+
+		expect(panel.getAttribute('role')).toBe('tabpanel');
+		expect(panel.getAttribute('aria-labelledby')).toBe('hero-tab-github');
+
+		for (const tab of [githubTab, gitlabTab, codebergTab]) {
+			expect(tab.getAttribute('role')).toBe('tab');
+			expect(tab.getAttribute('aria-controls')).toBe('hero-preview-panel');
+		}
 
 		expect(githubTab.getAttribute('aria-selected')).toBe('true');
+		expect(githubTab.getAttribute('tabindex')).toBe('0');
 		expect(gitlabTab.getAttribute('aria-selected')).toBe('false');
+		expect(gitlabTab.getAttribute('tabindex')).toBe('-1');
+		expect(codebergTab.getAttribute('aria-selected')).toBe('false');
+		expect(codebergTab.getAttribute('tabindex')).toBe('-1');
 
 		gitlabTab.click();
 
 		expect(githubTab.getAttribute('aria-selected')).toBe('false');
+		expect(githubTab.getAttribute('tabindex')).toBe('-1');
 		expect(gitlabTab.getAttribute('aria-selected')).toBe('true');
+		expect(gitlabTab.getAttribute('tabindex')).toBe('0');
 		expect(codebergTab.getAttribute('aria-selected')).toBe('false');
+		expect(codebergTab.getAttribute('tabindex')).toBe('-1');
+		expect(panel.getAttribute('aria-labelledby')).toBe('hero-tab-gitlab');
 		expect(document.getElementById('hero-preview-source').textContent).toContain('fossasia/open-event-server');
 		expect(document.getElementById('hero-preview-meta').textContent).toContain('2 MRs');
 		expect(document.getElementById('hero-preview-yesterday').textContent).toContain('Merged MR !412');
 	});
 
-	it('supports ArrowLeft and ArrowRight keyboard navigation across platform tabs', async () => {
+	it('supports ArrowLeft, ArrowRight, Home, and End keyboard navigation with roving tabindex', async () => {
 		await bootLandingScript();
 
-		const githubTab = document.querySelector('[data-hero-platform="github"]');
-		const gitlabTab = document.querySelector('[data-hero-platform="gitlab"]');
-		const codebergTab = document.querySelector('[data-hero-platform="codeberg"]');
+		const githubTab = document.getElementById('hero-tab-github');
+		const gitlabTab = document.getElementById('hero-tab-gitlab');
+		const codebergTab = document.getElementById('hero-tab-codeberg');
+		const panel = document.getElementById('hero-preview-panel');
 
 		githubTab.focus();
 		githubTab.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
 		expect(gitlabTab.getAttribute('aria-selected')).toBe('true');
+		expect(gitlabTab.getAttribute('tabindex')).toBe('0');
+		expect(githubTab.getAttribute('tabindex')).toBe('-1');
+		expect(panel.getAttribute('aria-labelledby')).toBe('hero-tab-gitlab');
 		expect(document.activeElement).toBe(gitlabTab);
 
-		gitlabTab.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+		gitlabTab.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
 		expect(codebergTab.getAttribute('aria-selected')).toBe('true');
+		expect(codebergTab.getAttribute('tabindex')).toBe('0');
+		expect(gitlabTab.getAttribute('tabindex')).toBe('-1');
+		expect(panel.getAttribute('aria-labelledby')).toBe('hero-tab-codeberg');
 		expect(document.activeElement).toBe(codebergTab);
 
 		codebergTab.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
 		expect(gitlabTab.getAttribute('aria-selected')).toBe('true');
 		expect(document.activeElement).toBe(gitlabTab);
+
+		gitlabTab.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+		expect(githubTab.getAttribute('aria-selected')).toBe('true');
+		expect(githubTab.getAttribute('tabindex')).toBe('0');
+		expect(codebergTab.getAttribute('tabindex')).toBe('-1');
+		expect(panel.getAttribute('aria-labelledby')).toBe('hero-tab-github');
+		expect(document.activeElement).toBe(githubTab);
 	});
 
 	it('copies the active platform report and resets button feedback after timeout', async () => {
@@ -95,7 +136,7 @@ describe('Landing page hero preview', () => {
 
 		await bootLandingScript();
 
-		document.querySelector('[data-hero-platform="codeberg"]').click();
+		document.getElementById('hero-tab-codeberg').click();
 		const copyBtn = document.getElementById('hero-copy-preview');
 		copyBtn.click();
 		await Promise.resolve();
@@ -106,12 +147,14 @@ describe('Landing page hero preview', () => {
 		expect(copiedText).toContain('Fixed pagination cursor handling in Codeberg helper (#891)');
 		expect(copiedText).toContain('3. Any blockers?\nNone');
 		expect(copyBtn.querySelector('span').textContent).toBe('Copied!');
+		expect(copyBtn.querySelector('i').className).toContain('fa-check');
 
 		await vi.advanceTimersByTimeAsync(1800);
 		expect(copyBtn.querySelector('span').textContent).toBe('Copy Report');
+		expect(copyBtn.querySelector('i').className).toContain('fa-copy');
 	});
 
-	it('handles rejected clipboard writes without throwing', async () => {
+	it('shows Copy failed when clipboard writeText rejects and resets after timeout', async () => {
 		vi.useFakeTimers();
 		const writeText = vi.fn().mockRejectedValue(new Error('Clipboard blocked'));
 		Object.defineProperty(navigator, 'clipboard', {
@@ -125,7 +168,32 @@ describe('Landing page hero preview', () => {
 		copyBtn.click();
 		await Promise.resolve();
 
-		expect(copyBtn.querySelector('span').textContent).toBe('Copied!');
+		expect(copyBtn.querySelector('span').textContent).toBe('Copy failed');
+		expect(copyBtn.querySelector('span').textContent).not.toBe('Copied!');
+		expect(copyBtn.querySelector('i').className).toContain('fa-circle-exclamation');
+
+		await vi.advanceTimersByTimeAsync(1800);
+		expect(copyBtn.querySelector('span').textContent).toBe('Copy Report');
+		expect(copyBtn.querySelector('i').className).toContain('fa-copy');
+	});
+
+	it('shows Copy failed without throwing when navigator.clipboard is unavailable', async () => {
+		vi.useFakeTimers();
+		Object.defineProperty(navigator, 'clipboard', {
+			value: undefined,
+			configurable: true,
+		});
+
+		await bootLandingScript();
+
+		const copyBtn = document.getElementById('hero-copy-preview');
+		copyBtn.click();
+		await Promise.resolve();
+
+		expect(copyBtn.querySelector('span').textContent).toBe('Copy failed');
+		expect(copyBtn.querySelector('span').textContent).not.toBe('Copied!');
+		expect(copyBtn.querySelector('i').className).toContain('fa-circle-exclamation');
+
 		await vi.advanceTimersByTimeAsync(1800);
 		expect(copyBtn.querySelector('span').textContent).toBe('Copy Report');
 	});
