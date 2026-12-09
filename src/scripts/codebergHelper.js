@@ -244,6 +244,26 @@ function parseRepoAndOwner(url) {
 
 /* ---------------- CORE CLASS ---------------- */
 
+function buildCodebergRateLimitError(res) {
+	const utils = typeof window !== 'undefined' ? window.rateLimitUtils : null;
+	if (!utils?.isRateLimitResponse?.(res)) {
+		return null;
+	}
+	const resetTimestamp = utils.extractRateLimitReset(res);
+	if (typeof window !== 'undefined') {
+		window.showRateLimitWarning?.(resetTimestamp, 'Codeberg');
+	}
+	const err = new Error(
+		utils.buildRateLimitMessage({
+			platform: 'Codeberg',
+			resetTimestamp,
+			variant: 'error',
+		}),
+	);
+	err.rateLimited = true;
+	return err;
+}
+
 class CodebergHelper {
 	constructor(apiBaseUrl = DEFAULT_CODEBERG_API_BASE_URL) {
 		this.baseUrl = normalizeCodebergApiBaseUrl(apiBaseUrl);
@@ -312,6 +332,8 @@ class CodebergHelper {
 
 			const res = await fetch(paged, { headers });
 			if (!res.ok) {
+				const rateErr = buildCodebergRateLimitError(res);
+				if (rateErr) throw rateErr;
 				throw new Error(`Codeberg API request failed (${res.status}).`);
 			}
 
@@ -343,6 +365,8 @@ class CodebergHelper {
 
 			const res = await fetch(paged, { headers });
 			if (!res.ok) {
+				const rateErr = buildCodebergRateLimitError(res);
+				if (rateErr) throw rateErr;
 				throw new Error(`Codeberg API request failed (${res.status}).`);
 			}
 
@@ -417,6 +441,8 @@ class CodebergHelper {
 				throw err;
 			}
 			if (!userRes.ok) {
+				const rateErr = buildCodebergRateLimitError(userRes);
+				if (rateErr) throw rateErr;
 				const errorMsg =
 					(typeof chrome !== 'undefined' &&
 						chrome?.i18n?.getMessage('codebergUserValidationError', [userRes.status, userRes.statusText])) ||
@@ -460,7 +486,9 @@ class CodebergHelper {
 				const settled = await Promise.allSettled(
 					searchUrls.map((url) => this.fetchAllPaginatedWithDateLimit(url, headers, startDate)),
 				);
-				const failed = settled.find((r) => r.status === 'rejected');
+				const failed =
+					settled.find((r) => r.status === 'rejected' && r.reason?.rateLimited) ||
+					settled.find((r) => r.status === 'rejected');
 				if (failed) throw failed.reason;
 
 				const searchResults = settled.map((r) => r.value);
@@ -533,6 +561,7 @@ class CodebergHelper {
 								}
 							}
 						} catch (e) {
+							if (e?.rateLimited) throw e;
 							console.warn(`Failed to fetch issues for repo ${repo.name}:`, e);
 						}
 					}),
