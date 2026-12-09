@@ -560,4 +560,53 @@ describe('scrumHelper report persistence on incomplete fetches', () => {
 		expect(storage.store.lastScrumReportHtml).toBeUndefined();
 		expect(storage.store.githubLastScrumReportHtml).toBeUndefined();
 	});
+
+	it('does not persist report HTML or cache when a 200 user response has malformed JSON', async () => {
+		storage.store.lastScrumReportHtml = '<div>Previous report</div>';
+
+		fetchImpl = async (url) => {
+			if (url.includes('/users/alice')) {
+				return new Response('not valid user json', {
+					status: 200,
+					headers: { 'Content-Type': 'application/json' },
+				});
+			}
+			if (url.includes('/search/issues')) {
+				return new Response(JSON.stringify({ items: [] }), {
+					status: 200,
+					headers: { 'Content-Type': 'application/json' },
+				});
+			}
+			throw new Error(`Unexpected fetch: ${url}`);
+		};
+
+		window.generateScrumReport();
+		await waitForReportIdle();
+
+		expect(storage.store.githubCache).toBeUndefined();
+		expect(storage.store.lastScrumReportHtml).toBeUndefined();
+	});
+
+	it('does not clear newer persisted report state when a stale generation fails', async () => {
+		storage.store.lastScrumReportHtml = '<div>Newer complete report</div>';
+		storage.store.githubLastScrumReportHtml = '<div>Newer complete report</div>';
+
+		fetchImpl = async (url) => {
+			if (url.includes('/users/alice')) {
+				window.scrumReportGenerationEpoch += 1;
+				return new Response(JSON.stringify({ message: 'Internal Server Error' }), {
+					status: 500,
+					statusText: 'Internal Server Error',
+					headers: { 'Content-Type': 'application/json' },
+				});
+			}
+			throw new Error(`Unexpected fetch: ${url}`);
+		};
+
+		window.generateScrumReport();
+		await new Promise((r) => setTimeout(r, 650));
+
+		expect(storage.store.lastScrumReportHtml).toBe('<div>Newer complete report</div>');
+		expect(storage.store.githubLastScrumReportHtml).toBe('<div>Newer complete report</div>');
+	});
 });

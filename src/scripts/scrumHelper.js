@@ -243,6 +243,7 @@ function logRedaction(items) {
 let refreshButton_Placed = false;
 window.hasInjectedContent = false;
 let scrumGenerationInProgress = false;
+let activeGenerationEpoch = 0;
 
 let orgName = '';
 let platform = 'github';
@@ -412,6 +413,16 @@ function allIncluded(outputTarget = 'email') {
 	}
 	scrumGenerationInProgress = true;
 	const runEpoch = (window.scrumReportGenerationEpoch = (window.scrumReportGenerationEpoch || 0) + 1);
+	activeGenerationEpoch = runEpoch;
+
+	function releaseGenerationLockIfCurrent(btn) {
+		if (activeGenerationEpoch === runEpoch) {
+			if (btn && outputTarget === 'popup') {
+				setGenerateButtonState(btn, false);
+			}
+			scrumGenerationInProgress = false;
+		}
+	}
 	window.githubRateLimitExceeded = false;
 	window.githubRateLimitFailed = false;
 	window.rateLimitResetByPlatform = {};
@@ -822,6 +833,11 @@ function allIncluded(outputTarget = 'email') {
 						const successful = settled.filter((r) => r.status === 'fulfilled').map((r) => r.value);
 						const failures = settled.filter((r) => r.status === 'rejected').map((r) => r.reason);
 
+						if (runEpoch !== window.scrumReportGenerationEpoch) {
+							releaseGenerationLockIfCurrent(generateBtn);
+							return;
+						}
+
 						if (successful.length === 0) {
 							if (outputTarget === 'popup') {
 								window.reportIdentityUtils?.clearPersistedReportState?.(chrome.storage.local);
@@ -873,7 +889,7 @@ function allIncluded(outputTarget = 'email') {
 						}
 
 						if (runEpoch !== window.scrumReportGenerationEpoch) {
-							scrumGenerationInProgress = false;
+							releaseGenerationLockIfCurrent(generateBtn);
 							return;
 						}
 						if (hasIncompleteReportData && outputTarget === 'popup') {
@@ -884,6 +900,10 @@ function allIncluded(outputTarget = 'email') {
 						scrumGenerationInProgress = false;
 					} catch (err) {
 						console.error('Report generation fetch failed:', err);
+						if (runEpoch !== window.scrumReportGenerationEpoch) {
+							releaseGenerationLockIfCurrent(generateBtn);
+							return;
+						}
 						if (outputTarget === 'popup') {
 							if (hasIncompleteReportData || window.githubRateLimitFailed) {
 								window.reportIdentityUtils?.clearPersistedReportState?.(chrome.storage.local);
@@ -1413,6 +1433,7 @@ function allIncluded(outputTarget = 'email') {
 			try {
 				githubUserData = userRes.ok ? await userRes.json() : {};
 			} catch (e) {
+				if (userRes.ok) hasMalformedSearchResponse = true;
 				githubUserData = {};
 			}
 
@@ -1542,7 +1563,9 @@ function allIncluded(outputTarget = 'email') {
 				}
 				setGenerateButtonState(generateBtn, false);
 			}
-			scrumGenerationInProgress = false;
+			if (activeGenerationEpoch === runEpoch) {
+				scrumGenerationInProgress = false;
+			}
 			throw err;
 		} finally {
 			githubCache.fetching = false;
@@ -2148,7 +2171,7 @@ function allIncluded(outputTarget = 'email') {
 
 		if (outputTarget === 'popup') {
 			if (runEpoch !== window.scrumReportGenerationEpoch) {
-				scrumGenerationInProgress = false;
+				releaseGenerationLockIfCurrent(document.getElementById('generateReport'));
 				return;
 			}
 			const scrumReport = document.getElementById('scrumReport');
@@ -2399,6 +2422,7 @@ function allIncluded(outputTarget = 'email') {
 						return { item, keep: hasValidReview };
 					} catch (err) {
 						logError(`Failed to fetch reviews for PR #${item.number}:`, err);
+						hasIncompleteReportData = true;
 						return { item, keep: true };
 					}
 				}),
