@@ -251,6 +251,50 @@ if (!window.reportIdentityUtils) {
 			}
 			return true;
 		},
+
+		persistedReportStorageKeys: [
+			'lastScrumReportHtml',
+			'lastScrumReportPlatform',
+			'lastScrumReportCacheKey',
+			'lastScrumReportUsername',
+			'lastScrumReportIdentity',
+			'githubLastScrumReportHtml',
+			'githubLastScrumReportCacheKey',
+			'githubLastScrumReportUsername',
+			'gitlabLastScrumReportHtml',
+			'gitlabLastScrumReportCacheKey',
+			'gitlabLastScrumReportUsername',
+			'codebergLastScrumReportHtml',
+			'codebergLastScrumReportCacheKey',
+			'codebergLastScrumReportUsername',
+		],
+
+		clearPersistedReportState(storageArea = null) {
+			const storage =
+				storageArea ||
+				(typeof browser !== 'undefined' ? browser?.storage?.local : null) ||
+				(typeof chrome !== 'undefined' ? chrome?.storage?.local : null);
+			if (!storage || typeof storage.remove !== 'function') {
+				return Promise.resolve();
+			}
+			return Promise.resolve(storage.remove(this.persistedReportStorageKeys));
+		},
+
+		persistPopupReportState({ isIncomplete = false, payload = null, storageArea = null } = {}) {
+			if (isIncomplete || !payload) {
+				this.clearPersistedReportState(storageArea);
+				return false;
+			}
+			const storage =
+				storageArea ||
+				(typeof browser !== 'undefined' ? browser?.storage?.local : null) ||
+				(typeof chrome !== 'undefined' ? chrome?.storage?.local : null);
+			if (!storage || typeof storage.set !== 'function') {
+				return false;
+			}
+			storage.set(payload);
+			return true;
+		},
 	};
 }
 

@@ -1098,6 +1098,9 @@ async function githubFetchCommits(prs, githubToken, startDate, endDate) {
 		body: JSON.stringify({ query }),
 	});
 	log('githubFetchCommits response status:', res.status);
+	if (!res.ok) {
+		throw new Error(`GitHub GraphQL error: ${res.status} ${res.statusText}`);
+	}
 	const data = await res.json();
 	log('githubFetchCommits response data:', data);
 	const commitMap = {};

@@ -3183,8 +3183,16 @@ document.querySelectorAll('input[name="timeframe"]').forEach((radio) => {
 			this.disabled = true;
 
 			try {
-				// Clear all caches
-				const keysToRemove = ['githubCache', 'repoCache', 'gitlabRepoCache', 'gitlabCache', 'codebergCache'];
+				// Clear all caches and persisted report HTML/identity state
+				const persistedKeys = window.reportIdentityUtils?.persistedReportStorageKeys || [];
+				const keysToRemove = [
+					'githubCache',
+					'repoCache',
+					'gitlabRepoCache',
+					'gitlabCache',
+					'codebergCache',
+					...persistedKeys,
+				];
 				await browser.storage.local.remove(keysToRemove);
 
 				// Clear in-memory cache for all active platforms

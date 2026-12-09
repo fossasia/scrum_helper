@@ -473,6 +473,7 @@ function allIncluded(outputTarget = 'email') {
 	let onlyMergedPRs = false;
 	let includeBlockers = true;
 	let includeNextPlans = true;
+	let hasIncompleteReportData = false;
 
 	const pr_open_button =
 		'<div style="vertical-align:middle;display: inline-block;padding: 0px 4px;font-size:9px;font-weight: 600;color: #fff;text-align: center;background-color: #2cbe4e;border-radius: 3px;line-height: 12px;margin-bottom: 2px;"  class="State State--green">open</div>';
@@ -816,6 +817,7 @@ function allIncluded(outputTarget = 'email') {
 
 						if (successful.length === 0) {
 							if (outputTarget === 'popup') {
+								window.reportIdentityUtils?.clearPersistedReportState?.(chrome.storage.local);
 								handleReportFetchFailures(failures, true);
 							}
 							if (generateBtn) setGenerateButtonState(generateBtn, false);
@@ -824,6 +826,7 @@ function allIncluded(outputTarget = 'email') {
 						}
 
 						if (failures.length > 0) {
+							hasIncompleteReportData = true;
 							console.warn('Some platforms failed to fetch report data:', failures);
 							if (outputTarget === 'popup') {
 								handleReportFetchFailures(failures);
@@ -1389,6 +1392,7 @@ function allIncluded(outputTarget = 'email') {
 				githubUserData = {};
 			}
 
+			let hasCommitFetchError = false;
 			if (githubIssuesData && githubIssuesData.items) {
 				log('Fetched githubIssuesData:', githubIssuesData.items.length, 'items');
 				// Collect only open PRs for commit fetching
@@ -1443,6 +1447,7 @@ function allIncluded(outputTarget = 'email') {
 							}
 						});
 					} catch (commitErr) {
+						hasCommitFetchError = true;
 						logError('Failed to fetch commits for open PRs:', commitErr);
 					}
 				}
@@ -1452,7 +1457,8 @@ function allIncluded(outputTarget = 'email') {
 			const hasFailedRateLimitedRequest =
 				Boolean(window.githubRateLimitFailed) ||
 				(window.githubRateLimitExceeded && (!userCheckRes.ok || !issuesRes.ok || !prRes.ok));
-			if (!hasFailedRateLimitedRequest) {
+			const hasIncompleteGithubData = hasFailedRateLimitedRequest || hasCommitFetchError;
+			if (!hasIncompleteGithubData) {
 				githubCache.data = { githubIssuesData, githubPrsReviewData, githubUserData };
 				githubCache.timestamp = Date.now();
 				await saveToStorage(githubCache.data);
@@ -1468,6 +1474,7 @@ function allIncluded(outputTarget = 'email') {
 				return githubCache.data;
 			}
 
+			hasIncompleteReportData = true;
 			const partialData = { githubIssuesData, githubPrsReviewData, githubUserData };
 			githubCache.data = null;
 			githubCache.timestamp = 0;
@@ -2167,7 +2174,8 @@ function allIncluded(outputTarget = 'email') {
 							cacheKeys: platformCacheKeys,
 						}) ?? null;
 
-					chrome.storage.local.set({
+					const isIncompleteReport = Boolean(hasIncompleteReportData || window.githubRateLimitFailed);
+					const reportPayload = {
 						lastScrumReportHtml: content,
 						lastScrumReportPlatform: reportPlatform,
 						lastScrumReportCacheKey: cacheKey,
@@ -2176,7 +2184,18 @@ function allIncluded(outputTarget = 'email') {
 						[`${reportPlatform}LastScrumReportCacheKey`]: cacheKey,
 						[`${reportPlatform}LastScrumReportUsername`]: platformUsername,
 						lastScrumReportIdentity: combinedIdentity,
-					});
+					};
+					if (window.reportIdentityUtils?.persistPopupReportState) {
+						window.reportIdentityUtils.persistPopupReportState({
+							isIncomplete: isIncompleteReport,
+							payload: reportPayload,
+							storageArea: chrome.storage.local,
+						});
+					} else if (isIncompleteReport) {
+						chrome.storage.local.remove(Object.keys(reportPayload));
+					} else {
+						chrome.storage.local.set(reportPayload);
+					}
 				} catch (e) {
 					// ignore
 				}
@@ -2258,7 +2277,9 @@ function allIncluded(outputTarget = 'email') {
 				const subject = `[Scrum]${project ? ' - ' + project : ''} - ${dateCode}`;
 				log('Generated subject:', subject);
 				githubCache.subject = subject;
-				saveToStorage(githubCache.data, subject);
+				if (githubCache.data && !window.githubRateLimitFailed && !hasIncompleteReportData) {
+					saveToStorage(githubCache.data, subject);
+				}
 
 				if (scrumSubject && scrumSubject.value !== subject) {
 					scrumSubject.value = subject;
