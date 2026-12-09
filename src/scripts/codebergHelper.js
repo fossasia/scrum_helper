@@ -409,6 +409,7 @@ class CodebergHelper {
 		const isCacheFresh = now - this.cache.timestamp < ttl;
 
 		if (this.cache.data && isCacheKeyMatch && isCacheFresh) {
+			this.lastFetchIncomplete = false;
 			return this.cache.data;
 		}
 
@@ -422,6 +423,8 @@ class CodebergHelper {
 
 		this.cache.fetching = true;
 		this.cache.cacheKey = cacheKey;
+		this.lastFetchIncomplete = false;
+		let hasPartialFailure = false;
 
 		const headers = { Accept: 'application/json' };
 		if (token) headers.Authorization = `token ${token}`;
@@ -483,6 +486,7 @@ class CodebergHelper {
 						return await this.fetchAllPaginatedWithDateLimit(url, headers, startDate);
 					} catch (e) {
 						if (e?.rateLimited) throw e;
+						hasPartialFailure = true;
 						console.warn(`Failed to fetch from ${url}:`, e);
 						return [];
 					}
@@ -560,6 +564,7 @@ class CodebergHelper {
 							}
 						} catch (e) {
 							if (e?.rateLimited) throw e;
+							hasPartialFailure = true;
 							console.warn(`Failed to fetch issues for repo ${repo.name}:`, e);
 						}
 					}),
@@ -573,10 +578,15 @@ class CodebergHelper {
 				comments: [],
 			};
 
-			this.cache.data = result;
-			this.cache.timestamp = Date.now();
-
-			await this.saveToStorage(result);
+			this.lastFetchIncomplete = hasPartialFailure;
+			if (!hasPartialFailure) {
+				this.cache.data = result;
+				this.cache.timestamp = Date.now();
+				await this.saveToStorage(result);
+			} else {
+				this.cache.data = null;
+				this.cache.timestamp = 0;
+			}
 
 			this.cache.queue.forEach((r) => r.resolve(result));
 			this.cache.queue = [];
@@ -594,6 +604,7 @@ class CodebergHelper {
 
 	async fetchCommitsForOpenPRs(prs, token, startDate, endDate) {
 		const commitMap = {};
+		this.lastFetchIncomplete = false;
 		if (!prs || prs.length === 0) return commitMap;
 
 		const headers = { Accept: 'application/json' };
@@ -628,6 +639,7 @@ class CodebergHelper {
 							return d >= since && d <= until;
 						});
 				} catch (e) {
+					this.lastFetchIncomplete = true;
 					console.error(`[Codeberg] Failed to fetch commits for PR #${pr.number}:`, e);
 					commitMap[key] = [];
 				}

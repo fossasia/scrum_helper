@@ -277,7 +277,14 @@ if (!window.reportIdentityUtils) {
 			if (!storage || typeof storage.remove !== 'function') {
 				return Promise.resolve();
 			}
-			return Promise.resolve(storage.remove(this.persistedReportStorageKeys));
+			try {
+				return Promise.resolve(storage.remove(this.persistedReportStorageKeys)).catch((err) => {
+					console.error('Failed to clear persisted report state:', err);
+				});
+			} catch (err) {
+				console.error('Failed to clear persisted report state:', err);
+				return Promise.resolve();
+			}
 		},
 
 		persistPopupReportState({ isIncomplete = false, payload = null, storageArea = null } = {}) {
@@ -292,7 +299,14 @@ if (!window.reportIdentityUtils) {
 			if (!storage || typeof storage.set !== 'function') {
 				return false;
 			}
-			storage.set(payload);
+			try {
+				Promise.resolve(storage.set(payload)).catch((err) => {
+					console.error('Failed to persist popup report state:', err);
+				});
+			} catch (err) {
+				console.error('Failed to persist popup report state:', err);
+				return false;
+			}
 			return true;
 		},
 	};

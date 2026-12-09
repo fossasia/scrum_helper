@@ -3183,6 +3183,8 @@ document.querySelectorAll('input[name="timeframe"]').forEach((radio) => {
 			this.disabled = true;
 
 			try {
+				// Invalidate any in-flight report generation before clearing caches/state
+				window.scrumReportGenerationEpoch = (window.scrumReportGenerationEpoch || 0) + 1;
 				// Clear all caches and persisted report HTML/identity state
 				const persistedKeys = window.reportIdentityUtils?.persistedReportStorageKeys || [];
 				const keysToRemove = [

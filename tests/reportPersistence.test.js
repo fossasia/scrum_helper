@@ -117,6 +117,8 @@ describe('scrumHelper report persistence on incomplete fetches', () => {
 		await import('../src/scripts/rateLimitUtils.js');
 		await import('../src/scripts/githubHelper.js');
 		await import('../src/scripts/gitlabHelper.js');
+		const { default: CodebergHelper } = await import('../src/scripts/codebergHelper.js');
+		window.CodebergHelper = CodebergHelper;
 		await import('../src/scripts/scrumHelper.js');
 	});
 
@@ -352,6 +354,202 @@ describe('scrumHelper report persistence on incomplete fetches', () => {
 					statusText: 'Internal Server Error',
 					headers: { 'Content-Type': 'application/json' },
 				});
+			}
+			throw new Error(`Unexpected fetch: ${url}`);
+		};
+
+		window.generateScrumReport();
+		await waitForReportIdle();
+
+		expect(storage.store.lastScrumReportHtml).toBeUndefined();
+		expect(storage.store.githubLastScrumReportHtml).toBeUndefined();
+	});
+
+	it('does not persist report HTML or cache when GitHub GraphQL returns HTTP 200 with errors', async () => {
+		const yesterdayNoonIso = `${window.scrumDateRangeUtils.getLocalYesterdayString()}T12:00:00Z`;
+		storage.store.showCommits = true;
+		storage.store.lastScrumReportHtml = '<div>Previous report</div>';
+
+		fetchImpl = async (url) => {
+			if (url.includes('/users/alice')) {
+				return new Response(JSON.stringify({ login: 'alice', name: 'Alice' }), {
+					status: 200,
+					headers: { 'Content-Type': 'application/json' },
+				});
+			}
+			if (url.includes('author%3Aalice')) {
+				return new Response(
+					JSON.stringify({
+						items: [
+							{
+								number: 14,
+								title: 'Open PR with GraphQL error',
+								html_url: 'https://github.com/org/repo/pull/14',
+								repository_url: 'https://api.github.com/repos/org/repo',
+								state: 'open',
+								pull_request: { url: 'https://api.github.com/repos/org/repo/pulls/14' },
+								created_at: yesterdayNoonIso,
+								updated_at: yesterdayNoonIso,
+							},
+						],
+					}),
+					{ status: 200, headers: { 'Content-Type': 'application/json' } },
+				);
+			}
+			if (url.includes('reviewed-by%3Aalice')) {
+				return new Response(JSON.stringify({ items: [] }), {
+					status: 200,
+					headers: { 'Content-Type': 'application/json' },
+				});
+			}
+			if (url.includes('/graphql')) {
+				return new Response(
+					JSON.stringify({ errors: [{ type: 'RATE_LIMITED', message: 'API rate limit exceeded' }] }),
+					{ status: 200, headers: { 'Content-Type': 'application/json' } },
+				);
+			}
+			throw new Error(`Unexpected fetch: ${url}`);
+		};
+
+		window.generateScrumReport();
+		await waitForReportIdle();
+
+		expect(storage.store.githubCache).toBeUndefined();
+		expect(storage.store.lastScrumReportHtml).toBeUndefined();
+	});
+
+	it('does not persist report HTML or cache when a 200 search response has malformed JSON', async () => {
+		storage.store.lastScrumReportHtml = '<div>Previous report</div>';
+
+		fetchImpl = async (url) => {
+			if (url.includes('/users/alice')) {
+				return new Response(JSON.stringify({ login: 'alice', name: 'Alice' }), {
+					status: 200,
+					headers: { 'Content-Type': 'application/json' },
+				});
+			}
+			if (url.includes('author%3Aalice')) {
+				return new Response('not valid json', {
+					status: 200,
+					headers: { 'Content-Type': 'application/json' },
+				});
+			}
+			if (url.includes('reviewed-by%3Aalice')) {
+				return new Response(JSON.stringify({ items: [] }), {
+					status: 200,
+					headers: { 'Content-Type': 'application/json' },
+				});
+			}
+			throw new Error(`Unexpected fetch: ${url}`);
+		};
+
+		window.generateScrumReport();
+		await waitForReportIdle();
+
+		expect(storage.store.githubCache).toBeUndefined();
+		expect(storage.store.lastScrumReportHtml).toBeUndefined();
+	});
+
+	it('marks GitLab partial project failure incomplete and skips cache and HTML persistence', async () => {
+		storage.store.platform = 'gitlab';
+		storage.store.selectedPlatforms = ['gitlab'];
+		storage.store.gitlabUsername = 'alice';
+		storage.store.lastScrumReportHtml = '<div>Old GitLab report</div>';
+
+		fetchImpl = async (url) => {
+			if (url.includes('/api/v4/users?username=alice')) {
+				return new Response(JSON.stringify([{ id: 1, username: 'alice', name: 'Alice' }]), {
+					status: 200,
+					headers: { 'Content-Type': 'application/json' },
+				});
+			}
+			if (url.includes('/users/1/projects')) {
+				return new Response(JSON.stringify([{ id: 101, name: 'repo-a', path_with_namespace: 'org/repo-a' }]), {
+					status: 200,
+					headers: { 'Content-Type': 'application/json' },
+				});
+			}
+			if (url.includes('/users/1/contributed_projects')) {
+				return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+			}
+			if (url.includes('/projects/101/merge_requests')) {
+				return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+			}
+			if (url.includes('/projects/101/issues')) {
+				return new Response('Server Error', { status: 500 });
+			}
+			throw new Error(`Unexpected fetch: ${url}`);
+		};
+
+		window.generateScrumReport();
+		await waitForReportIdle();
+
+		expect(window.gitlabHelper.lastFetchIncomplete).toBe(true);
+		expect(storage.store.gitlabCache).toBeUndefined();
+		expect(storage.store.lastScrumReportHtml).toBeUndefined();
+		expect(storage.store.gitlabLastScrumReportHtml).toBeUndefined();
+	});
+
+	it('marks Codeberg partial search failure incomplete and skips cache and HTML persistence', async () => {
+		storage.store.platform = 'codeberg';
+		storage.store.selectedPlatforms = ['codeberg'];
+		storage.store.codebergUsername = 'bob';
+		storage.store.codebergToken = 'cb_token';
+		storage.store.lastScrumReportHtml = '<div>Old Codeberg report</div>';
+
+		fetchImpl = async (url) => {
+			if (url.includes('/api/v1/users/bob')) {
+				return new Response(JSON.stringify({ login: 'bob', username: 'bob' }), {
+					status: 200,
+					headers: { 'Content-Type': 'application/json' },
+				});
+			}
+			if (url.includes('created=true')) {
+				return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+			}
+			if (url.includes('assigned=true') || url.includes('mentioned=true')) {
+				return new Response('Server Error', { status: 500 });
+			}
+			throw new Error(`Unexpected fetch: ${url}`);
+		};
+
+		window.generateScrumReport();
+		await waitForReportIdle();
+
+		expect(window.codebergHelper.lastFetchIncomplete).toBe(true);
+		expect(storage.store.codebergCache).toBeUndefined();
+		expect(storage.store.lastScrumReportHtml).toBeUndefined();
+		expect(storage.store.codebergLastScrumReportHtml).toBeUndefined();
+	});
+
+	it('skips persisting report HTML when cache refresh invalidates an in-flight generation', async () => {
+		const yesterdayNoonIso = `${window.scrumDateRangeUtils.getLocalYesterdayString()}T12:00:00Z`;
+		fetchImpl = async (url) => {
+			if (url.includes('/users/alice')) {
+				return new Response(JSON.stringify({ login: 'alice', name: 'Alice' }), {
+					status: 200,
+					headers: { 'Content-Type': 'application/json' },
+				});
+			}
+			if (url.includes('/search/issues')) {
+				// Simulate #refreshCache bumping the generation epoch while requests are in flight
+				window.scrumReportGenerationEpoch += 1;
+				return new Response(
+					JSON.stringify({
+						items: [
+							{
+								number: 15,
+								title: 'Stale in-flight issue',
+								html_url: 'https://github.com/org/repo/issues/15',
+								repository_url: 'https://api.github.com/repos/org/repo',
+								state: 'open',
+								created_at: yesterdayNoonIso,
+								updated_at: yesterdayNoonIso,
+							},
+						],
+					}),
+					{ status: 200, headers: { 'Content-Type': 'application/json' } },
+				);
 			}
 			throw new Error(`Unexpected fetch: ${url}`);
 		};

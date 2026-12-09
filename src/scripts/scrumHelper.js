@@ -411,6 +411,7 @@ function allIncluded(outputTarget = 'email') {
 		return;
 	}
 	scrumGenerationInProgress = true;
+	const runEpoch = (window.scrumReportGenerationEpoch = (window.scrumReportGenerationEpoch || 0) + 1);
 	window.githubRateLimitExceeded = false;
 	window.githubRateLimitFailed = false;
 	window.rateLimitResetByPlatform = {};
@@ -765,6 +766,9 @@ function allIncluded(outputTarget = 'email') {
 										items.gitlabToken || gitlabToken,
 										items.gitlabGroupName || '',
 									);
+									if (window.gitlabHelper.lastFetchIncomplete) {
+										hasIncompleteReportData = true;
+									}
 									const mapped = window.gitlabHelper.mapGitLabReportData(raw);
 									const issues = mapped?.githubIssuesData?.items || [];
 									const mrs = mapped?.githubPrsReviewData?.items || [];
@@ -792,6 +796,9 @@ function allIncluded(outputTarget = 'email') {
 										items.codebergToken || codebergToken,
 										showCommits,
 									);
+									if (window.codebergHelper.lastFetchIncomplete) {
+										hasIncompleteReportData = true;
+									}
 									const mapped = window.codebergHelper.mapCodebergReportData(raw);
 									const issues = mapped?.githubIssuesData?.items || [];
 									const prs = mapped?.githubPrsReviewData?.items || [];
@@ -865,11 +872,22 @@ function allIncluded(outputTarget = 'email') {
 							subjectForEmail = `[Scrum]${project ? ' - ' + project : ''} - ${dateCode}`;
 						}
 
+						if (runEpoch !== window.scrumReportGenerationEpoch) {
+							scrumGenerationInProgress = false;
+							return;
+						}
+						if (hasIncompleteReportData && outputTarget === 'popup') {
+							window.reportIdentityUtils?.clearPersistedReportState?.(chrome.storage.local);
+						}
+
 						await processGithubData(combinedData, outputTarget === 'email', subjectForEmail);
 						scrumGenerationInProgress = false;
 					} catch (err) {
 						console.error('Report generation fetch failed:', err);
 						if (outputTarget === 'popup') {
+							if (hasIncompleteReportData || window.githubRateLimitFailed) {
+								window.reportIdentityUtils?.clearPersistedReportState?.(chrome.storage.local);
+							}
 							if (generateBtn) setGenerateButtonState(generateBtn, false);
 							if (!err?.handledInPopup) {
 								const ErrMessage = `${err?.message || 'Error generating scrum report.'}`;
@@ -942,6 +960,9 @@ function allIncluded(outputTarget = 'email') {
 	}
 
 	function saveToStorage(data, subject = null) {
+		if (runEpoch !== window.scrumReportGenerationEpoch) {
+			return Promise.resolve(false);
+		}
 		const cacheData = {
 			data: data,
 			cacheKey: githubCache.cacheKey,
@@ -1376,14 +1397,17 @@ function allIncluded(outputTarget = 'email') {
 				throw new Error(errMsg);
 			}
 
+			let hasMalformedSearchResponse = false;
 			try {
 				githubIssuesData = issuesRes.ok ? await issuesRes.json() : { items: [] };
 			} catch (e) {
+				if (issuesRes.ok) hasMalformedSearchResponse = true;
 				githubIssuesData = { items: [] };
 			}
 			try {
 				githubPrsReviewData = prRes.ok ? await prRes.json() : { items: [] };
 			} catch (e) {
+				if (prRes.ok) hasMalformedSearchResponse = true;
 				githubPrsReviewData = { items: [] };
 			}
 			try {
@@ -1457,7 +1481,8 @@ function allIncluded(outputTarget = 'email') {
 			const hasFailedRateLimitedRequest =
 				Boolean(window.githubRateLimitFailed) ||
 				(window.githubRateLimitExceeded && (!userCheckRes.ok || !issuesRes.ok || !prRes.ok));
-			const hasIncompleteGithubData = hasFailedRateLimitedRequest || hasCommitFetchError;
+			const hasIncompleteGithubData =
+				hasFailedRateLimitedRequest || hasCommitFetchError || hasMalformedSearchResponse;
 			if (!hasIncompleteGithubData) {
 				githubCache.data = { githubIssuesData, githubPrsReviewData, githubUserData };
 				githubCache.timestamp = Date.now();
@@ -2122,6 +2147,10 @@ function allIncluded(outputTarget = 'email') {
 		const content = contentParts.join('<br>\n');
 
 		if (outputTarget === 'popup') {
+			if (runEpoch !== window.scrumReportGenerationEpoch) {
+				scrumGenerationInProgress = false;
+				return;
+			}
 			const scrumReport = document.getElementById('scrumReport');
 			if (scrumReport) {
 				log('Found popup div, updating content');
@@ -2263,6 +2292,9 @@ function allIncluded(outputTarget = 'email') {
 				return;
 			}
 			setTimeout(() => {
+				if (runEpoch !== window.scrumReportGenerationEpoch) {
+					return;
+				}
 				const name = githubUserData?.name || githubUserData?.username || platformUsernameLocal || platformUsername;
 				const project = projectName;
 				const curDate = new Date();
