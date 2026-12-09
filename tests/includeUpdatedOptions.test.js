@@ -182,6 +182,26 @@ describe('includeUpdatedPRs and includeUpdatedIssues options', () => {
 
 			expect(window.reportIdentityUtils.isIdentityMatch(persisted, current)).toBe(true);
 		});
+
+		it('ignores includeUpdatedPRs and includeUpdatedIssues differences for non-GitHub reports', () => {
+			for (const platformName of ['gitlab', 'codeberg']) {
+				const usernameKey = `${platformName}Username`;
+				const persisted = window.reportIdentityUtils.buildReportIdentity({
+					selectedPlatforms: [platformName],
+					[usernameKey]: 'alice',
+					includeUpdatedPRs: true,
+					includeUpdatedIssues: true,
+				});
+				const current = window.reportIdentityUtils.buildReportIdentity({
+					selectedPlatforms: [platformName],
+					[usernameKey]: 'alice',
+					includeUpdatedPRs: false,
+					includeUpdatedIssues: false,
+				});
+
+				expect(window.reportIdentityUtils.isIdentityMatch(persisted, current)).toBe(true);
+			}
+		});
 	});
 
 	describe('popup UI defaults, persistence, regenerate notice, and GitHub-only visibility', () => {
@@ -264,6 +284,26 @@ describe('includeUpdatedPRs and includeUpdatedIssues options', () => {
 
 			expect(prWrapper.classList.contains('hidden')).toBe(true);
 			expect(issueWrapper.classList.contains('hidden')).toBe(true);
+		});
+
+		it('does not reuse identity-less legacy GitHub report HTML when updated-item filters are disabled', async () => {
+			await loadPopupWithStore({
+				platform: 'github',
+				selectedPlatforms: ['github'],
+				githubUsername: 'alice',
+				includeUpdatedPRs: false,
+				lastScrumReportHtml: '<div>Legacy Cached Report</div>',
+				lastScrumReportUsername: 'alice',
+				lastScrumReportCacheKey: 'alice-cache-key',
+				githubCache: {
+					cacheKey: 'alice-cache-key',
+					timestamp: Date.now(),
+					data: {},
+				},
+			});
+
+			expect(document.getElementById('scrumReport').innerHTML).not.toContain('Legacy Cached Report');
+			expect(window.generateScrumReport).toHaveBeenCalledTimes(1);
 		});
 	});
 

@@ -255,7 +255,7 @@
         "message": "Includi i PR aggiornati nel report"
     },
     "includeUpdatedPRsTooltip": {
-        "message": "Se selezionato, il report include i PR aperti prima dell'intervallo di date selezionato che hanno avuto attività al suo interno. Se deselezionato, vengono elencati solo i PR aperti da te nell'intervallo."
+        "message": "Se selezionato, il report include i PR aperti prima dell'intervallo di date selezionato che hanno avuto attività al suo interno. Se deselezionato, vengono elencati solo i PR aperti da te nell'intervallo. I PR revisionati sono controllati separatamente."
     },
     "includeUpdatedIssuesLabel": {
         "message": "Includi i problemi aggiornati nel report"

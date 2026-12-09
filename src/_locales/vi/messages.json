@@ -255,7 +255,7 @@
         "message": "Bao gồm các PR đã cập nhật trong báo cáo"
     },
     "includeUpdatedPRsTooltip": {
-        "message": "Nếu được chọn, báo cáo sẽ bao gồm các PR được mở trước khoảng ngày đã chọn nhưng có hoạt động trong khoảng đó. Nếu bỏ chọn, chỉ liệt kê các PR bạn đã mở trong khoảng ngày này."
+        "message": "Nếu được chọn, báo cáo sẽ bao gồm các PR được mở trước khoảng ngày đã chọn nhưng có hoạt động trong khoảng đó. Nếu bỏ chọn, chỉ liệt kê các PR bạn đã mở trong khoảng ngày này. Các PR đã đánh giá được kiểm soát riêng."
     },
     "includeUpdatedIssuesLabel": {
         "message": "Bao gồm các vấn đề đã cập nhật trong báo cáo"

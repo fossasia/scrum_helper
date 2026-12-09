@@ -255,7 +255,7 @@
         "message": "Incluir PRs actualizados en el informe"
     },
     "includeUpdatedPRsTooltip": {
-        "message": "Si se marca, el informe incluye los PRs abiertos antes del rango de fechas seleccionado que tuvieron actividad dentro de él. Si se desmarca, solo se listan los PRs que abriste en el rango."
+        "message": "Si se marca, el informe incluye los PRs abiertos antes del rango de fechas seleccionado que tuvieron actividad dentro de él. Si se desmarca, solo se listan los PRs que abriste en el rango. Los PRs revisados se controlan por separado."
     },
     "includeUpdatedIssuesLabel": {
         "message": "Incluir incidencias actualizadas en el informe"

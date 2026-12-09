@@ -255,7 +255,7 @@
         "message": "Inclure les PRs mises à jour dans le rapport"
     },
     "includeUpdatedPRsTooltip": {
-        "message": "Si coché, le rapport inclut les PRs ouvertes avant la plage de dates sélectionnée qui ont eu une activité durant celle-ci. Si décoché, seules les PRs que vous avez ouvertes dans la plage sont listées."
+        "message": "Si coché, le rapport inclut les PRs ouvertes avant la plage de dates sélectionnée qui ont eu une activité durant celle-ci. Si décoché, seules les PRs que vous avez ouvertes dans la plage sont listées. Les PRs relues sont contrôlées séparément."
     },
     "includeUpdatedIssuesLabel": {
         "message": "Inclure les problèmes mis à jour dans le rapport"

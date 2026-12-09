@@ -820,7 +820,10 @@ document.addEventListener('DOMContentLoaded', () => {
 					legacyExpectedUser &&
 					storage.lastScrumReportCacheKey.startsWith(`${legacyExpectedUser}-`);
 			const legacyCacheKey = platformCaches[activePlatform]?.cacheKey ?? null;
+			const legacyUpdatedFiltersDisabled =
+				activePlatform === 'github' && (storage.includeUpdatedPRs === false || storage.includeUpdatedIssues === false);
 			isMatch =
+				!legacyUpdatedFiltersDisabled &&
 				(!storage.lastScrumReportCacheKey || storage.lastScrumReportCacheKey === legacyCacheKey) &&
 				Boolean(isLegacyUserMatch);
 		}

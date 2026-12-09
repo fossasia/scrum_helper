@@ -223,8 +223,10 @@ if (!window.reportIdentityUtils) {
 			if (Boolean(pf.onlyPRs) !== Boolean(cf.onlyPRs)) return false;
 			if (Boolean(pf.onlyRevPRs) !== Boolean(cf.onlyRevPRs)) return false;
 			if (Boolean(pf.onlyMergedPRs) !== Boolean(cf.onlyMergedPRs)) return false;
-			if ((pf.includeUpdatedPRs !== false) !== (cf.includeUpdatedPRs !== false)) return false;
-			if ((pf.includeUpdatedIssues !== false) !== (cf.includeUpdatedIssues !== false)) return false;
+			if (cPlatforms.includes('github')) {
+				if ((pf.includeUpdatedPRs !== false) !== (cf.includeUpdatedPRs !== false)) return false;
+				if ((pf.includeUpdatedIssues !== false) !== (cf.includeUpdatedIssues !== false)) return false;
+			}
 			if (Boolean(pf.includeNextPlans) !== Boolean(cf.includeNextPlans)) return false;
 			if (Boolean(pf.includeBlockers) !== Boolean(cf.includeBlockers)) return false;
 			if ((pf.selectedTimeframe || '') !== (cf.selectedTimeframe || '')) return false;

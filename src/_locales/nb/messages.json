@@ -255,7 +255,7 @@
         "message": "Inkluder oppdaterte PRer i rapporten"
     },
     "includeUpdatedPRsTooltip": {
-        "message": "Hvis avkrysset, inkluderer rapporten PRer som ble åpnet før det valgte datointervallet og som hadde aktivitet innenfor det. Hvis ikke avkrysset, vises bare PRer du åpnet i intervallet."
+        "message": "Hvis avkrysset, inkluderer rapporten PRer som ble åpnet før det valgte datointervallet og som hadde aktivitet innenfor det. Hvis ikke avkrysset, vises bare PRer du åpnet i intervallet. Gjennomgåtte PRer styres separat."
     },
     "includeUpdatedIssuesLabel": {
         "message": "Inkluder oppdaterte problemer i rapporten"

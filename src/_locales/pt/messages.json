@@ -255,7 +255,7 @@
         "message": "Incluir PRs atualizados no relatório"
     },
     "includeUpdatedPRsTooltip": {
-        "message": "Se marcado, o relatório inclui PRs abertos antes do intervalo de datas selecionado que tiveram atividade nele. Se desmarcado, apenas os PRs que você abriu no intervalo são listados."
+        "message": "Se marcado, o relatório inclui PRs abertos antes do intervalo de datas selecionado que tiveram atividade nele. Se desmarcado, apenas os PRs que você abriu no intervalo são listados. PRs revisados são controlados separadamente."
     },
     "includeUpdatedIssuesLabel": {
         "message": "Incluir problemas atualizados no relatório"

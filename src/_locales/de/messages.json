@@ -255,7 +255,7 @@
         "message": "Aktualisierte PRs in den Bericht aufnehmen"
     },
     "includeUpdatedPRsTooltip": {
-        "message": "Wenn aktiviert, enthält der Bericht PRs, die vor dem ausgewählten Datumsbereich eröffnet wurden und in diesem aktiv waren. Wenn deaktiviert, werden nur von Ihnen in diesem Zeitraum eröffnete PRs aufgelistet."
+        "message": "Wenn aktiviert, enthält der Bericht PRs, die vor dem ausgewählten Datumsbereich eröffnet wurden und in diesem aktiv waren. Wenn deaktiviert, werden nur von Ihnen in diesem Zeitraum eröffnete PRs aufgelistet. Überprüfte PRs werden separat gesteuert."
     },
     "includeUpdatedIssuesLabel": {
         "message": "Aktualisierte Probleme in den Bericht aufnehmen"

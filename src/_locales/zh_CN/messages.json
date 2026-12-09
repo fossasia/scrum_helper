@@ -345,7 +345,7 @@
         "message": "在报告中包含已更新的 PR"
     },
     "includeUpdatedPRsTooltip": {
-        "message": "选中后，报告将包含在所选日期范围之前创建但在此期间有活动的 PR。取消选中后，仅列出您在此日期范围内创建的 PR。"
+        "message": "选中后，报告将包含在所选日期范围之前创建但在此期间有活动的 PR。取消选中后，仅列出您在此日期范围内创建的 PR。已审查的 PR 由单独选项控制。"
     },
     "includeUpdatedIssuesLabel": {
         "message": "在报告中包含已更新的问题"
