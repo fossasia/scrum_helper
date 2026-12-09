@@ -117,13 +117,6 @@ function getLocalISOString(dateStr, time) {
 	return `${dateStr}T${time}${offsetStr}`;
 }
 
-function formatLocalDate(date) {
-	const year = date.getFullYear();
-	const month = String(date.getMonth() + 1).padStart(2, '0');
-	const day = String(date.getDate()).padStart(2, '0');
-	return `${year}-${month}-${day}`;
-}
-
 function formatDate(dateString) {
 	const date = new Date(dateString);
 	const options = { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' };
@@ -898,17 +891,17 @@ function allIncluded(outputTarget = 'email') {
 		const today = new Date();
 		const yesterday = new Date(today);
 		yesterday.setDate(today.getDate() - 1);
-		return formatLocalDate(yesterday);
+		return window.scrumDateUtils.formatLocalDate(yesterday);
 	}
 	function getWeekAgo() {
 		const today = new Date();
 		const weekAgo = new Date(today);
 		weekAgo.setDate(today.getDate() - 7);
-		return formatLocalDate(weekAgo);
+		return window.scrumDateUtils.formatLocalDate(weekAgo);
 	}
 	function getToday() {
 		const today = new Date();
-		return formatLocalDate(today);
+		return window.scrumDateUtils.formatLocalDate(today);
 	}
 
 	// Global cache object
@@ -1052,13 +1045,13 @@ function allIncluded(outputTarget = 'email') {
 		if (yesterdayContribution) {
 			const today = new Date();
 			const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
-			startDateForCache = formatLocalDate(yesterday);
-			endDateForCache = formatLocalDate(yesterday);
+			startDateForCache = window.scrumDateUtils.formatLocalDate(yesterday);
+			endDateForCache = window.scrumDateUtils.formatLocalDate(yesterday);
 		} else if (weeklyContribution) {
 			const today = new Date();
 			const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
-			startDateForCache = formatLocalDate(weekAgo);
-			endDateForCache = formatLocalDate(today);
+			startDateForCache = window.scrumDateUtils.formatLocalDate(weekAgo);
+			endDateForCache = window.scrumDateUtils.formatLocalDate(today);
 		} else if (startingDate && endingDate) {
 			startDateForCache = startingDate;
 			endDateForCache = endingDate;
@@ -1066,8 +1059,8 @@ function allIncluded(outputTarget = 'email') {
 			// Default to last 7 days if no date range is set
 			const today = new Date();
 			const lastWeek = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7);
-			startDateForCache = formatLocalDate(lastWeek);
-			endDateForCache = formatLocalDate(today);
+			startDateForCache = window.scrumDateUtils.formatLocalDate(lastWeek);
+			endDateForCache = window.scrumDateUtils.formatLocalDate(today);
 		}
 
 		const repoMarker =
@@ -1404,13 +1397,13 @@ function allIncluded(outputTarget = 'email') {
 					if (yesterdayContribution) {
 						const today = new Date();
 						const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
-						startDateForCommits = formatLocalDate(yesterday);
-						endDateForCommits = formatLocalDate(yesterday);
+						startDateForCommits = window.scrumDateUtils.formatLocalDate(yesterday);
+						endDateForCommits = window.scrumDateUtils.formatLocalDate(yesterday);
 					} else if (weeklyContribution) {
 						const today = new Date();
 						const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
-						startDateForCommits = formatLocalDate(weekAgo);
-						endDateForCommits = formatLocalDate(today);
+						startDateForCommits = window.scrumDateUtils.formatLocalDate(weekAgo);
+						endDateForCommits = window.scrumDateUtils.formatLocalDate(today);
 					} else if (startingDate && endingDate) {
 						startDateForCommits = startingDate;
 						endDateForCommits = endingDate;
@@ -1418,8 +1411,8 @@ function allIncluded(outputTarget = 'email') {
 						// Default to last 7 days if no date range is set
 						const today = new Date();
 						const lastWeek = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7);
-						startDateForCommits = formatLocalDate(lastWeek);
-						endDateForCommits = formatLocalDate(today);
+						startDateForCommits = window.scrumDateUtils.formatLocalDate(lastWeek);
+						endDateForCommits = window.scrumDateUtils.formatLocalDate(today);
 					}
 
 					try {
@@ -2300,13 +2293,13 @@ function allIncluded(outputTarget = 'email') {
 		if (yesterdayContribution) {
 			const today = new Date();
 			const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
-			startDate = formatLocalDate(yesterday);
-			endDate = formatLocalDate(yesterday);
+			startDate = window.scrumDateUtils.formatLocalDate(yesterday);
+			endDate = window.scrumDateUtils.formatLocalDate(yesterday);
 		} else if (weeklyContribution) {
 			const today = new Date();
 			const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
-			startDate = formatLocalDate(weekAgo);
-			endDate = formatLocalDate(today);
+			startDate = window.scrumDateUtils.formatLocalDate(weekAgo);
+			endDate = window.scrumDateUtils.formatLocalDate(today);
 		} else if (startingDate && endingDate) {
 			startDate = startingDate;
 			endDate = endingDate;
@@ -2314,8 +2307,8 @@ function allIncluded(outputTarget = 'email') {
 			// Default to last 7 days if no date range is set
 			const today = new Date();
 			const lastWeek = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7);
-			startDate = formatLocalDate(lastWeek);
-			endDate = formatLocalDate(today);
+			startDate = window.scrumDateUtils.formatLocalDate(lastWeek);
+			endDate = window.scrumDateUtils.formatLocalDate(today);
 		}
 
 		const startDateTime = new Date(startDate + 'T00:00:00Z');
@@ -2578,13 +2571,13 @@ function allIncluded(outputTarget = 'email') {
 		if (yesterdayContribution) {
 			const today = new Date();
 			const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
-			startDateForRange = formatLocalDate(yesterday);
-			endDateForRange = formatLocalDate(yesterday);
+			startDateForRange = window.scrumDateUtils.formatLocalDate(yesterday);
+			endDateForRange = window.scrumDateUtils.formatLocalDate(yesterday);
 		} else if (weeklyContribution) {
 			const today = new Date();
 			const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
-			startDateForRange = formatLocalDate(weekAgo);
-			endDateForRange = formatLocalDate(today);
+			startDateForRange = window.scrumDateUtils.formatLocalDate(weekAgo);
+			endDateForRange = window.scrumDateUtils.formatLocalDate(today);
 		} else if (startingDate && endingDate) {
 			startDateForRange = startingDate;
 			endDateForRange = endingDate;
@@ -2592,8 +2585,8 @@ function allIncluded(outputTarget = 'email') {
 			// Default to last 7 days if no date range is set
 			const today = new Date();
 			const lastWeek = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7);
-			startDateForRange = formatLocalDate(lastWeek);
-			endDateForRange = formatLocalDate(today);
+			startDateForRange = window.scrumDateUtils.formatLocalDate(lastWeek);
+			endDateForRange = window.scrumDateUtils.formatLocalDate(today);
 		}
 
 		const daysRange = getDaysBetween(startDateForRange, endDateForRange);
@@ -2757,13 +2750,13 @@ function allIncluded(outputTarget = 'email') {
 				if (yesterdayContribution) {
 					const today = new Date();
 					const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
-					startDateFilter = new Date(formatLocalDate(yesterday) + 'T00:00:00Z');
-					endDateFilter = new Date(formatLocalDate(yesterday) + 'T23:59:59Z');
+					startDateFilter = new Date(window.scrumDateUtils.formatLocalDate(yesterday) + 'T00:00:00Z');
+					endDateFilter = new Date(window.scrumDateUtils.formatLocalDate(yesterday) + 'T23:59:59Z');
 				} else if (weeklyContribution) {
 					const today = new Date();
 					const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
-					startDateFilter = new Date(formatLocalDate(weekAgo) + 'T00:00:00Z');
-					endDateFilter = new Date(formatLocalDate(today) + 'T23:59:59Z');
+					startDateFilter = new Date(window.scrumDateUtils.formatLocalDate(weekAgo) + 'T00:00:00Z');
+					endDateFilter = new Date(window.scrumDateUtils.formatLocalDate(today) + 'T23:59:59Z');
 				} else if (startingDate && endingDate) {
 					startDateFilter = new Date(startingDate + 'T00:00:00Z');
 					endDateFilter = new Date(endingDate + 'T23:59:59Z');
@@ -2771,8 +2764,8 @@ function allIncluded(outputTarget = 'email') {
 					// Default to last 7 days if no date range is set
 					const today = new Date();
 					const lastWeek = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7);
-					startDateFilter = new Date(formatLocalDate(lastWeek) + 'T00:00:00Z');
-					endDateFilter = new Date(formatLocalDate(today) + 'T23:59:59Z');
+					startDateFilter = new Date(window.scrumDateUtils.formatLocalDate(lastWeek) + 'T00:00:00Z');
+					endDateFilter = new Date(window.scrumDateUtils.formatLocalDate(today) + 'T23:59:59Z');
 				}
 
 				const isNewPR = prCreatedDate >= startDateFilter && prCreatedDate <= endDateFilter;
@@ -2898,21 +2891,21 @@ function allIncluded(outputTarget = 'email') {
 				if (yesterdayContribution) {
 					const todayDate = new Date();
 					const yesterdayDate = new Date(todayDate.getTime() - 24 * 60 * 60 * 1000);
-					issueStartDateFilter = new Date(formatLocalDate(yesterdayDate) + 'T00:00:00Z');
-					issueEndDateFilter = new Date(formatLocalDate(yesterdayDate) + 'T23:59:59Z');
+					issueStartDateFilter = new Date(window.scrumDateUtils.formatLocalDate(yesterdayDate) + 'T00:00:00Z');
+					issueEndDateFilter = new Date(window.scrumDateUtils.formatLocalDate(yesterdayDate) + 'T23:59:59Z');
 				} else if (weeklyContribution) {
 					const todayDate = new Date();
 					const weekAgo = new Date(todayDate.getTime() - 7 * 24 * 60 * 60 * 1000);
-					issueStartDateFilter = new Date(formatLocalDate(weekAgo) + 'T00:00:00Z');
-					issueEndDateFilter = new Date(formatLocalDate(todayDate) + 'T23:59:59Z');
+					issueStartDateFilter = new Date(window.scrumDateUtils.formatLocalDate(weekAgo) + 'T00:00:00Z');
+					issueEndDateFilter = new Date(window.scrumDateUtils.formatLocalDate(todayDate) + 'T23:59:59Z');
 				} else if (startingDate && endingDate) {
 					issueStartDateFilter = new Date(startingDate + 'T00:00:00Z');
 					issueEndDateFilter = new Date(endingDate + 'T23:59:59Z');
 				} else {
 					const todayDate = new Date();
 					const lastWeek = new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate() - 7);
-					issueStartDateFilter = new Date(formatLocalDate(lastWeek) + 'T00:00:00Z');
-					issueEndDateFilter = new Date(formatLocalDate(todayDate) + 'T23:59:59Z');
+					issueStartDateFilter = new Date(window.scrumDateUtils.formatLocalDate(lastWeek) + 'T00:00:00Z');
+					issueEndDateFilter = new Date(window.scrumDateUtils.formatLocalDate(todayDate) + 'T23:59:59Z');
 				}
 
 				const issueCreatedDate = new Date(item.created_at);

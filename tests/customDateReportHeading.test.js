@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import '../src/scripts/dateUtils.js';
 import '../src/scripts/scrumHelper.js';
 
 const expectedFormatter = new Intl.DateTimeFormat('en-US', {

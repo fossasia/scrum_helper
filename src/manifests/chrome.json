@@ -38,6 +38,7 @@
         "scripts/gitlabHelper.js",
         "scripts/githubHelper.js",
         "scripts/codebergHelper.js",
+        "scripts/dateUtils.js",
         "scripts/scrumHelper.js"
       ]
     }
