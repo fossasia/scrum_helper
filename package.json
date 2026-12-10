@@ -29,9 +29,9 @@
   },
   "homepage": "https://github.com/fossasia/scrum_helper",
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
+    "@biomejs/biome": "2.6.10",
     "@tauri-apps/api": "^2.12.5",
-    "@tauri-apps/cli": "^2.12.5",
+    "@tauri-apps/cli": "^2.13.0",
     "autoprefixer": "^10.7.1",
     "happy-dom": "^21.0.4",
     "postcss": "^8.5.34",

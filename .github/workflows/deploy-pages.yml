@@ -6,6 +6,13 @@ on:
       - main
     paths:
       - 'docs/**'
+  release:
+    types: [published, edited, deleted]
+  workflow_run:
+    workflows:
+      - Build and Release Tauri Desktop App
+    types:
+      - completed
   workflow_dispatch:
 
 permissions:
@@ -19,6 +26,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -26,6 +34,88 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'release' && (github.event.repository.default_branch || 'main') || '' }}
+
+      - name: Update release download manifest
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('node:fs');
+            const path = require('node:path');
+
+            const hasWindowsAsset = (assets) =>
+              assets.some((a) => {
+                const n = (a.name || '').toLowerCase();
+                return n.endsWith('.exe') || n.endsWith('.msi');
+              });
+
+            const hasMacAsset = (assets) =>
+              assets.some((a) => {
+                const n = (a.name || '').toLowerCase();
+                return (
+                  n.endsWith('.dmg') ||
+                  ((n.endsWith('.tar.gz') || n.endsWith('.zip')) &&
+                    (n.includes('darwin') || n.includes('mac') || n.includes('apple')))
+                );
+              });
+
+            const hasLinuxAsset = (assets) =>
+              assets.some((a) => {
+                const n = (a.name || '').toLowerCase();
+                return (
+                  n.endsWith('.deb') ||
+                  n.endsWith('.appimage') ||
+                  (n.endsWith('.tar.gz') && n.includes('linux'))
+                );
+              });
+
+            const hasAllDesktopPlatforms = (rel) =>
+              !rel.draft &&
+              !rel.prerelease &&
+              Array.isArray(rel.assets) &&
+              hasWindowsAsset(rel.assets) &&
+              hasMacAsset(rel.assets) &&
+              hasLinuxAsset(rel.assets);
+
+            try {
+              let match = null;
+              for await (const { data: releases } of github.paginate.iterator(
+                github.rest.repos.listReleases,
+                {
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  per_page: 30,
+                },
+              )) {
+                match = releases.find(hasAllDesktopPlatforms);
+                if (match) break;
+              }
+
+              const outPath = path.join(process.cwd(), 'docs', 'releases.json');
+              if (!match) {
+                const emptyManifest = { tag: null, releaseUrl: null, assets: [] };
+                fs.writeFileSync(outPath, `${JSON.stringify(emptyManifest, null, '\t')}\n`, 'utf8');
+                core.info('No published release with all desktop platform assets found; cleared docs/releases.json.');
+                return;
+              }
+
+              const manifest = {
+                tag: match.tag_name,
+                releaseUrl: match.html_url,
+                assets: match.assets
+                  .filter((a) => a.name && a.browser_download_url)
+                  .map((a) => ({
+                    name: a.name,
+                    browser_download_url: a.browser_download_url,
+                  })),
+              };
+
+              fs.writeFileSync(outPath, `${JSON.stringify(manifest, null, '\t')}\n`, 'utf8');
+              core.info(`Updated docs/releases.json for ${manifest.tag} (${manifest.assets.length} assets).`);
+            } catch (error) {
+              core.warning(`Failed to refresh docs/releases.json (${error.message}); using committed fallback.`);
+            }
 
       - name: Setup Pages
         uses: actions/configure-pages@v4
