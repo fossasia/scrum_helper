@@ -217,10 +217,15 @@ async function githubValidateToken(token) {
 		if (res.status === 401) {
 			return { valid: false, status: 401, reason: 'invalid' };
 		}
+		if (res.status === 429) {
+			const resetAt = window.rateLimitUtils?.extractRateLimitReset(res);
+			return resetAt != null ? { valid: true, rateLimited: true, resetAt } : { valid: true, rateLimited: true };
+		}
 		if (res.status === 403) {
 			const remaining = res.headers.get('x-ratelimit-remaining');
 			if (remaining === '0') {
-				return { valid: true, rateLimited: true };
+				const resetAt = window.rateLimitUtils?.extractRateLimitReset(res);
+				return resetAt != null ? { valid: true, rateLimited: true, resetAt } : { valid: true, rateLimited: true };
 			}
 			try {
 				const clone = res.clone();
