@@ -1,0 +1,30 @@
+{
+	"tag": "v2.1.5",
+	"releaseUrl": "https://github.com/fossasia/scrum_helper/releases/tag/v2.1.5",
+	"assets": [
+		{
+			"name": "scrum-helper_0.1.0_aarch64.dmg",
+			"browser_download_url": "https://github.com/fossasia/scrum_helper/releases/download/v2.1.5/scrum-helper_0.1.0_aarch64.dmg"
+		},
+		{
+			"name": "scrum-helper_0.1.0_amd64.AppImage",
+			"browser_download_url": "https://github.com/fossasia/scrum_helper/releases/download/v2.1.5/scrum-helper_0.1.0_amd64.AppImage"
+		},
+		{
+			"name": "scrum-helper_0.1.0_amd64.deb",
+			"browser_download_url": "https://github.com/fossasia/scrum_helper/releases/download/v2.1.5/scrum-helper_0.1.0_amd64.deb"
+		},
+		{
+			"name": "scrum-helper_0.1.0_x64-setup.exe",
+			"browser_download_url": "https://github.com/fossasia/scrum_helper/releases/download/v2.1.5/scrum-helper_0.1.0_x64-setup.exe"
+		},
+		{
+			"name": "scrum-helper_0.1.0_x64.dmg",
+			"browser_download_url": "https://github.com/fossasia/scrum_helper/releases/download/v2.1.5/scrum-helper_0.1.0_x64.dmg"
+		},
+		{
+			"name": "scrum-helper_0.1.0_x64_en-US.msi",
+			"browser_download_url": "https://github.com/fossasia/scrum_helper/releases/download/v2.1.5/scrum-helper_0.1.0_x64_en-US.msi"
+		}
+	]
+}
