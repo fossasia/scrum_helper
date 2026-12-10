@@ -217,10 +217,15 @@ async function githubValidateToken(token) {
 		if (res.status === 401) {
 			return { valid: false, status: 401, reason: 'invalid' };
 		}
+		if (res.status === 429) {
+			const resetAt = window.rateLimitUtils?.extractRateLimitReset(res);
+			return resetAt != null ? { valid: true, rateLimited: true, resetAt } : { valid: true, rateLimited: true };
+		}
 		if (res.status === 403) {
 			const remaining = res.headers.get('x-ratelimit-remaining');
 			if (remaining === '0') {
-				return { valid: true, rateLimited: true };
+				const resetAt = window.rateLimitUtils?.extractRateLimitReset(res);
+				return resetAt != null ? { valid: true, rateLimited: true, resetAt } : { valid: true, rateLimited: true };
 			}
 			try {
 				const clone = res.clone();
@@ -1201,8 +1206,10 @@ async function githubFetchPrMergedStatusREST(owner, repo, number, token) {
 async function fetchIssuesFromGitHub(scope) {
 	const storage = await browser.storage.local.get(['platform', 'githubUsername', 'githubToken', 'platformUsername']);
 	const platform = storage.platform || 'github';
-	const username = storage.githubUsername || (platform === 'github' ? storage.platformUsername : '');
-	const token = storage.githubToken;
+	const account = scope?.accounts?.github;
+	const username =
+		account?.username ?? (storage.githubUsername || (platform === 'github' ? storage.platformUsername : ''));
+	const token = account?.token ?? storage.githubToken;
 
 	if (!username) {
 		throw new Error('GitHub username is required. Please set it in settings.');
@@ -1245,7 +1252,7 @@ async function fetchIssuesFromGitHub(scope) {
 		}
 	}
 
-	const repoSet = scope.type === 'selected' ? new Set(scope.repos) : null;
+	const repoSet = scope?.type === 'selected' ? new Set(scope.repos) : null;
 
 	return allIssues
 		.map((issue) => {

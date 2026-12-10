@@ -86,6 +86,10 @@ document.addEventListener('DOMContentLoaded', () => {
 	}
 
 	const LATEST_RELEASE_URL = 'https://github.com/fossasia/scrum_helper/releases/latest';
+	const RELEASE_MANIFEST_URL = './releases.json';
+	const GITHUB_RELEASES_API_URL = 'https://api.github.com/repos/fossasia/scrum_helper/releases?per_page=15';
+	const RELEASE_CACHE_KEY = 'scrumHelperReleaseCache';
+	const RELEASE_CACHE_TTL_MS = 60 * 60 * 1000;
 
 	// Explicit asset selection helpers with priority and format derivation
 	/**
@@ -156,12 +160,114 @@ document.addEventListener('DOMContentLoaded', () => {
 	function getLinuxAsset(assets) {
 		const deb = assets.find((a) => a.name.toLowerCase().endsWith('.deb'));
 		if (deb) return { url: deb.browser_download_url, format: '.deb', label: 'Linux (.deb)' };
+		const appImage = assets.find((a) => a.name.toLowerCase().endsWith('.appimage'));
+		if (appImage) return { url: appImage.browser_download_url, format: '.AppImage', label: 'Linux (.AppImage)' };
 		const tar = assets.find((a) => {
 			const n = a.name.toLowerCase();
 			return n.endsWith('.tar.gz') && n.includes('linux');
 		});
 		if (tar) return { url: tar.browser_download_url, format: '.tar.gz', label: 'Linux (.tar.gz)' };
 		return null;
+	}
+
+	/**
+	 * Extracts resolved platform download descriptors from a release assets array.
+	 * @param {Array<{name: string, browser_download_url: string}>} assets - Release assets array.
+	 * @returns {{winAsset: object|null, macAsset: object|null, linuxAsset: object|null}|null} Resolved assets or null.
+	 */
+	function selectPlatformAssets(assets) {
+		if (!Array.isArray(assets) || assets.length === 0) return null;
+		const winAsset = getWindowsAsset(assets);
+		const macAsset = getMacAsset(assets);
+		const linuxAsset = getLinuxAsset(assets);
+		if (!winAsset && !macAsset && !linuxAsset) return null;
+		return { winAsset, macAsset, linuxAsset };
+	}
+
+	/**
+	 * Updates a secondary platform link element to trigger a direct download.
+	 * @param {HTMLAnchorElement|null} linkEl - Anchor element to configure.
+	 * @param {HTMLElement|null} labelEl - Label element to update.
+	 * @param {{url: string, label: string}|null} asset - Selected asset descriptor.
+	 */
+	function setDirectDownloadLink(linkEl, labelEl, asset) {
+		if (!asset) return;
+		if (linkEl) {
+			linkEl.href = asset.url;
+			linkEl.setAttribute('download', '');
+			linkEl.removeAttribute('target');
+			linkEl.removeAttribute('rel');
+		}
+		if (labelEl) labelEl.textContent = asset.label;
+	}
+
+	/**
+	 * Applies resolved platform assets to the primary CTA and secondary platform links.
+	 * @param {{winAsset: object|null, macAsset: object|null, linuxAsset: object|null}} resolved - Resolved assets.
+	 */
+	function applyResolvedAssets({ winAsset, macAsset, linuxAsset }) {
+		if (winAsset) {
+			setDirectDownloadLink(
+				document.getElementById('win-download'),
+				document.getElementById('win-download-label'),
+				winAsset,
+			);
+			if (detectedOS === 'windows') {
+				updateDownloadButton(winAsset.url, 'fab fa-windows', `Download for Windows (${winAsset.format})`, true);
+			}
+		}
+
+		if (macAsset) {
+			setDirectDownloadLink(
+				document.getElementById('mac-arm-download'),
+				document.getElementById('mac-arm-download-label'),
+				macAsset.arm,
+			);
+			setDirectDownloadLink(
+				document.getElementById('mac-intel-download'),
+				document.getElementById('mac-intel-download-label'),
+				macAsset.intel,
+			);
+			if (detectedOS === 'mac') {
+				// Don't default to Apple Silicon over Intel; prompt user to pick architecture below
+				updateDownloadButton('#download', 'fab fa-apple', 'Download for macOS (Select Architecture Below)', false);
+			}
+		}
+
+		if (linuxAsset) {
+			setDirectDownloadLink(
+				document.getElementById('linux-download'),
+				document.getElementById('linux-download-label'),
+				linuxAsset,
+			);
+			if (detectedOS === 'linux') {
+				updateDownloadButton(linuxAsset.url, 'fab fa-linux', `Download for Linux (${linuxAsset.format})`, true);
+			}
+		}
+
+		if (detectedOS === 'other' && (winAsset || macAsset || linuxAsset)) {
+			updateDownloadButton('#download', 'fa-solid fa-download', 'Choose Your Platform Below', false);
+		}
+	}
+
+	function readReleaseCache() {
+		try {
+			const raw = window.localStorage?.getItem(RELEASE_CACHE_KEY);
+			if (!raw) return null;
+			const parsed = JSON.parse(raw);
+			if (!parsed || !Array.isArray(parsed.assets)) return null;
+			return parsed;
+		} catch {
+			return null;
+		}
+	}
+
+	function writeReleaseCache(assets) {
+		try {
+			window.localStorage?.setItem(RELEASE_CACHE_KEY, JSON.stringify({ timestamp: Date.now(), assets }));
+		} catch {
+			// Ignore storage quota/privacy-mode errors
+		}
 	}
 
 	/**
@@ -176,6 +282,10 @@ document.addEventListener('DOMContentLoaded', () => {
 		downloadButton.href = href;
 		if (isDirectDownload) {
 			downloadButton.setAttribute('download', '');
+			downloadButton.removeAttribute('target');
+			downloadButton.removeAttribute('rel');
+		} else if (href.startsWith('#')) {
+			downloadButton.removeAttribute('download');
 			downloadButton.removeAttribute('target');
 			downloadButton.removeAttribute('rel');
 		} else {
@@ -203,86 +313,59 @@ document.addEventListener('DOMContentLoaded', () => {
 	}
 
 	/**
-	 * Queries GitHub Releases API to resolve direct installer links for the latest version.
+	 * Resolves direct installer links from the static Pages manifest first,
+	 * falling back to cached or live GitHub Releases API data only when needed.
 	 * @returns {Promise<void>}
 	 */
 	async function fetchLatestRelease() {
 		try {
-			// Search recent releases (up to 15) to locate releases containing desktop assets if available
-			const res = await fetch('https://api.github.com/repos/fossasia/scrum_helper/releases?per_page=15');
-			if (!res.ok) return;
-			const releases = await res.json();
+			const manifestRes = await fetch(RELEASE_MANIFEST_URL, { cache: 'no-cache' });
+			if (manifestRes.ok) {
+				const manifest = await manifestRes.json();
+				const resolved = selectPlatformAssets(manifest?.assets);
+				if (resolved) {
+					applyResolvedAssets(resolved);
+					return;
+				}
+			}
+		} catch {
+			// Fall through to cached/API lookup when static manifest is unavailable (e.g. file://)
+		}
 
-			let winAsset = null;
-			let macAsset = null;
-			let linuxAsset = null;
+		const cached = readReleaseCache();
+		if (cached && Date.now() - cached.timestamp < RELEASE_CACHE_TTL_MS) {
+			const resolved = selectPlatformAssets(cached.assets);
+			if (resolved) {
+				applyResolvedAssets(resolved);
+				return;
+			}
+		}
 
-			if (Array.isArray(releases)) {
-				for (const rel of releases) {
-					if (!rel.assets || rel.assets.length === 0) continue;
-					const win = getWindowsAsset(rel.assets);
-					const mac = getMacAsset(rel.assets);
-					const linux = getLinuxAsset(rel.assets);
-
-					if (win || mac || linux) {
-						winAsset = win;
-						macAsset = mac;
-						linuxAsset = linux;
-						break;
+		try {
+			const res = await fetch(GITHUB_RELEASES_API_URL);
+			if (res.ok) {
+				const releases = await res.json();
+				if (Array.isArray(releases)) {
+					for (const rel of releases) {
+						if (rel.draft || rel.prerelease) continue;
+						const resolved = selectPlatformAssets(rel.assets);
+						if (resolved) {
+							writeReleaseCache(rel.assets);
+							applyResolvedAssets(resolved);
+							return;
+						}
 					}
-				}
-			}
-
-			// If release assets exist on GitHub Releases, upgrade links
-			if (winAsset) {
-				const winLink = document.getElementById('win-download');
-				const winLabel = document.getElementById('win-download-label');
-				if (winLink) {
-					winLink.href = winAsset.url;
-					winLink.setAttribute('download', '');
-				}
-				if (winLabel) winLabel.textContent = winAsset.label;
-				if (detectedOS === 'windows') {
-					updateDownloadButton(winAsset.url, 'fab fa-windows', `Download for Windows (${winAsset.format})`, true);
-				}
-			}
-
-			if (macAsset) {
-				const macArmLink = document.getElementById('mac-arm-download');
-				const macArmLabel = document.getElementById('mac-arm-download-label');
-				const macIntelLink = document.getElementById('mac-intel-download');
-				const macIntelLabel = document.getElementById('mac-intel-download-label');
-				if (macArmLink && macAsset.arm) {
-					macArmLink.href = macAsset.arm.url;
-					macArmLink.setAttribute('download', '');
-				}
-				if (macArmLabel && macAsset.arm) macArmLabel.textContent = macAsset.arm.label;
-				if (macIntelLink && macAsset.intel) {
-					macIntelLink.href = macAsset.intel.url;
-					macIntelLink.setAttribute('download', '');
-				}
-				if (macIntelLabel && macAsset.intel) macIntelLabel.textContent = macAsset.intel.label;
-
-				if (detectedOS === 'mac') {
-					// Don't default to Apple Silicon over Intel; prompt user to pick architecture below
-					updateDownloadButton('#download', 'fab fa-apple', 'Download for macOS (Select Architecture Below)', false);
-				}
-			}
-
-			if (linuxAsset) {
-				const linuxLink = document.getElementById('linux-download');
-				const linuxLabel = document.getElementById('linux-download-label');
-				if (linuxLink) {
-					linuxLink.href = linuxAsset.url;
-					linuxLink.setAttribute('download', '');
-				}
-				if (linuxLabel) linuxLabel.textContent = linuxAsset.label;
-				if (detectedOS === 'linux') {
-					updateDownloadButton(linuxAsset.url, 'fab fa-linux', `Download for Linux (${linuxAsset.format})`, true);
 				}
 			}
 		} catch (err) {
 			console.warn('Could not fetch release assets from GitHub Releases:', err);
+		}
+
+		if (cached) {
+			const resolved = selectPlatformAssets(cached.assets);
+			if (resolved) {
+				applyResolvedAssets(resolved);
+			}
 		}
 	}
 	fetchLatestRelease();
