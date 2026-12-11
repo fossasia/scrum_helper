@@ -94,22 +94,22 @@
 			<div class="flex justify-between py-0">
 				<h3 id="scrumHelperHeading" class="text-3xl font-semibold cursor-pointer">Scrum Helper</h3>
 				<div class="center flex justify-end">
-					<div class="flex">
+					<div class="flex items-center">
 						<button id="homeButton"
 							class="ml-1 p-2 rounded hover:bg-gray-200 dark:hover:bg-gray-700 transition flex items-center justify-center cursor-pointer"
 							data-i18n-title="homeTitle">
-							<i class="fa fa-home text-xl text-gray-600 dark:text-gray-300"></i>
+							<i class="fa fa-home text-gray-600 dark:text-gray-300"></i>
 						</button>
 						<button id="settingsToggle"
 							class="ml-1 p-2 rounded hover:bg-gray-200 dark:hover:bg-gray-700 transition flex items-center justify-center cursor-pointer"
 							data-i18n-title="settingsTitle">
 							<img id="settingsIcon" src="icons/settings-light.png" alt="Settings"
-								class="w-7 h-7 cursor-pointer">
+								class="cursor-pointer">
 						</button>
 						<button id="mailSettingsToggle" style="display: none;"
 							class="ml-1 p-2 rounded hover:bg-gray-200 dark:hover:bg-gray-700 transition flex items-center justify-center cursor-pointer"
 							data-i18n-title="mailSettingsTitle">
-							<i class="fa fa-envelope text-2xl text-gray-600 dark:text-gray-300 cursor-pointer"></i>
+							<i class="fa fa-envelope text-xl text-gray-600 dark:text-gray-300 cursor-pointer"></i>
 						</button>
 					</div>
 				</div>
@@ -1054,7 +1054,7 @@
 				<p class="text-xs text-gray-600 text-center">
 					Made with ❤️ by <a id="fossasiaLink" href="https://fossasia.org" target="_blank"
 						rel="noopener noreferrer" class="font-bold hover:text-blue-600">FOSSASIA</a> •
-					<span class="text-gray-500 dark:text-gray-300">v2.1.4</span>
+					<span class="text-gray-500 dark:text-gray-300">v2.1.5</span>
 				</p>
 			</div>
 		</div>
@@ -1068,6 +1068,7 @@
 	<script type="text/javascript" src="materialize/js/materialize.min.js"></script>
 	<script src="scripts/emailClientAdapter.js"></script>
 	<script src="scripts/main.js"></script>
+	<script src="scripts/rateLimitUtils.js"></script>
 	<script src="scripts/nextPlansHelper.js"></script>
 	<script src="scripts/popup.js"></script>
 	<script src="scripts/githubHelper.js"></script>
