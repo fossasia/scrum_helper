@@ -414,4 +414,169 @@ document.addEventListener('DOMContentLoaded', () => {
 
 		type();
 	}, 1000);
+
+	// Interactive Hero Scrum Preview
+	const HERO_PREVIEWS = {
+		github: {
+			iconClass: 'fab fa-github text-slate-900',
+			source: 'fossasia/scrum_helper',
+			meta: '3 PRs · 5 commits',
+			yesterday: [
+				'Merged PR #998: Fix end-to-end installer release pipeline',
+				'Reviewed #995: Automate thank-you comment on merged PRs',
+			],
+			today: ['Refine landing page hero layout and run Biome checks'],
+			blockers: 'None',
+		},
+		gitlab: {
+			iconClass: 'fab fa-gitlab text-[#fc6d26]',
+			source: 'fossasia/open-event-server',
+			meta: '2 MRs · 4 commits',
+			yesterday: [
+				'Merged MR !412: Speed up event schedule export query',
+				'Resolved review comments on !418 authentication tests',
+			],
+			today: ['Add integration coverage for OAuth token refresh'],
+			blockers: 'None',
+		},
+		codeberg: {
+			iconClass: 'fa-solid fa-code-branch text-[#2185d0]',
+			source: 'fossasia/scrum-helper-mirror',
+			meta: '2 PRs · 3 issues',
+			yesterday: [
+				'Fixed pagination cursor handling in Codeberg helper (#891)',
+				'Closed issue #884: Normalize open PR commit fetching',
+			],
+			today: ['Verify rate-limit countdown display across providers'],
+			blockers: 'None',
+		},
+	};
+
+	function initHeroPreview() {
+		const tabs = Array.from(document.querySelectorAll('[data-hero-platform]'));
+		const panelEl = document.getElementById('hero-preview-panel');
+		const sourceEl = document.getElementById('hero-preview-source');
+		const metaEl = document.getElementById('hero-preview-meta');
+		const yesterdayEl = document.getElementById('hero-preview-yesterday');
+		const todayEl = document.getElementById('hero-preview-today');
+		const blockersEl = document.getElementById('hero-preview-blockers');
+		const copyBtn = document.getElementById('hero-copy-preview');
+
+		if (tabs.length === 0 || !sourceEl || !metaEl || !yesterdayEl || !todayEl || !blockersEl) return;
+
+		let activePlatform = 'github';
+		let copyResetTimerId = null;
+		let copyRequestId = 0;
+
+		function renderList(listEl, items) {
+			listEl.textContent = '';
+			for (const item of items) {
+				const li = document.createElement('li');
+				li.textContent = item;
+				listEl.appendChild(li);
+			}
+		}
+
+		function setPlatform(platformKey) {
+			const data = HERO_PREVIEWS[platformKey];
+			if (!data) return;
+			activePlatform = platformKey;
+
+			let activeTabId = '';
+			for (const tab of tabs) {
+				const isSelected = tab.dataset.heroPlatform === platformKey;
+				tab.setAttribute('aria-selected', String(isSelected));
+				tab.setAttribute('tabindex', isSelected ? '0' : '-1');
+				if (isSelected && tab.id) {
+					activeTabId = tab.id;
+				}
+			}
+
+			if (panelEl && activeTabId) {
+				panelEl.setAttribute('aria-labelledby', activeTabId);
+			}
+
+			sourceEl.textContent = '';
+			const icon = document.createElement('i');
+			icon.className = data.iconClass;
+			const label = document.createElement('span');
+			label.textContent = data.source;
+			sourceEl.appendChild(icon);
+			sourceEl.appendChild(label);
+
+			metaEl.textContent = data.meta;
+			renderList(yesterdayEl, data.yesterday);
+			renderList(todayEl, data.today);
+			blockersEl.textContent = data.blockers;
+		}
+
+		tabs.forEach((tab, index) => {
+			tab.addEventListener('click', () => {
+				setPlatform(tab.dataset.heroPlatform);
+			});
+
+			tab.addEventListener('keydown', (event) => {
+				let nextIndex = null;
+				if (event.key === 'ArrowRight') {
+					nextIndex = (index + 1) % tabs.length;
+				} else if (event.key === 'ArrowLeft') {
+					nextIndex = (index - 1 + tabs.length) % tabs.length;
+				} else if (event.key === 'Home') {
+					nextIndex = 0;
+				} else if (event.key === 'End') {
+					nextIndex = tabs.length - 1;
+				}
+				if (nextIndex === null) return;
+				event.preventDefault();
+				const nextTab = tabs[nextIndex];
+				setPlatform(nextTab.dataset.heroPlatform);
+				nextTab.focus();
+			});
+		});
+
+		if (copyBtn) {
+			copyBtn.addEventListener('click', async () => {
+				const currentRequestId = ++copyRequestId;
+				const data = HERO_PREVIEWS[activePlatform] || HERO_PREVIEWS.github;
+				const reportText = [
+					'1. What did I do yesterday?',
+					...data.yesterday.map((item) => `- ${item}`),
+					'',
+					'2. What will I do today?',
+					...data.today.map((item) => `- ${item}`),
+					'',
+					'3. Any blockers?',
+					data.blockers,
+				].join('\n');
+
+				let copied = false;
+				try {
+					if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+						await navigator.clipboard.writeText(reportText);
+						copied = true;
+					}
+				} catch {
+					copied = false;
+				}
+
+				if (currentRequestId !== copyRequestId) return;
+
+				const btnLabel = copyBtn.querySelector('span');
+				const btnIcon = copyBtn.querySelector('i');
+				if (btnLabel) btnLabel.textContent = copied ? 'Copied!' : 'Copy failed';
+				if (btnIcon) {
+					btnIcon.className = copied ? 'fa-solid fa-check text-[11px]' : 'fa-solid fa-circle-exclamation text-[11px]';
+				}
+
+				if (copyResetTimerId !== null) clearTimeout(copyResetTimerId);
+				copyResetTimerId = setTimeout(() => {
+					if (btnLabel) btnLabel.textContent = 'Copy Report';
+					if (btnIcon) btnIcon.className = 'fa-regular fa-copy text-[11px]';
+					copyResetTimerId = null;
+				}, 1800);
+			});
+		}
+	}
+
+	initHeroPreview();
 });

@@ -60,25 +60,25 @@
     </nav>
 
     <!-- Hero Section -->
-    <header class="relative py-12 lg:py-20">
+    <header class="relative py-10 sm:py-14 lg:py-16">
         <div class="max-w-6xl mx-auto px-6">
-            <div class="grid lg:grid-cols-2 gap-12 items-center">
+            <div class="grid lg:grid-cols-2 gap-10 lg:gap-12 items-center">
                 <!-- Text Block -->
-                <div class="space-y-6 text-center lg:text-left">
+                <div class="space-y-5 text-center lg:text-left">
                     <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 border border-brand-200/80 text-brand-700 font-semibold text-xs tracking-wide font-display">
                         <span class="w-2 h-2 rounded-full bg-brand-500 animate-pulse"></span>
-                        A FOSSASIA Open Source Project
+                        FOSSASIA Open Source
                     </div>
-                    
-                    <h1 class="text-4xl sm:text-5xl lg:text-[46px] xl:text-[50px] font-extrabold font-display text-slate-900 leading-[1.18] tracking-tight">
-                        Write development reports in <span id="hero-typing-badge" class="inline-block px-3 py-0.5 rounded-lg bg-brand-50 text-brand-600 border border-brand-200/90 font-bold">seconds.</span>
+
+                    <h1 class="text-3xl sm:text-4xl lg:text-[44px] xl:text-[48px] font-extrabold font-display text-slate-900 leading-[1.15] tracking-tight">
+                        Write daily scrum reports in <span id="hero-typing-badge" class="inline-block px-3 py-0.5 rounded-lg bg-brand-50 text-brand-600 border border-brand-200/90 font-bold">seconds.</span>
                     </h1>
-                    
-                    <p class="text-sm sm:text-base text-slate-600 leading-relaxed max-w-xl mx-auto lg:mx-0">
-                        Scrum Helper is an official FOSSASIA utility that connects securely to your Git activity, pulling commits, pull requests, issues, and code reviews into a structured daily update. Save hours of manual compilation.
+
+                    <p class="text-sm sm:text-base text-slate-600 leading-relaxed max-w-lg mx-auto lg:mx-0">
+                        Turn commits, pull requests, issues, and code reviews from GitHub, GitLab, and Codeberg into a structured status update without switching tabs.
                     </p>
-                    
-                    <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-2">
+
+                    <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-1">
                         <a href="#download" class="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs shadow-sm hover:shadow transition-all font-display">
                             <i class="fa-solid fa-download mr-2 text-xs"></i> Download Desktop App
                         </a>
@@ -86,12 +86,11 @@
                             <i class="fa-solid fa-puzzle-piece mr-2 text-brand-500"></i> Get Browser Extension
                         </a>
                     </div>
-                    
-                    <!-- Developer Trust Metrics -->
-                    <div class="flex flex-wrap justify-center lg:justify-start gap-x-6 gap-y-2 pt-4 text-xs text-slate-500 font-medium border-t border-slate-200/80 max-w-lg">
+
+                    <div class="flex flex-wrap justify-center lg:justify-start gap-x-6 gap-y-2 pt-4 text-xs text-slate-500 font-medium border-t border-slate-200/80 max-w-lg mx-auto lg:mx-0">
                         <div class="flex items-center gap-1.5">
                             <i class="fa-solid fa-shield-halved text-brand-600"></i>
-                            100% Local & Private
+                            100% Local &amp; Private
                         </div>
                         <div class="flex items-center gap-1.5">
                             <i class="fa-solid fa-code text-brand-600"></i>
@@ -99,29 +98,71 @@
                         </div>
                         <div class="flex items-center gap-1.5">
                             <i class="fa-solid fa-bolt text-brand-600"></i>
-                            Built on Rust & Tauri
+                            Rust &amp; Tauri + Extensions
                         </div>
                     </div>
                 </div>
-                
-                <!-- Mockup Block -->
+
+                <!-- Interactive Preview Card -->
                 <div class="flex justify-center lg:justify-end">
-                    <div class="relative w-full max-w-[480px]">
-                        <!-- High Fidelity Window Mockup -->
-                        <div class="rounded-2xl border border-slate-200/90 bg-white p-2 shadow-xl shadow-slate-900/5 hover:shadow-2xl transition-all duration-300">
-                            <!-- macOS Window Header -->
-                            <div class="h-8 bg-slate-100/80 flex items-center px-3.5 gap-2 rounded-t-xl mb-1.5 border-b border-slate-200/70">
-                                <div class="flex gap-1.5">
+                    <div class="w-full max-w-[500px] rounded-2xl border border-slate-200/90 bg-white shadow-xl shadow-slate-900/5 hover:shadow-2xl transition-all duration-300 overflow-hidden">
+                        <div class="bg-slate-100/80 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/70">
+                            <div class="flex items-center gap-2">
+                                <div class="flex gap-1.5" aria-hidden="true">
                                     <span class="w-2.5 h-2.5 rounded-full bg-[#ff5f56]/90 border border-[#e0443e]/50"></span>
                                     <span class="w-2.5 h-2.5 rounded-full bg-[#ffbd2e]/90 border border-[#dea123]/50"></span>
                                     <span class="w-2.5 h-2.5 rounded-full bg-[#27c93f]/90 border border-[#1aab29]/50"></span>
                                 </div>
-                                <div class="mx-auto text-[11px] font-medium text-slate-500 flex items-center gap-1.5">
-                                    <i class="fa-solid fa-lock text-[9px] text-slate-400"></i> Scrum Helper Panel
+                                <span class="text-[11px] font-semibold text-slate-600 font-display ml-1">Scrum Helper</span>
+                                <span class="px-1.5 py-0.5 rounded bg-white/80 border border-slate-200/80 text-[10px] font-medium text-slate-500">Sample preview</span>
+                            </div>
+                            <div class="inline-flex items-center gap-1 p-0.5 rounded-lg bg-slate-200/70" role="tablist" aria-label="Preview platform">
+                                <button id="hero-tab-github" type="button" role="tab" aria-selected="true" aria-controls="hero-preview-panel" tabindex="0" data-hero-platform="github" class="hero-platform-tab px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 border border-transparent hover:text-slate-900">GitHub</button>
+                                <button id="hero-tab-gitlab" type="button" role="tab" aria-selected="false" aria-controls="hero-preview-panel" tabindex="-1" data-hero-platform="gitlab" class="hero-platform-tab px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 border border-transparent hover:text-slate-900">GitLab</button>
+                                <button id="hero-tab-codeberg" type="button" role="tab" aria-selected="false" aria-controls="hero-preview-panel" tabindex="-1" data-hero-platform="codeberg" class="hero-platform-tab px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 border border-transparent hover:text-slate-900">Codeberg</button>
+                            </div>
+                        </div>
+
+                        <div id="hero-preview-panel" class="p-4 sm:p-5 space-y-4 text-left" role="tabpanel" aria-labelledby="hero-tab-github">
+                            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 text-[11px]">
+                                <span id="hero-preview-source" class="inline-flex items-center gap-1.5 font-semibold text-slate-700">
+                                    <i class="fab fa-github text-slate-900"></i>
+                                    <span>fossasia/scrum_helper</span>
+                                </span>
+                                <span id="hero-preview-meta" class="px-2 py-0.5 rounded-md bg-brand-50 text-brand-700 border border-brand-200/80 font-semibold">
+                                    3 PRs · 5 commits
+                                </span>
+                            </div>
+
+                            <div id="hero-preview-report" class="space-y-3 text-xs text-slate-700 leading-relaxed">
+                                <div>
+                                    <p class="font-bold text-slate-900 font-display mb-1">1. What did I do yesterday?</p>
+                                    <ul id="hero-preview-yesterday" class="space-y-1 text-slate-600 list-disc list-inside">
+                                        <li>Merged PR #998: Fix end-to-end installer release pipeline</li>
+                                        <li>Reviewed #995: Automate thank-you comment on merged PRs</li>
+                                    </ul>
+                                </div>
+                                <div>
+                                    <p class="font-bold text-slate-900 font-display mb-1">2. What will I do today?</p>
+                                    <ul id="hero-preview-today" class="space-y-1 text-slate-600 list-disc list-inside">
+                                        <li>Refine landing page hero layout and run Biome checks</li>
+                                    </ul>
+                                </div>
+                                <div>
+                                    <p class="font-bold text-slate-900 font-display mb-1">3. Any blockers?</p>
+                                    <p id="hero-preview-blockers" class="text-slate-600">None</p>
                                 </div>
                             </div>
-                            <!-- Mockup Screenshot -->
-                            <img src="images/image.png" alt="Scrum Helper application interface" class="w-full h-auto rounded-lg border border-slate-100">
+
+                            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+                                <span class="text-[11px] text-slate-400 font-medium">
+                                    <i class="fa-solid fa-lock text-[10px] mr-1"></i> Generated locally
+                                </span>
+                                <button id="hero-copy-preview" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold font-display transition-colors">
+                                    <i class="fa-regular fa-copy text-[11px]"></i>
+                                    <span>Copy Report</span>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
