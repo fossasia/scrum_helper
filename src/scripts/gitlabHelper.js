@@ -299,7 +299,7 @@ class GitLabHelper {
 					}
 
 					// Fetch group merge requests
-					const groupMRsUrl = `${this.baseUrl}/groups/${encodeURIComponent(group)}/merge_requests?author_username=${encodeURIComponent(username)}&created_after=${startDate}T00:00:00Z&created_before=${endDate}T23:59:59Z&per_page=100&order_by=updated_at&sort=desc`;
+					const groupMRsUrl = `${this.baseUrl}/groups/${encodeURIComponent(group)}/merge_requests?author_username=${encodeURIComponent(username)}&updated_after=${startDate}T00:00:00Z&created_before=${endDate}T23:59:59Z&per_page=100&order_by=updated_at&sort=desc`;
 					const groupMRsRes = await fetch(groupMRsUrl, { headers });
 					throwIfGitLabRateLimited(groupMRsRes);
 					if (groupMRsRes.ok) {
@@ -308,7 +308,7 @@ class GitLabHelper {
 					}
 
 					// Fetch group issues
-					const groupIssuesUrl = `${this.baseUrl}/groups/${encodeURIComponent(group)}/issues?author_username=${encodeURIComponent(username)}&created_after=${startDate}T00:00:00Z&created_before=${endDate}T23:59:59Z&per_page=100&order_by=updated_at&sort=desc`;
+					const groupIssuesUrl = `${this.baseUrl}/groups/${encodeURIComponent(group)}/issues?author_username=${encodeURIComponent(username)}&updated_after=${startDate}T00:00:00Z&created_before=${endDate}T23:59:59Z&per_page=100&order_by=updated_at&sort=desc`;
 					const groupIssuesRes = await fetch(groupIssuesUrl, { headers });
 					throwIfGitLabRateLimited(groupIssuesRes);
 					if (groupIssuesRes.ok) {
@@ -502,7 +502,7 @@ class GitLabHelper {
 				// Fetch merge requests from each project (works without auth for public projects)
 				for (const project of allProjects) {
 					try {
-						const projectMRsUrl = `${this.baseUrl}/projects/${project.id}/merge_requests?author_id=${userId}&created_after=${startDate}T00:00:00Z&created_before=${endDate}T23:59:59Z&per_page=100&order_by=updated_at&sort=desc`;
+						const projectMRsUrl = `${this.baseUrl}/projects/${project.id}/merge_requests?author_id=${userId}&updated_after=${startDate}T00:00:00Z&created_before=${endDate}T23:59:59Z&per_page=100&order_by=updated_at&sort=desc`;
 						const projectMRsRes = await fetch(projectMRsUrl, { headers });
 						throwIfGitLabRateLimited(projectMRsRes);
 						if (projectMRsRes.ok) {
@@ -520,7 +520,7 @@ class GitLabHelper {
 				// Fetch issues from each project (works without auth for public projects)
 				for (const project of allProjects) {
 					try {
-						const projectIssuesUrl = `${this.baseUrl}/projects/${project.id}/issues?author_id=${userId}&created_after=${startDate}T00:00:00Z&created_before=${endDate}T23:59:59Z&per_page=100&order_by=updated_at&sort=desc`;
+						const projectIssuesUrl = `${this.baseUrl}/projects/${project.id}/issues?author_id=${userId}&updated_after=${startDate}T00:00:00Z&created_before=${endDate}T23:59:59Z&per_page=100&order_by=updated_at&sort=desc`;
 						const projectIssuesRes = await fetch(projectIssuesUrl, { headers });
 						throwIfGitLabRateLimited(projectIssuesRes);
 						if (projectIssuesRes.ok) {

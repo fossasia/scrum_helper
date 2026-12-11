@@ -527,6 +527,43 @@ describe('GitLabHelper', () => {
 		});
 	});
 
+	describe('fetchGitLabData date range', () => {
+		const range = ['2026-10-01', '2026-10-05'];
+		function mockGitlab(requested) {
+			browser.storage.local.get.mockResolvedValue({ showCommits: false, useRepoFilter: false });
+			global.fetch = vi.fn().mockImplementation((url) => {
+				requested.push(url);
+				const ok = (body) => Promise.resolve({ ok: true, json: () => Promise.resolve(body), headers: { get: () => null } });
+				if (url.includes('/users?username=')) return ok([{ id: 1, username: 'testuser' }]);
+				if (url.includes('/projects?')) return ok([{ id: 7, path_with_namespace: 'g/p', web_url: 'https://gitlab.com/g/p' }]);
+				return ok([]);
+			});
+		}
+
+		for (const [mode, org] of [
+			['group', 'g'],
+			['project', ''],
+		]) {
+			it(`should request items updated in the range, not only created in it (${mode} mode)`, async () => {
+				const originalFetch = global.fetch;
+				const requested = [];
+				mockGitlab(requested);
+				try {
+					await helper.fetchGitLabData('testuser', ...range, null, org);
+					const calls = requested.filter((u) => /\/(merge_requests|issues)\?/.test(u));
+					expect(calls.length).toBeGreaterThanOrEqual(2);
+					for (const url of calls) {
+						expect(url).toContain('updated_after=2026-10-01T00:00:00Z');
+						expect(url).toContain('created_before=2026-10-05T23:59:59Z');
+						expect(url).not.toContain('created_after=');
+					}
+				} finally {
+					global.fetch = originalFetch;
+				}
+			});
+		}
+	});
+
 	describe('forceGitlabDataRefresh', () => {
 		it('should reset in-memory cache and remove storage cache', async () => {
 			window.gitlabHelper = helper;
