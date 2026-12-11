@@ -113,27 +113,86 @@ footer p a:hover {
 	content: "\200B";
 }
 
+/* Standardized spacing scale and footer theming hooks */
+:root {
+	--space-xs: 0.5rem;
+	--space-sm: 1rem;
+	--space-md: 2rem;
+	--space-lg: 4rem;
+	--section-py: var(--space-md);
+	--section-py-compact: var(--space-md);
+	--section-header-mb: var(--space-md);
+}
+
+@media (min-width: 640px) {
+	:root {
+		--section-py: var(--space-lg);
+	}
+}
+
+.landing-section,
+#how-it-works {
+	padding-block: var(--section-py);
+}
+
+.landing-section--compact {
+	padding-block: var(--section-py-compact);
+}
+
+.landing-section-header,
+#how-it-works > div > .text-center {
+	margin-bottom: var(--section-header-mb);
+}
+
+.landing-footer {
+	background-color: var(--bg, #ffffff);
+	border-top: 1px solid var(--border-color, rgba(226, 232, 240, 0.8));
+	color: var(--text-muted, #475569);
+	padding-top: var(--section-py);
+	padding-bottom: var(--space-md);
+}
+
+.landing-footer-heading {
+	color: var(--text, #0f172a);
+}
+
+.landing-footer-link {
+	color: var(--text-muted, #475569);
+	transition: color 0.15s ease;
+}
+
+.landing-footer-link:hover,
+.landing-footer-link:focus-visible {
+	color: var(--color-primary, #2563eb);
+}
+
+.landing-footer-divider {
+	border-top: 1px solid var(--border-color, rgba(226, 232, 240, 0.8));
+}
+
 /* Disable all animations and transitions when reduced motion is preferred */
 @media (prefers-reduced-motion: reduce) {
 	html,
-	html.scroll-smooth {
-		scroll-behavior: auto !important;
+	html.scroll-smooth[lang] {
+		scroll-behavior: auto;
 	}
 
 	*,
 	*::before,
-	*::after {
-		animation: none !important;
-		transition: none !important;
-		transition-delay: 0ms !important;
+	*::after,
+	body [class*="animate-"],
+	body [class*="transition"] {
+		animation: none;
+		transition: none;
+		transition-delay: 0ms;
 	}
 
-	.scroll-reveal,
-	.scroll-reveal:not(.is-visible),
-	.scroll-reveal.is-visible {
-		opacity: 1 !important;
-		transform: none !important;
-		will-change: auto !important;
+	body .scroll-reveal,
+	body .scroll-reveal:not(.is-visible),
+	body .scroll-reveal.is-visible:not(.is-settled) {
+		opacity: 1;
+		transform: none;
+		will-change: auto;
 	}
 
 	.modern-card,
@@ -161,8 +220,9 @@ footer p a:hover {
 	nav a:not(.group):not(.rounded-lg):hover,
 	footer a,
 	footer div > a:hover,
-	.group:hover [class*="group-hover:scale-"] {
-		transform: none !important;
-		transition: none !important;
+	.landing-footer-link,
+	body .group:hover [class*="group-hover:scale-"] {
+		transform: none;
+		transition: none;
 	}
 }
