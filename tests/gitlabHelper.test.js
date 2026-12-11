@@ -593,6 +593,39 @@ describe('GitLabHelper', () => {
 			});
 		}
 
+		for (const [mode, org] of [
+			['group', 'g'],
+			['project', ''],
+		]) {
+			for (const [failure, page2] of [
+				['HTTP 500', () => Promise.resolve({ ok: false, status: 500, statusText: 'Server Error', headers: { get: () => null } })],
+				['a network error', () => Promise.reject(new TypeError('Failed to fetch'))],
+			]) {
+				it(`should reject and not cache when page 2 fails with ${failure} (${mode} mode)`, async () => {
+					const originalFetch = global.fetch;
+					browser.storage.local.get.mockResolvedValue({ showCommits: false, useRepoFilter: false });
+					global.fetch = vi.fn().mockImplementation((url) => {
+						const ok = (body) => Promise.resolve({ ok: true, json: () => Promise.resolve(body), headers: { get: () => null } });
+						if (url.includes('/users?username=')) return ok([{ id: 1, username: 'testuser' }]);
+						if (url.includes('/projects?')) return ok([{ id: 7, path_with_namespace: 'g/p', web_url: 'https://gitlab.com/g/p' }]);
+						if (/\/(merge_requests|issues)\?/.test(url)) return url.includes('page=2') ? page2() : ok(oldItems);
+						return ok([]);
+					});
+					const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+					const saveSpy = vi.spyOn(helper, 'saveToStorage');
+					try {
+						await expect(helper.fetchGitLabData('testuser', ...range, null, org)).rejects.toThrow();
+						expect(helper.cache.data).toBeNull();
+						expect(saveSpy).not.toHaveBeenCalled();
+					} finally {
+						global.fetch = originalFetch;
+						errSpy.mockRestore();
+						saveSpy.mockRestore();
+					}
+				});
+			}
+		}
+
 		it('should stop after a bounded number of pages', async () => {
 			const originalFetch = global.fetch;
 			const requested = [];

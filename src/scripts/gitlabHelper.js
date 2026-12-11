@@ -150,9 +150,22 @@ const GITLAB_MAX_PAGES = 5;
 async function fetchGitLabPages(url, headers) {
 	const items = [];
 	for (let page = 1; page <= GITLAB_MAX_PAGES; page++) {
-		const res = await fetch(page === 1 ? url : `${url}&page=${page}`, { headers });
+		let res;
+		try {
+			res = await fetch(page === 1 ? url : `${url}&page=${page}`, { headers });
+		} catch (error) {
+			if (page === 1) throw error;
+			error.incomplete = true;
+			throw error;
+		}
 		throwIfGitLabRateLimited(res);
-		if (!res.ok) break;
+		if (!res.ok) {
+			if (page === 1) break;
+			// A later page failed: fail rather than return (and cache) a partial list
+			const err = new Error(`Error fetching GitLab page ${page}: ${res.status} ${res.statusText}`);
+			err.incomplete = true;
+			throw err;
+		}
 		const batch = await res.json();
 		if (!Array.isArray(batch)) break;
 		items.push(...batch);
@@ -518,7 +531,7 @@ class GitLabHelper {
 						// Add small delay to avoid rate limiting
 						await new Promise((resolve) => setTimeout(resolve, 100));
 					} catch (error) {
-						if (error?.rateLimited) throw error;
+						if (error?.rateLimited || error?.incomplete) throw error;
 						console.error(`Error fetching MRs for project ${project.name}:`, error);
 					}
 				}
@@ -531,7 +544,7 @@ class GitLabHelper {
 						// Add small delay to avoid rate limiting
 						await new Promise((resolve) => setTimeout(resolve, 100));
 					} catch (error) {
-						if (error?.rateLimited) throw error;
+						if (error?.rateLimited || error?.incomplete) throw error;
 						console.error(`Error fetching issues for project ${project.name}:`, error);
 					}
 				}
