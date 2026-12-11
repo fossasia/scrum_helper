@@ -25,6 +25,34 @@ function mockPositions(getTopForSection) {
 	return sections;
 }
 
+function createObserverStub() {
+	const observed = new Set();
+	const unobserved = new Set();
+	let callback = null;
+
+	class MockIntersectionObserver {
+		constructor(cb) {
+			callback = cb;
+		}
+		observe(target) {
+			observed.add(target);
+		}
+		unobserve(target) {
+			unobserved.add(target);
+		}
+		disconnect() {}
+	}
+
+	vi.stubGlobal('IntersectionObserver', MockIntersectionObserver);
+	return {
+		observed,
+		unobserved,
+		trigger(entries) {
+			callback?.(entries);
+		},
+	};
+}
+
 function createMatchMediaStub(initialMatches) {
 	const changeHandlers = [];
 	vi.stubGlobal(
@@ -93,28 +121,24 @@ describe('Landing page scroll-reveal and reduced motion', () => {
 	it('hides below-the-fold cards with sequential grid staggers and reveals only intersecting targets', async () => {
 		Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true });
 
-		let observerCallback = null;
-		class MockIntersectionObserver {
-			constructor(callback) {
-				observerCallback = callback;
-			}
-			observe() {}
-			unobserve() {}
-			disconnect() {}
-		}
-
-		vi.stubGlobal('IntersectionObserver', MockIntersectionObserver);
+		const { observed, unobserved, trigger } = createObserverStub();
 		createMatchMediaStub(false);
 		const sections = mockPositions((index) => (index === 0 ? 400 : 1000 + index * 400));
 
 		await bootLandingScript(trackedFocusinListeners);
 
-		// Above-the-fold first section stays immediately visible
-		expect(sections[0].querySelector(':scope > div > .text-center').classList.contains('scroll-reveal')).toBe(false);
-		expect(sections[0].querySelector(':scope > div > .flex').classList.contains('scroll-reveal')).toBe(false);
+		// Above-the-fold first section stays immediately visible and is not observed
+		const aboveFoldHeading = sections[0].querySelector(':scope > div > .text-center');
+		const aboveFoldBadgeRow = sections[0].querySelector(':scope > div > .flex');
+		expect(aboveFoldHeading.classList.contains('scroll-reveal')).toBe(false);
+		expect(aboveFoldBadgeRow.classList.contains('scroll-reveal')).toBe(false);
+		expect(observed.has(aboveFoldHeading)).toBe(false);
+		expect(observed.has(aboveFoldBadgeRow)).toBe(false);
 
-		// Below-the-fold grid cards start hidden with sequential DOM-order stagger classes and no inline styles
+		// Below-the-fold grid cards start hidden, are passed to observe(), and get sequential DOM-order stagger classes
 		const howItWorksCards = Array.from(document.querySelectorAll('#how-it-works .modern-card'));
+		expect(howItWorksCards.map((c) => observed.has(c))).toEqual([true, true, true]);
+		expect(howItWorksCards.map((c) => unobserved.has(c))).toEqual([false, false, false]);
 		expect(howItWorksCards.map((c) => c.classList.contains('scroll-reveal'))).toEqual([true, true, true]);
 		expect(howItWorksCards.map((c) => c.classList.contains('is-visible'))).toEqual([false, false, false]);
 		expect(howItWorksCards.map((c) => c.className.match(/scroll-reveal-delay-\d/)?.[0] ?? null)).toEqual([
@@ -124,6 +148,7 @@ describe('Landing page scroll-reveal and reduced motion', () => {
 		]);
 
 		const featureCards = Array.from(document.querySelectorAll('#features .modern-card'));
+		expect(featureCards.every((c) => observed.has(c) && !unobserved.has(c))).toBe(true);
 		expect(featureCards.map((c) => c.className.match(/scroll-reveal-delay-\d/)?.[0] ?? null)).toEqual([
 			null,
 			'scroll-reveal-delay-1',
@@ -134,16 +159,20 @@ describe('Landing page scroll-reveal and reduced motion', () => {
 		]);
 		expect(howItWorksCards[0].getAttribute('style')).toBeNull();
 
-		// Non-intersecting callback leaves targets hidden
-		observerCallback([{ target: howItWorksCards[1], isIntersecting: false }]);
+		// Non-intersecting callback leaves target hidden and still observed
+		trigger([{ target: howItWorksCards[1], isIntersecting: false }]);
 		expect(howItWorksCards[1].classList.contains('is-visible')).toBe(false);
+		expect(unobserved.has(howItWorksCards[1])).toBe(false);
 
-		// Intersecting callback reveals only the matching target while off-screen targets stay hidden
-		observerCallback([{ target: howItWorksCards[0], isIntersecting: true }]);
+		// Intersecting callback reveals and unobserves only the matching target while off-screen targets stay hidden
+		trigger([{ target: howItWorksCards[0], isIntersecting: true }]);
 		expect(howItWorksCards[0].classList.contains('is-visible')).toBe(true);
+		expect(unobserved.has(howItWorksCards[0])).toBe(true);
 		expect(howItWorksCards[1].classList.contains('is-visible')).toBe(false);
 		expect(howItWorksCards[2].classList.contains('is-visible')).toBe(false);
 		expect(featureCards[0].classList.contains('is-visible')).toBe(false);
+		expect(unobserved.has(howItWorksCards[1])).toBe(false);
+		expect(unobserved.has(featureCards[0])).toBe(false);
 
 		// Opacity transitionend settles the revealed card
 		const transitionEvent = new Event('transitionend');
@@ -155,17 +184,7 @@ describe('Landing page scroll-reveal and reduced motion', () => {
 	it('reveals both the integrations bar heading and badge row cleanly when below the fold', async () => {
 		Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true });
 
-		let observerCallback = null;
-		class MockIntersectionObserver {
-			constructor(callback) {
-				observerCallback = callback;
-			}
-			observe() {}
-			unobserve() {}
-			disconnect() {}
-		}
-
-		vi.stubGlobal('IntersectionObserver', MockIntersectionObserver);
+		const { observed, unobserved, trigger } = createObserverStub();
 		createMatchMediaStub(false);
 		const sections = mockPositions((index) => 1000 + index * 400);
 
@@ -174,30 +193,32 @@ describe('Landing page scroll-reveal and reduced motion', () => {
 		const integrationsHeading = sections[0].querySelector(':scope > div > .text-center');
 		const integrationsBadgeRow = sections[0].querySelector(':scope > div > .flex');
 
+		expect(observed.has(integrationsHeading)).toBe(true);
+		expect(observed.has(integrationsBadgeRow)).toBe(true);
+		expect(unobserved.has(integrationsHeading)).toBe(false);
+		expect(unobserved.has(integrationsBadgeRow)).toBe(false);
+
 		expect(integrationsHeading.classList.contains('scroll-reveal')).toBe(true);
 		expect(integrationsHeading.classList.contains('is-visible')).toBe(false);
 		expect(integrationsBadgeRow.classList.contains('scroll-reveal')).toBe(true);
 		expect(integrationsBadgeRow.classList.contains('scroll-reveal-delay-1')).toBe(true);
 		expect(integrationsBadgeRow.classList.contains('is-visible')).toBe(false);
 
-		observerCallback([{ target: integrationsHeading, isIntersecting: true }]);
+		trigger([{ target: integrationsHeading, isIntersecting: true }]);
 		expect(integrationsHeading.classList.contains('is-visible')).toBe(true);
+		expect(unobserved.has(integrationsHeading)).toBe(true);
 		expect(integrationsBadgeRow.classList.contains('is-visible')).toBe(false);
+		expect(unobserved.has(integrationsBadgeRow)).toBe(false);
 
-		observerCallback([{ target: integrationsBadgeRow, isIntersecting: true }]);
+		trigger([{ target: integrationsBadgeRow, isIntersecting: true }]);
 		expect(integrationsBadgeRow.classList.contains('is-visible')).toBe(true);
+		expect(unobserved.has(integrationsBadgeRow)).toBe(true);
 	});
 
 	it('reveals a hidden scroll-reveal card immediately on keyboard focusin while leaving siblings hidden', async () => {
 		Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true });
 
-		class MockIntersectionObserver {
-			observe() {}
-			unobserve() {}
-			disconnect() {}
-		}
-
-		vi.stubGlobal('IntersectionObserver', MockIntersectionObserver);
+		const { observed, unobserved } = createObserverStub();
 		createMatchMediaStub(false);
 		mockPositions((index) => 1000 + index * 400);
 
@@ -207,17 +228,23 @@ describe('Landing page scroll-reveal and reduced motion', () => {
 		const downloadButton = document.getElementById('download-button');
 		const extensionCards = Array.from(document.querySelectorAll('#extensions a.modern-card'));
 
+		expect(observed.has(downloadCard)).toBe(true);
+		expect(extensionCards.every((c) => observed.has(c))).toBe(true);
 		expect(downloadCard.classList.contains('scroll-reveal')).toBe(true);
 		expect(downloadCard.classList.contains('is-visible')).toBe(false);
 
 		downloadButton.dispatchEvent(new Event('focusin', { bubbles: true }));
 		expect(downloadCard.classList.contains('is-visible')).toBe(true);
-		expect(extensionCards.every((c) => !c.classList.contains('is-visible'))).toBe(true);
+		expect(unobserved.has(downloadCard)).toBe(true);
+		expect(extensionCards.every((c) => !c.classList.contains('is-visible') && !unobserved.has(c))).toBe(true);
 
 		extensionCards[0].dispatchEvent(new Event('focusin', { bubbles: true }));
 		expect(extensionCards[0].classList.contains('is-visible')).toBe(true);
+		expect(unobserved.has(extensionCards[0])).toBe(true);
 		expect(extensionCards[1].classList.contains('is-visible')).toBe(false);
 		expect(extensionCards[2].classList.contains('is-visible')).toBe(false);
+		expect(unobserved.has(extensionCards[1])).toBe(false);
+		expect(unobserved.has(extensionCards[2])).toBe(false);
 	});
 
 	it('keeps all elements visible and disables the typewriter when prefers-reduced-motion is reduce', async () => {
@@ -245,13 +272,7 @@ describe('Landing page scroll-reveal and reduced motion', () => {
 		vi.useFakeTimers();
 		Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true });
 
-		class MockIntersectionObserver {
-			observe() {}
-			unobserve() {}
-			disconnect() {}
-		}
-
-		vi.stubGlobal('IntersectionObserver', MockIntersectionObserver);
+		const { observed } = createObserverStub();
 		const changeHandlers = createMatchMediaStub(false);
 		mockPositions((index) => 1000 + index * 400);
 
@@ -259,6 +280,7 @@ describe('Landing page scroll-reveal and reduced motion', () => {
 
 		const howItWorksCards = Array.from(document.querySelectorAll('#how-it-works .modern-card'));
 		const badge = document.getElementById('hero-typing-badge');
+		expect(howItWorksCards.every((c) => observed.has(c))).toBe(true);
 		expect(howItWorksCards.every((c) => c.classList.contains('scroll-reveal') && !c.classList.contains('is-visible'))).toBe(
 			true,
 		);
