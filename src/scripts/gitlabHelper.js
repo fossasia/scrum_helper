@@ -167,7 +167,12 @@ async function fetchGitLabPages(url, headers) {
 			throw err;
 		}
 		const batch = await res.json();
-		if (!Array.isArray(batch)) break;
+		if (!Array.isArray(batch)) {
+			if (page === 1) break;
+			const err = new Error(`Unexpected response for GitLab page ${page}`);
+			err.incomplete = true;
+			throw err;
+		}
 		items.push(...batch);
 		if (batch.length < GITLAB_PER_PAGE) break;
 		if (page === GITLAB_MAX_PAGES) {
