@@ -660,6 +660,35 @@ describe('GitLabHelper', () => {
 			});
 		}
 
+		it('should skip a project whose page 1 returns 403 and still cache the report (project mode)', async () => {
+			const originalFetch = global.fetch;
+			browser.storage.local.get.mockResolvedValue({ showCommits: false, useRepoFilter: false });
+			global.fetch = vi.fn().mockImplementation((url) => {
+				const ok = (body) => Promise.resolve({ ok: true, json: () => Promise.resolve(body), headers: { get: () => null } });
+				if (url.includes('/users?username=')) return ok([{ id: 1, username: 'testuser' }]);
+				if (url.includes('/projects?')) {
+					return ok([
+						{ id: 7, path_with_namespace: 'g/p', web_url: 'https://gitlab.com/g/p' },
+						{ id: 8, path_with_namespace: 'g/q', web_url: 'https://gitlab.com/g/q' },
+					]);
+				}
+				if (url.includes('/projects/7/')) return Promise.resolve({ ok: false, status: 403, statusText: 'Forbidden', headers: { get: () => null } });
+				if (/\/(merge_requests|issues)\?/.test(url)) return ok([newItem]);
+				return ok([]);
+			});
+			const saveSpy = vi.spyOn(helper, 'saveToStorage');
+			try {
+				const data = await helper.fetchGitLabData('testuser', ...range, null, '');
+				expect(data.issues.map((i) => i.id)).toContain(5);
+				expect(data.mergeRequests.map((i) => i.id)).toContain(5);
+				expect(helper.cache.data).not.toBeNull();
+				expect(saveSpy).toHaveBeenCalled();
+			} finally {
+				global.fetch = originalFetch;
+				saveSpy.mockRestore();
+			}
+		});
+
 		it('should stop after a bounded number of pages', async () => {
 			const originalFetch = global.fetch;
 			const requested = [];

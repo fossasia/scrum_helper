@@ -154,8 +154,7 @@ async function fetchGitLabPages(url, headers) {
 		try {
 			res = await fetch(page === 1 ? url : `${url}&page=${page}`, { headers });
 		} catch (error) {
-			if (page === 1) throw error;
-			error.incomplete = true;
+			if (page > 1) error.incomplete = true;
 			throw error;
 		}
 		throwIfGitLabRateLimited(res);
