@@ -143,6 +143,24 @@ function throwIfGitLabRateLimited(res) {
 	if (err) throw err;
 }
 
+const GITLAB_PER_PAGE = 100;
+const GITLAB_MAX_PAGES = 5;
+
+// Fetches a list endpoint (URL already has per_page=100), following pages while a page is full, up to GITLAB_MAX_PAGES.
+async function fetchGitLabPages(url, headers) {
+	const items = [];
+	for (let page = 1; page <= GITLAB_MAX_PAGES; page++) {
+		const res = await fetch(page === 1 ? url : `${url}&page=${page}`, { headers });
+		throwIfGitLabRateLimited(res);
+		if (!res.ok) break;
+		const batch = await res.json();
+		if (!Array.isArray(batch)) break;
+		items.push(...batch);
+		if (batch.length < GITLAB_PER_PAGE) break;
+	}
+	return items;
+}
+
 class GitLabHelper {
 	constructor(apiBaseUrl = DEFAULT_GITLAB_API_BASE_URL) {
 		this.baseUrl = normalizeGitLabApiBaseUrl(apiBaseUrl);
@@ -300,21 +318,11 @@ class GitLabHelper {
 
 					// Fetch group merge requests
 					const groupMRsUrl = `${this.baseUrl}/groups/${encodeURIComponent(group)}/merge_requests?author_username=${encodeURIComponent(username)}&updated_after=${startDate}T00:00:00Z&created_before=${endDate}T23:59:59Z&per_page=100&order_by=updated_at&sort=desc`;
-					const groupMRsRes = await fetch(groupMRsUrl, { headers });
-					throwIfGitLabRateLimited(groupMRsRes);
-					if (groupMRsRes.ok) {
-						const mrs = await groupMRsRes.json();
-						allMergeRequests.push(...mrs);
-					}
+					allMergeRequests.push(...(await fetchGitLabPages(groupMRsUrl, headers)));
 
 					// Fetch group issues
 					const groupIssuesUrl = `${this.baseUrl}/groups/${encodeURIComponent(group)}/issues?author_username=${encodeURIComponent(username)}&updated_after=${startDate}T00:00:00Z&created_before=${endDate}T23:59:59Z&per_page=100&order_by=updated_at&sort=desc`;
-					const groupIssuesRes = await fetch(groupIssuesUrl, { headers });
-					throwIfGitLabRateLimited(groupIssuesRes);
-					if (groupIssuesRes.ok) {
-						const issues = await groupIssuesRes.json();
-						allIssues.push(...issues);
-					}
+					allIssues.push(...(await fetchGitLabPages(groupIssuesUrl, headers)));
 				}
 
 				// Deduplicate by id
@@ -503,12 +511,7 @@ class GitLabHelper {
 				for (const project of allProjects) {
 					try {
 						const projectMRsUrl = `${this.baseUrl}/projects/${project.id}/merge_requests?author_id=${userId}&updated_after=${startDate}T00:00:00Z&created_before=${endDate}T23:59:59Z&per_page=100&order_by=updated_at&sort=desc`;
-						const projectMRsRes = await fetch(projectMRsUrl, { headers });
-						throwIfGitLabRateLimited(projectMRsRes);
-						if (projectMRsRes.ok) {
-							const projectMRs = await projectMRsRes.json();
-							allMergeRequests = allMergeRequests.concat(projectMRs);
-						}
+						allMergeRequests = allMergeRequests.concat(await fetchGitLabPages(projectMRsUrl, headers));
 						// Add small delay to avoid rate limiting
 						await new Promise((resolve) => setTimeout(resolve, 100));
 					} catch (error) {
@@ -521,12 +524,7 @@ class GitLabHelper {
 				for (const project of allProjects) {
 					try {
 						const projectIssuesUrl = `${this.baseUrl}/projects/${project.id}/issues?author_id=${userId}&updated_after=${startDate}T00:00:00Z&created_before=${endDate}T23:59:59Z&per_page=100&order_by=updated_at&sort=desc`;
-						const projectIssuesRes = await fetch(projectIssuesUrl, { headers });
-						throwIfGitLabRateLimited(projectIssuesRes);
-						if (projectIssuesRes.ok) {
-							const projectIssues = await projectIssuesRes.json();
-							allIssues = allIssues.concat(projectIssues);
-						}
+						allIssues = allIssues.concat(await fetchGitLabPages(projectIssuesUrl, headers));
 						// Add small delay to avoid rate limiting
 						await new Promise((resolve) => setTimeout(resolve, 100));
 					} catch (error) {

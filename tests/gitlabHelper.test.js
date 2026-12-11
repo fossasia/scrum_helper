@@ -564,6 +564,58 @@ describe('GitLabHelper', () => {
 		}
 	});
 
+	describe('fetchGitLabData pagination', () => {
+		const range = ['2026-10-01', '2026-10-05'];
+		const oldItems = Array.from({ length: 100 }, (_, i) => ({ id: 1000 + i, iid: i + 1, created_at: '2026-09-01T00:00:00Z' }));
+		const newItem = { id: 5, iid: 500, created_at: '2026-10-02T00:00:00Z' };
+
+		for (const [mode, org] of [
+			['group', 'g'],
+			['project', ''],
+		]) {
+			it(`should follow pages so an item beyond the first 100 is kept (${mode} mode)`, async () => {
+				const originalFetch = global.fetch;
+				browser.storage.local.get.mockResolvedValue({ showCommits: false, useRepoFilter: false });
+				global.fetch = vi.fn().mockImplementation((url) => {
+					const ok = (body) => Promise.resolve({ ok: true, json: () => Promise.resolve(body), headers: { get: () => null } });
+					if (url.includes('/users?username=')) return ok([{ id: 1, username: 'testuser' }]);
+					if (url.includes('/projects?')) return ok([{ id: 7, path_with_namespace: 'g/p', web_url: 'https://gitlab.com/g/p' }]);
+					if (/\/(merge_requests|issues)\?/.test(url)) return ok(url.includes('page=2') ? [newItem] : oldItems);
+					return ok([]);
+				});
+				try {
+					const data = await helper.fetchGitLabData('testuser', ...range, null, org);
+					expect(data.issues.map((i) => i.id)).toContain(5);
+					expect(data.mergeRequests.map((i) => i.id)).toContain(5);
+				} finally {
+					global.fetch = originalFetch;
+				}
+			});
+		}
+
+		it('should stop after a bounded number of pages', async () => {
+			const originalFetch = global.fetch;
+			const requested = [];
+			browser.storage.local.get.mockResolvedValue({ showCommits: false, useRepoFilter: false });
+			global.fetch = vi.fn().mockImplementation((url) => {
+				requested.push(url);
+				const ok = (body) => Promise.resolve({ ok: true, json: () => Promise.resolve(body), headers: { get: () => null } });
+				if (url.includes('/users?username=')) return ok([{ id: 1, username: 'testuser' }]);
+				if (url.includes('/projects?')) return ok([{ id: 7, path_with_namespace: 'g/p', web_url: 'https://gitlab.com/g/p' }]);
+				if (/\/(merge_requests|issues)\?/.test(url)) return ok(oldItems);
+				return ok([]);
+			});
+			try {
+				await helper.fetchGitLabData('testuser', ...range, null, '');
+				const issueCalls = requested.filter((u) => /\/projects\/7\/issues\?/.test(u));
+				expect(issueCalls.length).toBeGreaterThan(1);
+				expect(issueCalls.length).toBeLessThanOrEqual(5);
+			} finally {
+				global.fetch = originalFetch;
+			}
+		});
+	});
+
 	describe('forceGitlabDataRefresh', () => {
 		it('should reset in-memory cache and remove storage cache', async () => {
 			window.gitlabHelper = helper;
