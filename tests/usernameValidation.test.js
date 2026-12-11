@@ -1,5 +1,4 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import '../src/scripts/dateUtils.js';
 import '../src/scripts/main.js';
 import '../src/scripts/scrumHelper.js';
 

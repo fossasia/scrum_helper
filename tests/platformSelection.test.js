@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import '../src/scripts/dateUtils.js';
+import '../src/scripts/scrumHelper.js';
 import '../src/scripts/main.js';
 
 describe('platformSelection and reportIdentityUtils', () => {

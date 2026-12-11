@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import '../src/scripts/dateUtils.js';
 import '../src/scripts/scrumHelper.js';
 
 const DEFAULT_TTL_MS = 10 * 60 * 1000;
