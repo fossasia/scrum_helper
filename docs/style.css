@@ -16,15 +16,6 @@
 	transform: translateY(-2px);
 }
 
-@media (prefers-reduced-motion: reduce) {
-	.modern-card,
-	.modern-card:hover,
-	.hero-platform-tab {
-		transition: none;
-		transform: none;
-	}
-}
-
 .hero-platform-tab {
 	transition:
 		color 0.15s ease,
@@ -37,6 +28,15 @@
 	color: #0f172a;
 	border-color: rgba(203, 213, 225, 0.9);
 	box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.modern-card,
+	.modern-card:hover,
+	.hero-platform-tab {
+		transition: none;
+		transform: none;
+	}
 }
 
 #hero-typing-badge::after {

@@ -466,6 +466,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 		let activePlatform = 'github';
 		let copyResetTimerId = null;
+		let copyRequestId = 0;
 
 		function renderList(listEl, items) {
 			listEl.textContent = '';
@@ -535,6 +536,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 		if (copyBtn) {
 			copyBtn.addEventListener('click', async () => {
+				const currentRequestId = ++copyRequestId;
 				const data = HERO_PREVIEWS[activePlatform] || HERO_PREVIEWS.github;
 				const reportText = [
 					'1. What did I do yesterday?',
@@ -556,6 +558,8 @@ document.addEventListener('DOMContentLoaded', () => {
 				} catch {
 					copied = false;
 				}
+
+				if (currentRequestId !== copyRequestId) return;
 
 				const btnLabel = copyBtn.querySelector('span');
 				const btnIcon = copyBtn.querySelector('i');

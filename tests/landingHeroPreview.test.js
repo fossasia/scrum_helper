@@ -197,4 +197,52 @@ describe('Landing page hero preview', () => {
 		await vi.advanceTimersByTimeAsync(1800);
 		expect(copyBtn.querySelector('span').textContent).toBe('Copy Report');
 	});
+
+	it('ignores a late rejection from an earlier copy click after a newer copy resolves', async () => {
+		vi.useFakeTimers();
+		let rejectFirst;
+		let resolveSecond;
+		const writeText = vi
+			.fn()
+			.mockImplementationOnce(
+				() =>
+					new Promise((_, reject) => {
+						rejectFirst = reject;
+					}),
+			)
+			.mockImplementationOnce(
+				() =>
+					new Promise((resolve) => {
+						resolveSecond = resolve;
+					}),
+			);
+
+		Object.defineProperty(navigator, 'clipboard', {
+			value: { writeText },
+			configurable: true,
+		});
+
+		await bootLandingScript();
+
+		const copyBtn = document.getElementById('hero-copy-preview');
+		copyBtn.click();
+		copyBtn.click();
+
+		resolveSecond();
+		await Promise.resolve();
+		await Promise.resolve();
+
+		expect(copyBtn.querySelector('span').textContent).toBe('Copied!');
+		expect(copyBtn.querySelector('i').className).toContain('fa-check');
+
+		rejectFirst(new Error('Stale clipboard failure'));
+		await Promise.resolve();
+		await Promise.resolve();
+
+		expect(copyBtn.querySelector('span').textContent).toBe('Copied!');
+		expect(copyBtn.querySelector('i').className).toContain('fa-check');
+
+		await vi.advanceTimersByTimeAsync(1800);
+		expect(copyBtn.querySelector('span').textContent).toBe('Copy Report');
+	});
 });
