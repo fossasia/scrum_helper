@@ -118,6 +118,31 @@ function getTokenMarker(token) {
 	return `auth-${Math.abs(hash).toString(16)}`;
 }
 
+function buildGitLabRateLimitError(res) {
+	const utils = typeof window !== 'undefined' ? window.rateLimitUtils : null;
+	if (!utils?.isRateLimitResponse?.(res)) {
+		return null;
+	}
+	const resetTimestamp = utils.extractRateLimitReset(res);
+	if (typeof window !== 'undefined') {
+		window.showRateLimitWarning?.(resetTimestamp, 'GitLab');
+	}
+	const err = new Error(
+		utils.buildRateLimitMessage({
+			platform: 'GitLab',
+			resetTimestamp,
+			variant: 'error',
+		}),
+	);
+	err.rateLimited = true;
+	return err;
+}
+
+function throwIfGitLabRateLimited(res) {
+	const err = buildGitLabRateLimitError(res);
+	if (err) throw err;
+}
+
 class GitLabHelper {
 	constructor(apiBaseUrl = DEFAULT_GITLAB_API_BASE_URL) {
 		this.baseUrl = normalizeGitLabApiBaseUrl(apiBaseUrl);
@@ -256,6 +281,7 @@ class GitLabHelper {
 					// Verify group existence
 					const groupUrl = `${this.baseUrl}/groups/${encodeURIComponent(group)}`;
 					const groupRes = await fetch(groupUrl, { headers });
+					throwIfGitLabRateLimited(groupRes);
 					if (!groupRes.ok) {
 						if (groupRes.status === 404) {
 							throw new Error(`Organization "${group}" not found on GitLab.`);
@@ -266,6 +292,7 @@ class GitLabHelper {
 					// Fetch group projects for project mapping (including subgroups)
 					const groupProjectsUrl = `${this.baseUrl}/groups/${encodeURIComponent(group)}/projects?per_page=100&include_subgroups=true`;
 					const groupProjectsRes = await fetch(groupProjectsUrl, { headers });
+					throwIfGitLabRateLimited(groupProjectsRes);
 					if (groupProjectsRes.ok) {
 						const projects = await groupProjectsRes.json();
 						allProjects.push(...projects);
@@ -274,6 +301,7 @@ class GitLabHelper {
 					// Fetch group merge requests
 					const groupMRsUrl = `${this.baseUrl}/groups/${encodeURIComponent(group)}/merge_requests?author_username=${encodeURIComponent(username)}&created_after=${startDate}T00:00:00Z&created_before=${endDate}T23:59:59Z&per_page=100&order_by=updated_at&sort=desc`;
 					const groupMRsRes = await fetch(groupMRsUrl, { headers });
+					throwIfGitLabRateLimited(groupMRsRes);
 					if (groupMRsRes.ok) {
 						const mrs = await groupMRsRes.json();
 						allMergeRequests.push(...mrs);
@@ -282,6 +310,7 @@ class GitLabHelper {
 					// Fetch group issues
 					const groupIssuesUrl = `${this.baseUrl}/groups/${encodeURIComponent(group)}/issues?author_username=${encodeURIComponent(username)}&created_after=${startDate}T00:00:00Z&created_before=${endDate}T23:59:59Z&per_page=100&order_by=updated_at&sort=desc`;
 					const groupIssuesRes = await fetch(groupIssuesUrl, { headers });
+					throwIfGitLabRateLimited(groupIssuesRes);
 					if (groupIssuesRes.ok) {
 						const issues = await groupIssuesRes.json();
 						allIssues.push(...issues);
@@ -349,6 +378,7 @@ class GitLabHelper {
 				const userUrl = `${this.baseUrl}/users?username=${encodeURIComponent(username)}`;
 				const userRes = await fetch(userUrl, { headers });
 				if (!userRes.ok) {
+					throwIfGitLabRateLimited(userRes);
 					const err = new Error(
 						chrome?.i18n.getMessage('gitlabUserFetchError', [userRes.status, userRes.statusText]) ||
 							`Error fetching GitLab user: ${userRes.status} ${userRes.statusText}`,
@@ -373,6 +403,7 @@ class GitLabHelper {
 				const userUrl = `${this.baseUrl}/users?username=${encodeURIComponent(username)}`;
 				const userRes = await fetch(userUrl, { headers });
 				if (!userRes.ok) {
+					throwIfGitLabRateLimited(userRes);
 					const err = new Error(
 						chrome?.i18n.getMessage('gitlabUserFetchError', [userRes.status, userRes.statusText]) ||
 							`Error fetching GitLab user: ${userRes.status} ${userRes.statusText}`,
@@ -397,6 +428,7 @@ class GitLabHelper {
 				// Fetch all projects the user is a member of (including group projects)
 				const membershipProjectsUrl = `${this.baseUrl}/users/${userId}/projects?membership=true&per_page=100&order_by=updated_at&sort=desc`;
 				const membershipProjectsRes = await fetch(membershipProjectsUrl, { headers });
+				throwIfGitLabRateLimited(membershipProjectsRes);
 				if (!membershipProjectsRes.ok) {
 					throw new Error(
 						chrome?.i18n.getMessage('gitlabMembershipError', [
@@ -411,6 +443,7 @@ class GitLabHelper {
 				// Fetch all projects the user has contributed to (public, group, etc.)
 				const contributedProjectsUrl = `${this.baseUrl}/users/${userId}/contributed_projects?per_page=100&order_by=updated_at&sort=desc`;
 				const contributedProjectsRes = await fetch(contributedProjectsUrl, { headers });
+				throwIfGitLabRateLimited(contributedProjectsRes);
 				if (!contributedProjectsRes.ok) {
 					throw new Error(
 						chrome?.i18n.getMessage('gitlabContributedError', [
@@ -471,6 +504,7 @@ class GitLabHelper {
 					try {
 						const projectMRsUrl = `${this.baseUrl}/projects/${project.id}/merge_requests?author_id=${userId}&created_after=${startDate}T00:00:00Z&created_before=${endDate}T23:59:59Z&per_page=100&order_by=updated_at&sort=desc`;
 						const projectMRsRes = await fetch(projectMRsUrl, { headers });
+						throwIfGitLabRateLimited(projectMRsRes);
 						if (projectMRsRes.ok) {
 							const projectMRs = await projectMRsRes.json();
 							allMergeRequests = allMergeRequests.concat(projectMRs);
@@ -478,6 +512,7 @@ class GitLabHelper {
 						// Add small delay to avoid rate limiting
 						await new Promise((resolve) => setTimeout(resolve, 100));
 					} catch (error) {
+						if (error?.rateLimited) throw error;
 						console.error(`Error fetching MRs for project ${project.name}:`, error);
 					}
 				}
@@ -487,6 +522,7 @@ class GitLabHelper {
 					try {
 						const projectIssuesUrl = `${this.baseUrl}/projects/${project.id}/issues?author_id=${userId}&created_after=${startDate}T00:00:00Z&created_before=${endDate}T23:59:59Z&per_page=100&order_by=updated_at&sort=desc`;
 						const projectIssuesRes = await fetch(projectIssuesUrl, { headers });
+						throwIfGitLabRateLimited(projectIssuesRes);
 						if (projectIssuesRes.ok) {
 							const projectIssues = await projectIssuesRes.json();
 							allIssues = allIssues.concat(projectIssues);
@@ -494,6 +530,7 @@ class GitLabHelper {
 						// Add small delay to avoid rate limiting
 						await new Promise((resolve) => setTimeout(resolve, 100));
 					} catch (error) {
+						if (error?.rateLimited) throw error;
 						console.error(`Error fetching issues for project ${project.name}:`, error);
 					}
 				}
@@ -515,6 +552,7 @@ class GitLabHelper {
 					try {
 						const commitsUrl = `${this.baseUrl}/projects/${mr.project_id}/merge_requests/${mr.iid}/commits?per_page=100`;
 						const commitsRes = await fetch(commitsUrl, { headers });
+						throwIfGitLabRateLimited(commitsRes);
 						if (commitsRes.ok) {
 							const commits = await commitsRes.json();
 							mr._allCommits = commits
@@ -532,6 +570,7 @@ class GitLabHelper {
 						// Add small delay to avoid rate limiting
 						await new Promise((resolve) => setTimeout(resolve, 100));
 					} catch (error) {
+						if (error?.rateLimited) throw error;
 						console.error(`Error fetching commits for GitLab MR ${mr.iid}:`, error);
 					}
 				}
@@ -735,9 +774,11 @@ async function fetchIssuesFromGitLab(scope) {
 		'platformUsername',
 	]);
 	const platform = storage.platform || 'github';
-	const username = storage.gitlabUsername || (platform === 'gitlab' ? storage.platformUsername : '');
-	const token = storage.gitlabToken;
-	const baseUrl = normalizeGitLabApiBaseUrl(storage.gitlabBaseUrl);
+	const account = scope?.accounts?.gitlab;
+	const username =
+		account?.username ?? (storage.gitlabUsername || (platform === 'gitlab' ? storage.platformUsername : ''));
+	const token = account?.token ?? storage.gitlabToken;
+	const baseUrl = account?.apiBaseUrl ?? normalizeGitLabApiBaseUrl(storage.gitlabBaseUrl);
 
 	if (!username) {
 		throw new Error('GitLab username is required. Please set it in settings.');
@@ -833,6 +874,10 @@ if (window.PlatformRegistry) {
 					headers: { 'PRIVATE-TOKEN': trimmed },
 				});
 				if (res.status === 401) return { valid: false, status: 401, reason: 'invalid' };
+				if (window.rateLimitUtils?.isRateLimitResponse?.(res)) {
+					const resetAt = window.rateLimitUtils.extractRateLimitReset(res);
+					return resetAt != null ? { valid: true, rateLimited: true, resetAt } : { valid: true, rateLimited: true };
+				}
 				if (res.ok) return { valid: true, status: res.status };
 				return { valid: false, status: res.status, reason: 'error' };
 			} catch (err) {
