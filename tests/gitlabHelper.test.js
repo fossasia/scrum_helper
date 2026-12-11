@@ -605,13 +605,36 @@ describe('GitLabHelper', () => {
 				if (/\/(merge_requests|issues)\?/.test(url)) return ok(oldItems);
 				return ok([]);
 			});
+			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 			try {
 				await helper.fetchGitLabData('testuser', ...range, null, '');
 				const issueCalls = requested.filter((u) => /\/projects\/7\/issues\?/.test(u));
-				expect(issueCalls.length).toBeGreaterThan(1);
-				expect(issueCalls.length).toBeLessThanOrEqual(5);
+				expect(issueCalls.length).toBe(5);
+				expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('truncated to 500 items'));
 			} finally {
 				global.fetch = originalFetch;
+				warnSpy.mockRestore();
+			}
+		});
+
+		it('should not warn about truncation when the last page is not full', async () => {
+			const originalFetch = global.fetch;
+			browser.storage.local.get.mockResolvedValue({ showCommits: false, useRepoFilter: false });
+			const shortPage = [{ id: 2000, iid: 1, created_at: '2026-09-01T00:00:00Z' }];
+			global.fetch = vi.fn().mockImplementation((url) => {
+				const ok = (body) => Promise.resolve({ ok: true, json: () => Promise.resolve(body), headers: { get: () => null } });
+				if (url.includes('/users?username=')) return ok([{ id: 1, username: 'testuser' }]);
+				if (url.includes('/projects?')) return ok([{ id: 7, path_with_namespace: 'g/p', web_url: 'https://gitlab.com/g/p' }]);
+				if (/\/(merge_requests|issues)\?/.test(url)) return ok(url.includes('page=2') ? shortPage : oldItems);
+				return ok([]);
+			});
+			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+			try {
+				await helper.fetchGitLabData('testuser', ...range, null, '');
+				expect(warnSpy).not.toHaveBeenCalledWith(expect.stringContaining('truncated'));
+			} finally {
+				global.fetch = originalFetch;
+				warnSpy.mockRestore();
 			}
 		});
 	});

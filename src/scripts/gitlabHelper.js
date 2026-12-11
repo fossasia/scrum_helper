@@ -157,6 +157,9 @@ async function fetchGitLabPages(url, headers) {
 		if (!Array.isArray(batch)) break;
 		items.push(...batch);
 		if (batch.length < GITLAB_PER_PAGE) break;
+		if (page === GITLAB_MAX_PAGES) {
+			console.warn(`[GitLab] Results truncated to ${GITLAB_MAX_PAGES * GITLAB_PER_PAGE} items: page limit reached`);
+		}
 	}
 	return items;
 }
