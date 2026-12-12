@@ -251,6 +251,18 @@
     "tokenRequiredMergedPRsWarning": {
         "message": "En GitHub-token kreves for å filtrere etter sammenslåtte PRer. Vennligst legg til en i innstillingene."
     },
+    "includeUpdatedPRsLabel": {
+        "message": "Inkluder oppdaterte PRer i rapporten"
+    },
+    "includeUpdatedPRsTooltip": {
+        "message": "Hvis avkrysset, inkluderer rapporten PRer som ble åpnet før det valgte datointervallet og som hadde aktivitet innenfor det. Hvis ikke avkrysset, vises bare PRer du åpnet i intervallet. Gjennomgåtte PRer styres separat."
+    },
+    "includeUpdatedIssuesLabel": {
+        "message": "Inkluder oppdaterte problemer i rapporten"
+    },
+    "includeUpdatedIssuesTooltip": {
+        "message": "Hvis avkrysset, inkluderer rapporten problemer som ble åpnet før det valgte datointervallet og som hadde aktivitet innenfor det. Hvis ikke avkrysset, vises bare problemer du åpnet i intervallet."
+    },
     "usernameRequiredError": {
         "message": "Vennligst skriv inn brukernavn for å generere rapport."
     },

@@ -160,6 +160,8 @@ if (!window.reportIdentityUtils) {
 				onlyPRs: Boolean(srcFilters.onlyPRs ?? source.onlyPRs),
 				onlyRevPRs: Boolean(srcFilters.onlyRevPRs ?? source.onlyRevPRs),
 				onlyMergedPRs: Boolean(srcFilters.onlyMergedPRs ?? source.onlyMergedPRs),
+				includeUpdatedPRs: (srcFilters.includeUpdatedPRs ?? source.includeUpdatedPRs) !== false,
+				includeUpdatedIssues: (srcFilters.includeUpdatedIssues ?? source.includeUpdatedIssues) !== false,
 				includeNextPlans: Boolean(srcFilters.includeNextPlans ?? source.includeNextPlans),
 				includeBlockers: Boolean(srcFilters.includeBlockers ?? source.includeBlockers),
 				selectedTimeframe: srcFilters.selectedTimeframe ?? source.selectedTimeframe ?? '',
@@ -221,6 +223,10 @@ if (!window.reportIdentityUtils) {
 			if (Boolean(pf.onlyPRs) !== Boolean(cf.onlyPRs)) return false;
 			if (Boolean(pf.onlyRevPRs) !== Boolean(cf.onlyRevPRs)) return false;
 			if (Boolean(pf.onlyMergedPRs) !== Boolean(cf.onlyMergedPRs)) return false;
+			if (cPlatforms.includes('github')) {
+				if ((pf.includeUpdatedPRs !== false) !== (cf.includeUpdatedPRs !== false)) return false;
+				if ((pf.includeUpdatedIssues !== false) !== (cf.includeUpdatedIssues !== false)) return false;
+			}
 			if (Boolean(pf.includeNextPlans) !== Boolean(cf.includeNextPlans)) return false;
 			if (Boolean(pf.includeBlockers) !== Boolean(cf.includeBlockers)) return false;
 			if ((pf.selectedTimeframe || '') !== (cf.selectedTimeframe || '')) return false;
