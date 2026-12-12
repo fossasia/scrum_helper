@@ -1,5 +1,58 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import '../src/scripts/scrumHelper.js';
 import '../src/scripts/main.js';
+
+describe('scrumDateUtils.formatLocalDate (shared helper)', () => {
+	it('formats a date as YYYY-MM-DD', () => {
+		expect(window.scrumDateUtils.formatLocalDate(new Date(2026, 7, 24))).toBe('2026-08-24');
+	});
+
+	it('zero-pads single-digit months and days', () => {
+		expect(window.scrumDateUtils.formatLocalDate(new Date(2026, 0, 5))).toBe('2026-01-05');
+	});
+
+	it('handles leap day and year boundaries', () => {
+		expect(window.scrumDateUtils.formatLocalDate(new Date(2024, 1, 29))).toBe('2024-02-29');
+		expect(window.scrumDateUtils.formatLocalDate(new Date(2025, 11, 31))).toBe('2025-12-31');
+		expect(window.scrumDateUtils.formatLocalDate(new Date(2026, 0, 1))).toBe('2026-01-01');
+	});
+
+	it('uses local calendar fields, not UTC', () => {
+		// Force a non-UTC timezone so local and UTC calendar fields actually
+		// differ; in UTC this case could not tell the two apart.
+		const originalTz = process.env.TZ;
+		process.env.TZ = 'America/New_York';
+		try {
+			// 23:30 on 15 June in New York (EDT, UTC-4) is 03:30 UTC on 16 June.
+			const date = new Date(2026, 5, 15, 23, 30);
+			expect(date.getUTCDate()).toBe(16);
+			expect(window.scrumDateUtils.formatLocalDate(date)).toBe('2026-06-15');
+			// The same instant built from UTC fields is still 15 June locally.
+			expect(window.scrumDateUtils.formatLocalDate(new Date(Date.UTC(2026, 5, 16, 2, 30)))).toBe('2026-06-15');
+		} finally {
+			if (originalTz === undefined) {
+				delete process.env.TZ;
+			} else {
+				process.env.TZ = originalTz;
+			}
+		}
+	});
+
+	it('is the implementation behind scrumDateRangeUtils.formatLocalDate', () => {
+		const date = new Date(2026, 3, 9);
+		// A sentinel return value proves delegation: an independent copy of
+		// the formatting logic would return '2026-04-09', not the sentinel.
+		const spy = vi.spyOn(window.scrumDateUtils, 'formatLocalDate').mockReturnValue('delegated-result');
+		try {
+			expect(window.scrumDateRangeUtils.formatLocalDate(date)).toBe('delegated-result');
+			expect(spy).toHaveBeenCalledTimes(1);
+			expect(spy).toHaveBeenCalledWith(date);
+		} finally {
+			spy.mockRestore();
+		}
+		expect(window.scrumDateRangeUtils.formatLocalDate(date)).toBe('2026-04-09');
+	});
+});
 
 describe('scrumDateRangeUtils', () => {
 	beforeEach(() => {

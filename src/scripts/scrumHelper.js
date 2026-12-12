@@ -124,6 +124,9 @@ function formatLocalDate(date) {
 	return `${year}-${month}-${day}`;
 }
 
+// Shared with main.js and popup.js, which delegate to this single copy.
+window.scrumDateUtils = { formatLocalDate };
+
 function formatDate(dateString) {
 	const date = new Date(dateString);
 	const options = { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' };
