@@ -147,24 +147,34 @@
     </header>
 
     <!-- Platform Integration Bar -->
-    <section class="landing-section--compact bg-slate-50/70 border-y border-slate-200/70">
+    <section class="landing-section bg-slate-50/70 border-y border-slate-200/70">
         <div class="max-w-6xl mx-auto px-6">
-            <p class="text-center text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-4">Native Integrations Supported</p>
-            <div class="flex flex-wrap items-center justify-center gap-4">
+            <p class="text-center text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-1">Native Integrations Supported</p>
+            <h2 class="text-center text-lg sm:text-xl font-extrabold font-display text-slate-900 mb-8">Pull your activity straight from where you already work</h2>
+            <div class="integration-grid grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto">
                 <!-- GitHub -->
-                <div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 font-semibold text-xs shadow-sm hover:border-slate-300 transition-all">
-                    <i class="fab fa-github text-slate-900 text-base"></i>
-                    <span>GitHub</span>
+                <div class="integration-card">
+                    <div class="integration-card-icon" style="background:rgba(15,23,42,.06)">
+                        <i class="fab fa-github text-slate-900"></i>
+                    </div>
+                    <span class="integration-card-name">GitHub</span>
+                    <span class="integration-card-caption">Commits, issues &amp; PRs</span>
                 </div>
                 <!-- GitLab -->
-                <div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 font-semibold text-xs shadow-sm hover:border-slate-300 transition-all">
-                    <i class="fab fa-gitlab text-[#fc6d26] text-base"></i>
-                    <span>GitLab</span>
+                <div class="integration-card">
+                    <div class="integration-card-icon" style="background:rgba(252,109,38,.12)">
+                        <i class="fab fa-gitlab" style="color:#fc6d26"></i>
+                    </div>
+                    <span class="integration-card-name">GitLab</span>
+                    <span class="integration-card-caption">Commits &amp; merge requests</span>
                 </div>
                 <!-- Codeberg -->
-                <div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 font-semibold text-xs shadow-sm hover:border-slate-300 transition-all">
-                    <i class="fa-solid fa-code-branch text-[#2185d0] text-base"></i>
-                    <span>Codeberg</span>
+                <div class="integration-card">
+                    <div class="integration-card-icon" style="background:rgba(33,133,208,.12)">
+                        <i class="fa-solid fa-code-branch" style="color:#2185d0"></i>
+                    </div>
+                    <span class="integration-card-name">Codeberg</span>
+                    <span class="integration-card-caption">Issues &amp; commits</span>
                 </div>
             </div>
         </div>
