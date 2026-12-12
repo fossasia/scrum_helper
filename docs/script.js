@@ -19,7 +19,7 @@ if (typeof tailwind !== 'undefined') {
 				},
 				fontFamily: {
 					sans: ['Inter', 'sans-serif'],
-					display: ['Outfit', 'sans-serif'],
+					display: ['Plus Jakarta Sans', 'sans-serif'],
 				},
 			},
 		},
