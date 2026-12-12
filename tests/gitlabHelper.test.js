@@ -527,19 +527,22 @@ describe('GitLabHelper', () => {
 		});
 	});
 
+	const ok = (body) => Promise.resolve({ ok: true, json: () => Promise.resolve(body), headers: { get: () => null } });
+	const defaultProjects = [{ id: 7, path_with_namespace: 'g/p', web_url: 'https://gitlab.com/g/p' }];
+
+	// Mocks fetch for users and projects; `route(url)` may return a response for the MR/issue (or any other) URLs, else they get [].
+	function mockGitlab(requested = [], { projects = defaultProjects, route = () => undefined } = {}) {
+		browser.storage.local.get.mockResolvedValue({ showCommits: false, useRepoFilter: false });
+		global.fetch = vi.fn().mockImplementation((url) => {
+			requested.push(url);
+			if (url.includes('/users?username=')) return ok([{ id: 1, username: 'testuser' }]);
+			if (url.includes('/projects?')) return ok(projects);
+			return route(url) ?? ok([]);
+		});
+	}
+
 	describe('fetchGitLabData date range', () => {
 		const range = ['2026-10-01', '2026-10-05'];
-		function mockGitlab(requested) {
-			browser.storage.local.get.mockResolvedValue({ showCommits: false, useRepoFilter: false });
-			global.fetch = vi.fn().mockImplementation((url) => {
-				requested.push(url);
-				const ok = (body) => Promise.resolve({ ok: true, json: () => Promise.resolve(body), headers: { get: () => null } });
-				if (url.includes('/users?username=')) return ok([{ id: 1, username: 'testuser' }]);
-				if (url.includes('/projects?')) return ok([{ id: 7, path_with_namespace: 'g/p', web_url: 'https://gitlab.com/g/p' }]);
-				return ok([]);
-			});
-		}
-
 		for (const [mode, org] of [
 			['group', 'g'],
 			['project', ''],
@@ -575,13 +578,10 @@ describe('GitLabHelper', () => {
 		]) {
 			it(`should follow pages so an item beyond the first 100 is kept (${mode} mode)`, async () => {
 				const originalFetch = global.fetch;
-				browser.storage.local.get.mockResolvedValue({ showCommits: false, useRepoFilter: false });
-				global.fetch = vi.fn().mockImplementation((url) => {
-					const ok = (body) => Promise.resolve({ ok: true, json: () => Promise.resolve(body), headers: { get: () => null } });
-					if (url.includes('/users?username=')) return ok([{ id: 1, username: 'testuser' }]);
-					if (url.includes('/projects?')) return ok([{ id: 7, path_with_namespace: 'g/p', web_url: 'https://gitlab.com/g/p' }]);
-					if (/\/(merge_requests|issues)\?/.test(url)) return ok(url.includes('page=2') ? [newItem] : oldItems);
-					return ok([]);
+				mockGitlab([], {
+					route: (url) => {
+						if (/\/(merge_requests|issues)\?/.test(url)) return ok(url.includes('page=2') ? [newItem] : oldItems);
+					},
 				});
 				try {
 					const data = await helper.fetchGitLabData('testuser', ...range, null, org);
@@ -604,13 +604,10 @@ describe('GitLabHelper', () => {
 			]) {
 				it(`should reject and not cache when page 2 fails with ${failure} (${mode} mode)`, async () => {
 					const originalFetch = global.fetch;
-					browser.storage.local.get.mockResolvedValue({ showCommits: false, useRepoFilter: false });
-					global.fetch = vi.fn().mockImplementation((url) => {
-						const ok = (body) => Promise.resolve({ ok: true, json: () => Promise.resolve(body), headers: { get: () => null } });
-						if (url.includes('/users?username=')) return ok([{ id: 1, username: 'testuser' }]);
-						if (url.includes('/projects?')) return ok([{ id: 7, path_with_namespace: 'g/p', web_url: 'https://gitlab.com/g/p' }]);
-						if (/\/(merge_requests|issues)\?/.test(url)) return url.includes('page=2') ? page2() : ok(oldItems);
-						return ok([]);
+					mockGitlab([], {
+						route: (url) => {
+							if (/\/(merge_requests|issues)\?/.test(url)) return url.includes('page=2') ? page2() : ok(oldItems);
+						},
 					});
 					const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 					const saveSpy = vi.spyOn(helper, 'saveToStorage');
@@ -633,18 +630,15 @@ describe('GitLabHelper', () => {
 		]) {
 			it(`should reject and not cache when only the issues page 2 fails (${mode} mode)`, async () => {
 				const originalFetch = global.fetch;
-				browser.storage.local.get.mockResolvedValue({ showCommits: false, useRepoFilter: false });
-				global.fetch = vi.fn().mockImplementation((url) => {
-					const ok = (body) => Promise.resolve({ ok: true, json: () => Promise.resolve(body), headers: { get: () => null } });
-					if (url.includes('/users?username=')) return ok([{ id: 1, username: 'testuser' }]);
-					if (url.includes('/projects?')) return ok([{ id: 7, path_with_namespace: 'g/p', web_url: 'https://gitlab.com/g/p' }]);
-					if (/\/merge_requests\?/.test(url)) return ok([]);
-					if (/\/issues\?/.test(url)) {
-						return url.includes('page=2')
-							? Promise.resolve({ ok: false, status: 502, statusText: 'Bad Gateway', headers: { get: () => null } })
-							: ok(oldItems);
-					}
-					return ok([]);
+				mockGitlab([], {
+					route: (url) => {
+						if (/\/merge_requests\?/.test(url)) return ok([]);
+						if (/\/issues\?/.test(url)) {
+							return url.includes('page=2')
+								? Promise.resolve({ ok: false, status: 502, statusText: 'Bad Gateway', headers: { get: () => null } })
+								: ok(oldItems);
+						}
+					},
 				});
 				const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 				const saveSpy = vi.spyOn(helper, 'saveToStorage');
@@ -662,19 +656,15 @@ describe('GitLabHelper', () => {
 
 		it('should skip a project whose page 1 returns 403 and still cache the report (project mode)', async () => {
 			const originalFetch = global.fetch;
-			browser.storage.local.get.mockResolvedValue({ showCommits: false, useRepoFilter: false });
-			global.fetch = vi.fn().mockImplementation((url) => {
-				const ok = (body) => Promise.resolve({ ok: true, json: () => Promise.resolve(body), headers: { get: () => null } });
-				if (url.includes('/users?username=')) return ok([{ id: 1, username: 'testuser' }]);
-				if (url.includes('/projects?')) {
-					return ok([
+			mockGitlab([], {
+				projects: [
 						{ id: 7, path_with_namespace: 'g/p', web_url: 'https://gitlab.com/g/p' },
 						{ id: 8, path_with_namespace: 'g/q', web_url: 'https://gitlab.com/g/q' },
-					]);
-				}
-				if (url.includes('/projects/7/')) return Promise.resolve({ ok: false, status: 403, statusText: 'Forbidden', headers: { get: () => null } });
-				if (/\/(merge_requests|issues)\?/.test(url)) return ok([newItem]);
-				return ok([]);
+				],
+				route: (url) => {
+					if (url.includes('/projects/7/')) return Promise.resolve({ ok: false, status: 403, statusText: 'Forbidden', headers: { get: () => null } });
+					if (/\/(merge_requests|issues)\?/.test(url)) return ok([newItem]);
+				},
 			});
 			const saveSpy = vi.spyOn(helper, 'saveToStorage');
 			try {
@@ -692,14 +682,10 @@ describe('GitLabHelper', () => {
 		it('should stop after a bounded number of pages', async () => {
 			const originalFetch = global.fetch;
 			const requested = [];
-			browser.storage.local.get.mockResolvedValue({ showCommits: false, useRepoFilter: false });
-			global.fetch = vi.fn().mockImplementation((url) => {
-				requested.push(url);
-				const ok = (body) => Promise.resolve({ ok: true, json: () => Promise.resolve(body), headers: { get: () => null } });
-				if (url.includes('/users?username=')) return ok([{ id: 1, username: 'testuser' }]);
-				if (url.includes('/projects?')) return ok([{ id: 7, path_with_namespace: 'g/p', web_url: 'https://gitlab.com/g/p' }]);
-				if (/\/(merge_requests|issues)\?/.test(url)) return ok(oldItems);
-				return ok([]);
+			mockGitlab(requested, {
+				route: (url) => {
+					if (/\/(merge_requests|issues)\?/.test(url)) return ok(oldItems);
+				},
 			});
 			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 			try {
@@ -715,14 +701,11 @@ describe('GitLabHelper', () => {
 
 		it('should not warn about truncation when the last page is not full', async () => {
 			const originalFetch = global.fetch;
-			browser.storage.local.get.mockResolvedValue({ showCommits: false, useRepoFilter: false });
 			const shortPage = [{ id: 2000, iid: 1, created_at: '2026-09-01T00:00:00Z' }];
-			global.fetch = vi.fn().mockImplementation((url) => {
-				const ok = (body) => Promise.resolve({ ok: true, json: () => Promise.resolve(body), headers: { get: () => null } });
-				if (url.includes('/users?username=')) return ok([{ id: 1, username: 'testuser' }]);
-				if (url.includes('/projects?')) return ok([{ id: 7, path_with_namespace: 'g/p', web_url: 'https://gitlab.com/g/p' }]);
-				if (/\/(merge_requests|issues)\?/.test(url)) return ok(url.includes('page=2') ? shortPage : oldItems);
-				return ok([]);
+			mockGitlab([], {
+				route: (url) => {
+					if (/\/(merge_requests|issues)\?/.test(url)) return ok(url.includes('page=2') ? shortPage : oldItems);
+				},
 			});
 			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 			try {
