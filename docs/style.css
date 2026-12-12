@@ -1,3 +1,182 @@
+/* Theme Design Tokens */
+:root {
+	color-scheme: light;
+	--bg: #ffffff;
+	--bg-subtle: #f8fafc;
+	--bg-nav: rgba(255, 255, 255, 0.88);
+	--bg-ambient: rgba(239, 246, 255, 0.7);
+	--bg-card: #ffffff;
+	--bg-card-subtle: #f8fafc;
+	--bg-surface-muted: #f1f5f9;
+	--bg-toggle-hover: #e2e8f0;
+	--bg-github-btn: #0f172a;
+	--bg-github-btn-hover: #1e293b;
+	--text: #0f172a;
+	--text-secondary: #334155;
+	--text-muted: #475569;
+	--text-inverse: #ffffff;
+	--border-color: rgba(226, 232, 240, 0.9);
+	--border-strong: rgba(203, 213, 225, 0.95);
+	--border-interactive: #64748b;
+	--focus-ring: #1d4ed8;
+	/* Scrum Helper primary blue */
+	--color-primary: #2563eb;
+	--color-primary-hover: #1d4ed8;
+	--color-primary-btn: #2563eb;
+	--color-primary-btn-hover: #1d4ed8;
+	--color-primary-soft: #eff6ff;
+	--color-primary-border: rgba(191, 219, 254, 0.9);
+	--color-primary-tint-text: #1d4ed8;
+	/* FOSSASIA Rosso Corsa accent (used sparingly) */
+	--color-accent: #d40000;
+	--color-accent-hover: #b00000;
+	--color-toggle-icon: #334155;
+	--shadow-card: 0 1px 3px 0 rgba(15, 23, 42, 0.04), 0 1px 2px -1px rgba(15, 23, 42, 0.04);
+	--shadow-card-hover: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+}
+
+:root[data-theme="dark"] {
+	color-scheme: dark;
+	--bg: #0b1120;
+	--bg-subtle: #0f172a;
+	--bg-nav: rgba(11, 17, 32, 0.88);
+	--bg-ambient: rgba(37, 99, 235, 0.14);
+	--bg-card: #111a2e;
+	--bg-card-subtle: #17233c;
+	--bg-surface-muted: #1e293b;
+	--bg-toggle-hover: #243352;
+	--bg-github-btn: #17233c;
+	--bg-github-btn-hover: #243352;
+	--text: #f1f5f9;
+	--text-secondary: #cbd5e1;
+	--text-muted: #94a3b8;
+	--border-color: rgba(51, 65, 85, 0.85);
+	--border-strong: rgba(71, 85, 105, 0.95);
+	--border-interactive: #64748b;
+	--focus-ring: #93c5fd;
+	--color-primary: #60a5fa;
+	--color-primary-hover: #93c5fd;
+	--color-primary-btn: #2563eb;
+	--color-primary-btn-hover: #1d4ed8;
+	--color-primary-soft: #172554;
+	--color-primary-border: rgba(59, 130, 246, 0.4);
+	--color-primary-tint-text: #93c5fd;
+	--color-accent: #f87171;
+	--color-accent-hover: #fca5a5;
+	--color-toggle-icon: #fbbf24;
+	--shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.35), 0 1px 2px -1px rgba(0, 0, 0, 0.25);
+	--shadow-card-hover: 0 14px 28px -6px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(96, 165, 250, 0.18);
+}
+
+/* Base & Semantic Components */
+.landing-body {
+	margin: 0;
+	background-color: var(--bg);
+	color: var(--text-secondary);
+}
+
+.landing-ambient {
+	background: linear-gradient(to bottom, var(--bg-ambient), transparent);
+}
+
+.landing-nav {
+	background-color: var(--bg-nav);
+	border-bottom: 1px solid var(--border-color);
+	transition:
+		background-color 0.2s ease,
+		border-color 0.2s ease;
+}
+
+.landing-brand-title {
+	color: var(--text);
+}
+
+.landing-nav-badge {
+	color: var(--text-muted);
+	background-color: var(--bg-surface-muted);
+	border: 1px solid var(--border-color);
+}
+
+.landing-nav-badge-dot {
+	background-color: var(--color-accent);
+}
+
+.landing-nav-link {
+	color: var(--text-secondary);
+	transition: color 0.18s ease;
+}
+
+.landing-nav-link:hover {
+	color: var(--color-primary-hover);
+}
+
+.landing-github-btn {
+	background-color: var(--bg-github-btn);
+	color: var(--text-inverse);
+	border: 1px solid var(--border-interactive);
+	transition:
+		background-color 0.2s ease,
+		border-color 0.2s ease;
+}
+
+.landing-github-btn:hover {
+	background-color: var(--bg-github-btn-hover);
+	border-color: var(--color-primary);
+}
+
+.theme-toggle-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2rem;
+	height: 2rem;
+	padding: 0;
+	border-radius: 0.5rem;
+	flex-shrink: 0;
+	cursor: pointer;
+	background-color: var(--bg-card-subtle);
+	color: var(--color-toggle-icon);
+	border: 1px solid var(--border-interactive);
+	transition:
+		background-color 0.2s ease,
+		border-color 0.2s ease,
+		color 0.2s ease;
+}
+
+.theme-toggle-btn:hover {
+	background-color: var(--bg-toggle-hover);
+	border-color: var(--color-primary);
+}
+
+.theme-toggle-icon {
+	width: 1rem;
+	height: 1rem;
+	display: block;
+}
+
+.theme-toggle-icon.hidden {
+	display: none;
+}
+
+.landing-btn-primary {
+	background-color: var(--color-primary-btn);
+	color: var(--text-inverse);
+	transition:
+		background-color 0.2s ease,
+		box-shadow 0.2s ease;
+}
+
+.landing-btn-primary:hover {
+	background-color: var(--color-primary-btn-hover);
+}
+
+/* Focus indicators for navigation & theme toggle */
+.landing-nav a:focus-visible,
+.theme-toggle-btn:focus-visible {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: 2px;
+}
+
 .modern-card {
 	background: #ffffff;
 	border: 1px solid rgba(226, 232, 240, 0.9);
