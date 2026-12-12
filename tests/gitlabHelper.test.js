@@ -659,8 +659,8 @@ describe('GitLabHelper', () => {
 			const originalFetch = global.fetch;
 			mockGitlab([], {
 				projects: [
-						{ id: 7, path_with_namespace: 'g/p', web_url: 'https://gitlab.com/g/p' },
-						{ id: 8, path_with_namespace: 'g/q', web_url: 'https://gitlab.com/g/q' },
+					{ id: 7, path_with_namespace: 'g/p', web_url: 'https://gitlab.com/g/p' },
+					{ id: 8, path_with_namespace: 'g/q', web_url: 'https://gitlab.com/g/q' },
 				],
 				route: (url) => {
 					if (url.includes('/projects/7/')) return Promise.resolve({ ok: false, status: 403, statusText: 'Forbidden', headers: { get: () => null } });
