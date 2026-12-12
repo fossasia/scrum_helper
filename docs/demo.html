@@ -1,0 +1,2933 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scrum Helper demo</title>
+<!-- Generated from src/popup.html, src/tailwindcss.css and src/index.css -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>/*! tailwindcss v4.1.3 | MIT License | https://tailwindcss.com */
+@layer properties;
+@layer theme, base, components, utilities;
+@layer theme {
+  :root, :host {
+    --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
+      "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+      "Courier New", monospace;
+    --color-green-400: oklch(79.2% 0.209 151.711);
+    --color-green-600: oklch(62.7% 0.194 149.214);
+    --color-blue-300: oklch(80.9% 0.105 251.813);
+    --color-blue-600: oklch(54.6% 0.245 262.881);
+    --color-blue-700: oklch(48.8% 0.243 264.376);
+    --color-blue-800: oklch(42.4% 0.199 265.638);
+    --color-gray-100: oklch(96.7% 0.003 264.542);
+    --color-gray-200: oklch(92.8% 0.006 264.531);
+    --color-gray-300: oklch(87.2% 0.01 258.338);
+    --color-gray-600: oklch(44.6% 0.03 256.802);
+    --color-gray-700: oklch(37.3% 0.034 259.733);
+    --color-gray-800: oklch(27.8% 0.033 256.848);
+    --color-black: #000;
+    --color-white: #fff;
+    --spacing: 0.25rem;
+    --text-xs: 0.75rem;
+    --text-xs--line-height: calc(1 / 0.75);
+    --text-sm: 0.875rem;
+    --text-sm--line-height: calc(1.25 / 0.875);
+    --text-base: 1rem;
+    --text-base--line-height: calc(1.5 / 1);
+    --text-xl: 1.25rem;
+    --text-xl--line-height: calc(1.75 / 1.25);
+    --text-3xl: 1.875rem;
+    --text-3xl--line-height: calc(2.25 / 1.875);
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --radius-xl: 0.75rem;
+    --radius-2xl: 1rem;
+    --radius-3xl: 1.5rem;
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --ease-out: cubic-bezier(0, 0, 0.2, 1);
+    --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+    --default-transition-duration: 150ms;
+    --default-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    --default-font-family: var(--font-sans);
+    --default-mono-font-family: var(--font-mono);
+  }
+}
+@layer base {
+  *, ::after, ::before, ::backdrop, ::file-selector-button {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+  }
+  html, :host {
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+    tab-size: 4;
+    font-family: var(--default-font-family, ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji");
+    font-feature-settings: var(--default-font-feature-settings, normal);
+    font-variation-settings: var(--default-font-variation-settings, normal);
+    -webkit-tap-highlight-color: transparent;
+  }
+  hr {
+    height: 0;
+    color: inherit;
+    border-top-width: 1px;
+  }
+  abbr:where([title]) {
+    -webkit-text-decoration: underline dotted;
+    text-decoration: underline dotted;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+  a {
+    color: inherit;
+    -webkit-text-decoration: inherit;
+    text-decoration: inherit;
+  }
+  b, strong {
+    font-weight: bolder;
+  }
+  code, kbd, samp, pre {
+    font-family: var(--default-mono-font-family, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace);
+    font-feature-settings: var(--default-mono-font-feature-settings, normal);
+    font-variation-settings: var(--default-mono-font-variation-settings, normal);
+    font-size: 1em;
+  }
+  small {
+    font-size: 80%;
+  }
+  sub, sup {
+    font-size: 75%;
+    line-height: 0;
+    position: relative;
+    vertical-align: baseline;
+  }
+  sub {
+    bottom: -0.25em;
+  }
+  sup {
+    top: -0.5em;
+  }
+  table {
+    text-indent: 0;
+    border-color: inherit;
+    border-collapse: collapse;
+  }
+  :-moz-focusring {
+    outline: auto;
+  }
+  progress {
+    vertical-align: baseline;
+  }
+  summary {
+    display: list-item;
+  }
+  ol, ul, menu {
+    list-style: none;
+  }
+  img, svg, video, canvas, audio, iframe, embed, object {
+    display: block;
+    vertical-align: middle;
+  }
+  img, video {
+    max-width: 100%;
+    height: auto;
+  }
+  button, input, select, optgroup, textarea, ::file-selector-button {
+    font: inherit;
+    font-feature-settings: inherit;
+    font-variation-settings: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border-radius: 0;
+    background-color: transparent;
+    opacity: 1;
+  }
+  :where(select:is([multiple], [size])) optgroup {
+    font-weight: bolder;
+  }
+  :where(select:is([multiple], [size])) optgroup option {
+    padding-inline-start: 20px;
+  }
+  ::file-selector-button {
+    margin-inline-end: 4px;
+  }
+  ::placeholder {
+    opacity: 1;
+  }
+  @supports (not (-webkit-appearance: -apple-pay-button))  or (contain-intrinsic-size: 1px) {
+    ::placeholder {
+      color: currentcolor;
+      @supports (color: color-mix(in lab, red, red)) {
+        color: color-mix(in oklab, currentcolor 50%, transparent);
+      }
+    }
+  }
+  textarea {
+    resize: vertical;
+  }
+  ::-webkit-search-decoration {
+    -webkit-appearance: none;
+  }
+  ::-webkit-date-and-time-value {
+    min-height: 1lh;
+    text-align: inherit;
+  }
+  ::-webkit-datetime-edit {
+    display: inline-flex;
+  }
+  ::-webkit-datetime-edit-fields-wrapper {
+    padding: 0;
+  }
+  ::-webkit-datetime-edit, ::-webkit-datetime-edit-year-field, ::-webkit-datetime-edit-month-field, ::-webkit-datetime-edit-day-field, ::-webkit-datetime-edit-hour-field, ::-webkit-datetime-edit-minute-field, ::-webkit-datetime-edit-second-field, ::-webkit-datetime-edit-millisecond-field, ::-webkit-datetime-edit-meridiem-field {
+    padding-block: 0;
+  }
+  :-moz-ui-invalid {
+    box-shadow: none;
+  }
+  button, input:where([type="button"], [type="reset"], [type="submit"]), ::file-selector-button {
+    appearance: button;
+  }
+  ::-webkit-inner-spin-button, ::-webkit-outer-spin-button {
+    height: auto;
+  }
+  [hidden]:where(:not([hidden="until-found"])) {
+    display: none !important;
+  }
+}
+@layer utilities {
+  .collapse {
+    visibility: collapse;
+  }
+  .visible {
+    visibility: visible;
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+  }
+  .absolute {
+    position: absolute;
+  }
+  .fixed {
+    position: fixed;
+  }
+  .relative {
+    position: relative;
+  }
+  .static {
+    position: static;
+  }
+  .container {
+    width: 100%;
+    @media (width >= 40rem) {
+      max-width: 40rem;
+    }
+    @media (width >= 48rem) {
+      max-width: 48rem;
+    }
+    @media (width >= 64rem) {
+      max-width: 64rem;
+    }
+    @media (width >= 80rem) {
+      max-width: 80rem;
+    }
+    @media (width >= 96rem) {
+      max-width: 96rem;
+    }
+  }
+  .mx-2 {
+    margin-inline: calc(var(--spacing) * 2);
+  }
+  .mx-3 {
+    margin-inline: calc(var(--spacing) * 3);
+  }
+  .mx-4 {
+    margin-inline: calc(var(--spacing) * 4);
+  }
+  .my-2 {
+    margin-block: calc(var(--spacing) * 2);
+  }
+  .my-4 {
+    margin-block: calc(var(--spacing) * 4);
+  }
+  .mt-1 {
+    margin-top: calc(var(--spacing) * 1);
+  }
+  .mt-2 {
+    margin-top: calc(var(--spacing) * 2);
+  }
+  .mt-3 {
+    margin-top: calc(var(--spacing) * 3);
+  }
+  .mb-0 {
+    margin-bottom: calc(var(--spacing) * 0);
+  }
+  .mb-2 {
+    margin-bottom: calc(var(--spacing) * 2);
+  }
+  .block {
+    display: block;
+  }
+  .contents {
+    display: contents;
+  }
+  .flex {
+    display: flex;
+  }
+  .grid {
+    display: grid;
+  }
+  .hidden {
+    display: none;
+  }
+  .inline {
+    display: inline;
+  }
+  .inline-block {
+    display: inline-block;
+  }
+  .list-item {
+    display: list-item;
+  }
+  .table {
+    display: table;
+  }
+  .table-row {
+    display: table-row;
+  }
+  .table-row-group {
+    display: table-row-group;
+  }
+  .h-4 {
+    height: calc(var(--spacing) * 4);
+  }
+  .h-6 {
+    height: calc(var(--spacing) * 6);
+  }
+  .h-7 {
+    height: calc(var(--spacing) * 7);
+  }
+  .min-h-\[200px\] {
+    min-height: 200px;
+  }
+  .w-4 {
+    width: calc(var(--spacing) * 4);
+  }
+  .w-7 {
+    width: calc(var(--spacing) * 7);
+  }
+  .w-11 {
+    width: calc(var(--spacing) * 11);
+  }
+  .w-full {
+    width: 100%;
+  }
+  .border-collapse {
+    border-collapse: collapse;
+  }
+  .transform {
+    transform: var(--tw-rotate-x) var(--tw-rotate-y) var(--tw-rotate-z) var(--tw-skew-x) var(--tw-skew-y);
+  }
+  .cursor-pointer {
+    cursor: pointer;
+  }
+  .resize {
+    resize: both;
+  }
+  .list-inside {
+    list-style-position: inside;
+  }
+  .list-disc {
+    list-style-type: disc;
+  }
+  .items-center {
+    align-items: center;
+  }
+  .justify-between {
+    justify-content: space-between;
+  }
+  .justify-center {
+    justify-content: center;
+  }
+  .gap-2 {
+    gap: calc(var(--spacing) * 2);
+  }
+  .overflow-y-auto {
+    overflow-y: auto;
+  }
+  .rounded {
+    border-radius: 0.25rem;
+  }
+  .rounded-2xl {
+    border-radius: var(--radius-2xl);
+  }
+  .rounded-3xl {
+    border-radius: var(--radius-3xl);
+  }
+  .rounded-full {
+    border-radius: calc(infinity * 1px);
+  }
+  .rounded-xl {
+    border-radius: var(--radius-xl);
+  }
+  .border {
+    border-style: var(--tw-border-style);
+    border-width: 1px;
+  }
+  .border-2 {
+    border-style: var(--tw-border-style);
+    border-width: 2px;
+  }
+  .border-t-2 {
+    border-top-style: var(--tw-border-style);
+    border-top-width: 2px;
+  }
+  .border-black {
+    border-color: var(--color-black);
+  }
+  .border-gray-100 {
+    border-color: var(--color-gray-100);
+  }
+  .border-gray-200 {
+    border-color: var(--color-gray-200);
+  }
+  .border-gray-700 {
+    border-color: var(--color-gray-700);
+  }
+  .bg-blue-600 {
+    background-color: var(--color-blue-600);
+  }
+  .bg-gray-100 {
+    background-color: var(--color-gray-100);
+  }
+  .bg-gray-200 {
+    background-color: #F2F6FC;
+  }
+  .dark-mode .bg-gray-200 {
+    background-color: #404040 !important;
+  }
+  .bg-green-400 {
+    background-color: var(--color-green-400);
+  }
+  .bg-green-600 {
+    background-color: var(--color-green-600);
+  }
+  .bg-white {
+    background-color: #F8F9FA;
+  }
+  .p-1 {
+    padding: calc(var(--spacing) * 1);
+  }
+  .p-2 {
+    padding: calc(var(--spacing) * 2);
+  }
+  .px-4 {
+    padding-inline: calc(var(--spacing) * 4);
+  }
+  .py-1 {
+    padding-block: calc(var(--spacing) * 1);
+  }
+  .py-2 {
+    padding-block: calc(var(--spacing) * 2);
+  }
+  .py-4 {
+    padding-block: calc(var(--spacing) * 4);
+  }
+  .pl-1 {
+    padding-left: calc(var(--spacing) * 1);
+  }
+  .text-3xl {
+    font-size: var(--text-3xl);
+    line-height: var(--tw-leading, var(--text-3xl--line-height));
+  }
+  .text-base {
+    font-size: var(--text-base);
+    line-height: var(--tw-leading, var(--text-base--line-height));
+  }
+  .text-sm {
+    font-size: var(--text-sm);
+    line-height: var(--tw-leading, var(--text-sm--line-height));
+  }
+  .text-xl {
+    font-size: var(--text-xl);
+    line-height: var(--tw-leading, var(--text-xl--line-height));
+  }
+  .text-xs {
+    font-size: var(--text-xs);
+    line-height: var(--tw-leading, var(--text-xs--line-height));
+  }
+  .font-medium {
+    --tw-font-weight: var(--font-weight-medium);
+    font-weight: var(--font-weight-medium);
+  }
+  .font-semibold {
+    --tw-font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-semibold);
+  }
+  .whitespace-pre-wrap {
+    white-space: pre-wrap;
+  }
+  .text-blue-600 {
+    color: var(--color-blue-600);
+  }
+  .text-gray-700 {
+    color: var(--color-gray-700);
+  }
+  .text-gray-800 {
+    color: var(--color-gray-800);
+  }
+  .text-white {
+    color: var(--color-white);
+  }
+  .underline {
+    text-decoration-line: underline;
+  }
+  .outline {
+    outline-style: var(--tw-outline-style);
+    outline-width: 1px;
+  }
+  .blur {
+    --tw-blur: blur(8px);
+    filter: var(--tw-blur,) var(--tw-brightness,) var(--tw-contrast,) var(--tw-grayscale,) var(--tw-hue-rotate,) var(--tw-invert,) var(--tw-saturate,) var(--tw-sepia,) var(--tw-drop-shadow,);
+  }
+  .filter {
+    filter: var(--tw-blur,) var(--tw-brightness,) var(--tw-contrast,) var(--tw-grayscale,) var(--tw-hue-rotate,) var(--tw-invert,) var(--tw-saturate,) var(--tw-sepia,) var(--tw-drop-shadow,);
+  }
+  .ease-in {
+    --tw-ease: var(--ease-in);
+    transition-timing-function: var(--ease-in);
+  }
+  .ease-in-out {
+    --tw-ease: var(--ease-in-out);
+    transition-timing-function: var(--ease-in-out);
+  }
+  .ease-out {
+    --tw-ease: var(--ease-out);
+    transition-timing-function: var(--ease-out);
+  }
+  .peer-checked\:bg-blue-600 {
+    &:is(:where(.peer):checked ~ *) {
+      background-color: var(--color-blue-600);
+    }
+  }
+  .peer-focus\:ring-blue-300 {
+    &:is(:where(.peer):focus ~ *) {
+      --tw-ring-color: var(--color-blue-300);
+    }
+  }
+  .after\:absolute {
+    &::after {
+      content: var(--tw-content);
+      position: absolute;
+    }
+  }
+  .after\:start-\[2px\] {
+    &::after {
+      content: var(--tw-content);
+      inset-inline-start: 2px;
+    }
+  }
+  .after\:top-0\.5 {
+    &::after {
+      content: var(--tw-content);
+      top: calc(var(--spacing) * 0.5);
+    }
+  }
+  .after\:h-5 {
+    &::after {
+      content: var(--tw-content);
+      height: calc(var(--spacing) * 5);
+    }
+  }
+  .after\:w-5 {
+    &::after {
+      content: var(--tw-content);
+      width: calc(var(--spacing) * 5);
+    }
+  }
+  .after\:rounded-full {
+    &::after {
+      content: var(--tw-content);
+      border-radius: calc(infinity * 1px);
+    }
+  }
+  .after\:border {
+    &::after {
+      content: var(--tw-content);
+      border-style: var(--tw-border-style);
+      border-width: 1px;
+    }
+  }
+  .after\:border-gray-300 {
+    &::after {
+      content: var(--tw-content);
+      border-color: var(--color-gray-300);
+    }
+  }
+  .after\:bg-white {
+    &::after {
+      content: var(--tw-content);
+      background-color: var(--color-white);
+    }
+  }
+  .after\:transition-all {
+    &::after {
+      content: var(--tw-content);
+      transition-property: all;
+      transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+      transition-duration: var(--tw-duration, var(--default-transition-duration));
+    }
+  }
+  .after\:content-\[\'\'\] {
+    &::after {
+      content: var(--tw-content);
+      --tw-content: '';
+      content: var(--tw-content);
+    }
+  }
+  .peer-checked\:after\:translate-x-full {
+    &:is(:where(.peer):checked ~ *) {
+      &::after {
+        content: var(--tw-content);
+        --tw-translate-x: 100%;
+        translate: var(--tw-translate-x) var(--tw-translate-y);
+      }
+    }
+  }
+  .peer-checked\:after\:border-white {
+    &:is(:where(.peer):checked ~ *) {
+      &::after {
+        content: var(--tw-content);
+        border-color: var(--color-white);
+      }
+    }
+  }
+  .hover\:bg-blue-700 {
+    &:hover {
+      @media (hover: hover) {
+        background-color: var(--color-blue-700);
+      }
+    }
+  }
+  .rtl\:peer-checked\:after\:-translate-x-full {
+    &:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *) {
+      &:is(:where(.peer):checked ~ *) {
+        &::after {
+          content: var(--tw-content);
+          --tw-translate-x: -100%;
+          translate: var(--tw-translate-x) var(--tw-translate-y);
+        }
+      }
+    }
+  }
+  .dark\:border-gray-600 {
+    @media (prefers-color-scheme: dark) {
+      border-color: var(--color-gray-600);
+    }
+  }
+  .dark\:bg-gray-700 {
+    @media (prefers-color-scheme: dark) {
+      background-color: var(--color-gray-700);
+    }
+  }
+  .dark\:peer-checked\:bg-blue-600 {
+    @media (prefers-color-scheme: dark) {
+      &:is(:where(.peer):checked ~ *) {
+        background-color: var(--color-blue-600);
+      }
+    }
+  }
+  .dark\:peer-focus\:ring-blue-800 {
+    @media (prefers-color-scheme: dark) {
+      &:is(:where(.peer):focus ~ *) {
+        --tw-ring-color: var(--color-blue-800);
+      }
+    }
+  }
+}
+body {
+  margin: 0;
+  padding: 0;
+  background-color: rgba(251, 251, 251, 0.6);
+}
+* {
+  box-sizing: border-box;
+}
+.datepicker {
+  margin-bottom: 5px !important;
+}
+.tabs .tab a:hover, .tabs .tab a.active {
+  background-color: transparent;
+  color: #3f51b5;
+}
+.tabs {
+  background-color: transparent;
+}
+.tabs .tab a {
+  color: #3f51b5;
+}
+.tabs .indicator {
+  background-color: #3f51b5;
+}
+.switch label input[type="checkbox"]:checked + .lever {
+  background-color: #3f51b5;
+}
+.switch label input[type="checkbox"]:checked + .lever:after {
+  background-color: #fcfcfc;
+  left: 24px;
+}
+[type="checkbox"].filled-in:checked + label:after {
+  border: 2px solid #3f51b5;
+  background-color: #3f51b5;
+}
+.btn:hover, .btn-large:hover {
+  background-color: #3f51b5;
+}
+a {
+  color: #3f51b5;
+}
+.btn, .btn-large {
+  background-color: #3f51b5;
+}
+li {
+  list-style-type: disc !important;
+  margin-left: 1rem;
+}
+.dark-mode {
+  background: #1a1a1a !important;
+  color: #ffffff !important;
+}
+.dark-mode .bg-white {
+  background-color: #2d2d2d !important;
+  border-color: #404040 !important;
+}
+.dark-mode input[type="text"], .dark-mode input[type="date"], .dark-mode #scrumReport {
+  background-color: #404040 !important;
+  border-color: #505050 !important;
+  color: #ffffff !important;
+}
+.dark-mode h3, .dark-mode h4, .dark-mode p, .dark-mode label {
+  color: #ffffff !important;
+}
+.dark-mode hr {
+  border-color: #505050 !important;
+}
+@property --tw-rotate-x {
+  syntax: "*";
+  inherits: false;
+  initial-value: rotateX(0);
+}
+@property --tw-rotate-y {
+  syntax: "*";
+  inherits: false;
+  initial-value: rotateY(0);
+}
+@property --tw-rotate-z {
+  syntax: "*";
+  inherits: false;
+  initial-value: rotateZ(0);
+}
+@property --tw-skew-x {
+  syntax: "*";
+  inherits: false;
+  initial-value: skewX(0);
+}
+@property --tw-skew-y {
+  syntax: "*";
+  inherits: false;
+  initial-value: skewY(0);
+}
+@property --tw-border-style {
+  syntax: "*";
+  inherits: false;
+  initial-value: solid;
+}
+@property --tw-font-weight {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-outline-style {
+  syntax: "*";
+  inherits: false;
+  initial-value: solid;
+}
+@property --tw-blur {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-brightness {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-contrast {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-grayscale {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-hue-rotate {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-invert {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-opacity {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-saturate {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-sepia {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-drop-shadow {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-drop-shadow-color {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-drop-shadow-alpha {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+@property --tw-drop-shadow-size {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-ease {
+  syntax: "*";
+  inherits: false;
+}
+@property --tw-content {
+  syntax: "*";
+  initial-value: "";
+  inherits: false;
+}
+@property --tw-translate-x {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tw-translate-y {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+@property --tw-translate-z {
+  syntax: "*";
+  inherits: false;
+  initial-value: 0;
+}
+@layer properties {
+  @supports ((-webkit-hyphens: none) and (not (margin-trim: inline))) or ((-moz-orient: inline) and (not (color:rgb(from red r g b)))) {
+    *, ::before, ::after, ::backdrop {
+      --tw-rotate-x: rotateX(0);
+      --tw-rotate-y: rotateY(0);
+      --tw-rotate-z: rotateZ(0);
+      --tw-skew-x: skewX(0);
+      --tw-skew-y: skewY(0);
+      --tw-border-style: solid;
+      --tw-font-weight: initial;
+      --tw-outline-style: solid;
+      --tw-blur: initial;
+      --tw-brightness: initial;
+      --tw-contrast: initial;
+      --tw-grayscale: initial;
+      --tw-hue-rotate: initial;
+      --tw-invert: initial;
+      --tw-opacity: initial;
+      --tw-saturate: initial;
+      --tw-sepia: initial;
+      --tw-drop-shadow: initial;
+      --tw-drop-shadow-color: initial;
+      --tw-drop-shadow-alpha: 100%;
+      --tw-drop-shadow-size: initial;
+      --tw-ease: initial;
+      --tw-content: "";
+      --tw-translate-x: 0;
+      --tw-translate-y: 0;
+      --tw-translate-z: 0;
+    }
+  }
+}body {
+    margin: 0;
+    padding: 0;
+    background-color: rgba(251, 251, 251, 0.6);
+    position: relative;
+}
+
+#popupRoot {
+    position: relative;
+}
+
+#scrumReport:focus {
+    outline: 1px solid #2563eb;
+    outline-offset: -1px;
+}
+
+.scrum-toast-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    pointer-events: none;
+    z-index: 2147483640;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding-top: 12px;
+    flex-shrink: 0;
+    box-sizing: border-box;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+.datepicker {
+    margin-bottom: 5px !important;
+}
+
+.tabs .tab a:hover,
+.tabs .tab a.active {
+    background-color: transparent;
+    color: #3f51b5;
+}
+
+.tabs {
+    background-color: transparent;
+}
+
+.tabs .tab a {
+    color: #3f51b5;
+}
+
+.tabs .indicator {
+    background-color: #3f51b5;
+}
+
+.switch label input[type="checkbox"]:checked+.lever {
+    background-color: #3f51b5;
+}
+
+.switch label input[type="checkbox"]:checked+.lever:after {
+    background-color: #fcfcfc;
+    left: 24px;
+}
+
+[type="checkbox"].filled-in:checked+label:after {
+    border: 2px solid #3f51b5;
+    background-color: #3f51b5;
+}
+
+.btn:hover,
+.btn-large:hover {
+    background-color: #3f51b5;
+}
+
+a {
+    color: #3f51b5;
+}
+
+#scrumReport a {
+    cursor: pointer;
+    -webkit-user-modify: read-only;
+}
+
+.input-error,
+.dark-mode .input-error,
+.dark-mode input.input-error,
+.dark-mode button.input-error,
+.dark-mode #platformDropdownBtn.input-error {
+    border-color: #ef4444 !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.input-error:focus,
+.input-error:focus-visible,
+.dark-mode .input-error:focus,
+.dark-mode input.input-error:focus,
+.dark-mode button.input-error:focus,
+.dark-mode #platformDropdownBtn.input-error:focus,
+.dark-mode #platformDropdownBtn.input-error:focus-visible {
+    border-color: #ef4444 !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.errorMessage {
+    color: red;
+    font-size: 12px;
+    white-space: pre-line;
+}
+
+.error-message {
+    color: #dc2626;
+    font-weight: bold;
+    padding: 10px;
+}
+
+.scrum-actions {
+    display: flex;
+    gap: 4px;
+}
+
+.scrum-actions>button,
+.scrum-actions>.tooltip-container {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.scrum-actions>.tooltip-container>button {
+    width: 100%;
+}
+
+.scrum-actions>button span,
+.scrum-actions>.tooltip-container>button span {
+    white-space: nowrap;
+}
+
+.scrum-actions button:disabled {
+    background-color: #2564ebc5;
+    cursor: not-allowed;
+    opacity: 1;
+    box-shadow: none;
+}
+
+.btn,
+.btn-large {
+    background-color: #3f51b5;
+}
+
+li {
+    list-style-type: disc !important;
+    margin-left: 1rem;
+}
+
+body,
+input,
+div,
+h3,
+h4,
+p,
+label,
+hr,
+#scrumReport {
+    transition: all 0.3s ease-in-out;
+}
+
+.dark-mode {
+    background: #1a1a1a !important;
+    color: #ffffff !important;
+    transition: background-color 0.3s ease-in-out, color 0.3s ease-in-out;
+}
+
+.dark-mode .bg-white {
+    background-color: #2d2d2d !important;
+    border-color: #404040 !important;
+    transition: background-color 0.3s ease-in-out, color 0.3s ease-in-out;
+}
+
+.dark-mode input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+}
+
+.dark-mode input[type="text"],
+.dark-mode input[type="date"],
+.dark-mode input[type="email"],
+.dark-mode input[type="password"],
+.dark-mode input[type="number"],
+.dark-mode #scrumReport {
+    background-color: #404040 !important;
+    border-color: #505050 !important;
+    color: #ffffff !important;
+    transition: background-color 0.3s ease-in-out, color 0.3s ease-in-out;
+}
+
+.dark-mode h3,
+.dark-mode h4,
+.dark-mode p,
+.dark-mode label {
+    color: #ffffff !important;
+    transition: color 0.3s ease-in-out;
+}
+
+.dark-mode hr {
+    border-color: #505050 !important;
+    transition: border-color 0.3s ease-in-out;
+}
+
+#scrumReport {
+    font-size: 13px !important;
+    line-height: 1.5 !important;
+}
+
+#scrumReport b {
+    font-size: 13px !important;
+}
+
+#scrumReport li {
+    font-size: 13px !important;
+    margin-bottom: 4px !important;
+}
+
+#scrumReport .report-platform-header {
+    margin-top: 8px;
+    margin-bottom: 4px;
+    font-size: 13px;
+}
+
+#scrumReport .report-platform-content {
+    margin-left: 12px;
+    margin-bottom: 8px;
+}
+
+.dark-mode #scrumReport {
+    font-size: 13px !important;
+}
+
+.dark-mode #scrumReport b {
+    font-size: 13px !important;
+}
+
+.dark-mode #scrumReport li {
+    font-size: 13px !important;
+}
+
+.dark-mode a {
+    color: #00b7ff !important;
+}
+
+.dark-mode #fossasiaLink {
+    color: #ffffff !important;
+}
+
+#refreshCache {
+    background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+    border: none;
+    box-shadow: 0 2px 4px rgba(59, 130, 246, 0.2);
+    transition: all 0.2s ease;
+}
+
+#refreshCache:hover {
+    background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+    box-shadow: 0 4px 8px rgba(59, 130, 246, 0.3);
+    transform: translateY(-1px);
+}
+
+#refreshCache:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 4px rgba(59, 130, 246, 0.2);
+}
+
+#refreshCache i {
+    animation: spin 0s linear infinite;
+}
+
+#refreshCache.loading i {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Disabled state styling */
+.disabled-content {
+    opacity: 0.5 !important;
+    pointer-events: none !important;
+    user-select: none !important;
+}
+
+.disabled-content input,
+.disabled-content button,
+.disabled-content [contenteditable] {
+    cursor: not-allowed !important;
+}
+
+/* Dark mode disabled state */
+.dark-mode .disabled-content {
+    opacity: 0.4 !important;
+}
+
+.cache-info {
+    font-size: 11px;
+    color: #6b7280;
+    text-align: center;
+    margin-top: 8px;
+    line-height: 1.3;
+}
+
+.cache-info i {
+    margin-right: 4px;
+    font-size: 10px;
+}
+
+/* Dark mode for cache info */
+.dark-mode .cache-info {
+    color: #9ca3af;
+}
+
+#cacheInput {
+    transition: background-color 0.3s ease-in-out, border-color 0.3s ease-in-out, color 0.3s ease-in-out;
+}
+
+.dark-mode #cacheInput {
+    background-color: #404040 !important;
+    border-color: #505050 !important;
+    color: #ffffff !important;
+}
+
+/* Update the settings button styles: */
+#settingsToggle {
+    transition: all 0.2s ease;
+    border: none;
+    cursor: pointer;
+}
+
+#settingsToggle:active {
+    transform: scale(0.95);
+}
+
+#settingsToggle img {
+    width: 1.3125rem;
+    height: 1.3125rem;
+    transition: none;
+    filter: brightness(0.9);
+}
+
+#settingsToggle.active img {
+    transform: rotate(45deg);
+    filter: brightness(1);
+    transition: transform 0.2s ease;
+}
+
+.dark-mode #settingsToggle img {
+    filter: brightness(0.9);
+}
+
+.dark-mode #settingsToggle.active img {
+    filter: brightness(1);
+}
+
+.tooltip-container {
+    position: relative;
+    display: inline-block;
+    margin-left: 4px;
+}
+
+.question-icon {
+    color: #6b7280;
+    font-size: 14px;
+    cursor: help;
+    transition: color 0.2s ease;
+}
+
+.question-icon:hover {
+    color: #3b82f6;
+}
+
+.tooltip-bubble {
+    position: fixed !important;
+    z-index: 999;
+    background: #f9fafb;
+    color: #222;
+    border-radius: 10px;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 4px 24px 0 rgba(0, 0, 0, 0.12), 0 1.5px 4px 0 rgba(0, 0, 0, 0.08);
+    padding: 14px 18px;
+    font-size: 13px;
+    line-height: 1.5;
+    min-width: 220px;
+    max-width: 320px;
+    white-space: normal;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s;
+}
+
+.tooltip-container:hover .tooltip-bubble,
+.tooltip-container:focus-within .tooltip-bubble {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.tooltip-bubble a {
+    color: #2563eb;
+    text-decoration: underline;
+}
+
+.tooltip-bubble::after {
+    content: "";
+    position: absolute;
+    width: 0;
+    height: 0;
+    border-style: solid;
+}
+
+
+.dark-mode .tooltip-bubble {
+    background: #f3f4f6;
+    color: #222;
+    border: 1px solid #374151;
+}
+
+.dark-mode .tooltip-bubble::after {
+    border-color: #374151 transparent transparent transparent;
+}
+
+.dark-mode .tooltip-container.tooltip-bottom .tooltip-bubble::after {
+    border-color: transparent transparent #374151 transparent;
+}
+
+.dark-mode .tooltip-container.tooltip-right .tooltip-bubble::after {
+    border-color: transparent #374151 transparent transparent;
+}
+
+.token-input-container {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.token-toggle-btn {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    margin: 0;
+    padding: 0;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #6b7280;
+    z-index: 2;
+}
+
+.token-toggle-btn:hover {
+    color: #374151;
+}
+
+#tokenEyeIcon,
+#gitlabTokenEyeIcon,
+#codebergTokenEyeIcon,
+#smtpPasswordEyeIcon {
+    font-size: 16px;
+    vertical-align: middle;
+}
+
+@keyframes eye-rotate {
+    0% {
+        transform: rotate(0deg);
+    }
+
+    60% {
+        transform: rotate(180deg);
+    }
+
+    100% {
+        transform: rotate(180deg);
+    }
+}
+
+@keyframes shake {
+
+    10%,
+    90% {
+        transform: translate3d(-1px, 0, 0);
+    }
+
+    20%,
+    80% {
+        transform: translate3d(2px, 0, 0);
+    }
+
+    30%,
+    50%,
+    70% {
+        transform: translate3d(-4px, 0, 0);
+    }
+
+    40%,
+    60% {
+        transform: translate3d(4px, 0, 0);
+    }
+}
+
+.line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.repository-group-header {
+    padding: 8px 16px 4px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #3b82f6;
+    background-color: transparent;
+    pointer-events: none;
+    border-bottom: none;
+}
+
+.dark-mode .repository-group-header {
+    background-color: transparent;
+    color: #60a5fa;
+}
+
+.shake-animation {
+    animation: shake 0.82s cubic-bezier(.36, .07, .19, .97) both;
+}
+
+.eye-animating {
+    animation: eye-rotate 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.token-animating {
+    transition: box-shadow 0.3s, background-color 0.3s, color 0.3s, opacity 0.3s, transform 0.3s;
+    box-shadow: 0 0 0 2px #3b82f6;
+    opacity: 0.7;
+    transform: translateX(8px) scale(1.03);
+}
+
+.dark-mode #githubToken,
+.dark-mode #gitlabToken,
+.dark-mode .token-preview-char {
+    background: #404040 !important;
+    border-color: #505050 !important;
+    color: #fff !important;
+}
+
+.dark-mode .token-preview-dot {
+    background: #9ca3af !important;
+}
+
+.dark-mode .tooltip-container.tooltip-right .tooltip-bubble::after {
+    border-color: transparent #374151 transparent transparent;
+}
+
+#homeButton {
+    background: none;
+    border: none;
+    outline: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+}
+
+#homeButton i {
+    font-size: 1.1875rem;
+}
+
+#homeButton:active {
+    background: #e5e7eb;
+}
+
+.dark-mode #homeButton:active {
+    background: #374151;
+}
+
+.dark-mode .token-preview-char {
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}
+
+/* Repository Filter Styles */
+.repository-tag {
+    display: inline-flex;
+    align-items: center;
+    background: #3b82f6;
+    color: white;
+    padding: 4px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+    margin: 2px;
+    animation: tagSlideIn 0.2s ease-out;
+    max-width: 100%;
+}
+
+.repository-tag .repo-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.repository-tag .remove-tag {
+    margin-left: 6px;
+    cursor: pointer;
+    font-weight: bold;
+    opacity: 0.8;
+    transition: opacity 0.2s;
+    flex-shrink: 0;
+}
+
+.repository-tag .remove-tag:hover {
+    opacity: 1;
+    color: #fef2f2;
+}
+
+#repoDropdown {
+    z-index: 1000 !important;
+    max-height: 320px !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+}
+
+/* Dark mode scrollbar styling */
+.dark-mode #repoDropdown::-webkit-scrollbar {
+    width: 10px;
+}
+
+.dark-mode #repoDropdown::-webkit-scrollbar-track {
+    background: #2d2d2d;
+    border-radius: 10px;
+}
+
+.dark-mode #repoDropdown::-webkit-scrollbar-thumb {
+    background: #6b7280;
+    border-radius: 10px;
+    border: 2px solid #2d2d2d;
+}
+
+.dark-mode #repoDropdown::-webkit-scrollbar-thumb:hover {
+    background: #9ca3af;
+}
+
+
+.repository-dropdown-item {
+    padding: 6px 26px 6px 28px;
+    cursor: pointer;
+    border-bottom: 1px solid #e5e7eb;
+    transition: all 0.15s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.repository-dropdown-item .repo-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+}
+
+.repository-dropdown-item .repo-main {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+}
+
+.repository-dropdown-item .repo-name-text {
+    font-weight: 500;
+    color: #1f2937;
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dark-mode .repository-dropdown-item .repo-name-text {
+    color: #f3f4f6;
+}
+
+
+
+.repository-dropdown-item:hover,
+.repository-dropdown-item.highlighted {
+    background-color: #f9fafb;
+}
+
+.dark-mode .repository-dropdown-item:hover,
+.dark-mode .repository-dropdown-item.highlighted {
+    background-color: #262626;
+}
+
+
+
+.repository-dropdown-item .repo-desc {
+    font-size: 11.5px;
+    color: #6b7280;
+    line-height: 1.4;
+    margin-top: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+}
+
+@keyframes tagSlideIn {
+    from {
+        opacity: 0;
+        transform: translateX(-10px) scale(0.9);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+    }
+}
+
+.repository-search-loading {
+    position: relative;
+}
+
+.repository-search-loading::after {
+    content: '';
+    position: absolute;
+    right: 35px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    border: 2px solid #e5e7eb;
+    border-top-color: #3b82f6;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+/* Dark mode styles */
+.dark-mode .repository-tag {
+    background: #2563eb;
+    color: #f9fafb;
+    border: 1px solid #3b82f6;
+    transition: background-color 0.2s ease;
+}
+
+.dark-mode .repository-tag:hover {
+    background-color: #1d4ed8;
+}
+
+.dark-mode .repository-dropdown-item {
+    background-color: #404040;
+    border-bottom: 1px solid #5b6472;
+    color: #f3f4f6;
+}
+
+.dark-mode .repository-dropdown-item:hover,
+.dark-mode .repository-dropdown-item.highlighted {
+    background-color: #4b5563;
+}
+
+.dark-mode .repository-dropdown-item .repo-name {
+    color: #f3f4f6;
+}
+
+.repo-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.repo-name span:first-child {
+    font-weight: 500;
+}
+
+.repo-language {
+    display: inline-flex;
+    align-items: center;
+    font-size: 10px;
+    color: #4b5563;
+    background-color: #e5e7eb;
+    padding: 1px 6px;
+    border-radius: 9999px;
+    margin-left: 4px;
+    font-weight: 500;
+    line-height: 1.2;
+}
+
+.dark-mode .repo-language {
+    background-color: #4b5563;
+    color: #e5e7eb;
+}
+
+.repo-stars {
+    display: inline-flex;
+    align-items: center;
+    font-size: 10px;
+    color: #6b7280;
+    margin-left: 5px;
+}
+
+.dark-mode .repository-dropdown-item .repo-info {
+    color: #9ca3af;
+}
+
+.dark-mode .repository-dropdown-item .repo-language {
+    background: #4b5563;
+    color: #d1d5db;
+}
+
+/* Selected repos container - light mode */
+#selectedRepos,
+#gitlabSelectedRepos {
+    background-color: #f3f4f6 !important;
+    border: 1px solid #d1d5db !important;
+    border-radius: 14px;
+}
+
+/* Dark mode styles for selected repos container */
+.dark-mode #selectedRepos,
+.dark-mode #gitlabSelectedRepos {
+    background-color: #404040 !important;
+    border-color: #505050 !important;
+    scrollbar-color: #6b7280 #374151;
+    /* Firefox */
+    scrollbar-width: thin;
+    /* Firefox */
+}
+
+/* Dark mode scrollbar for selected repos container */
+.dark-mode #selectedRepos::-webkit-scrollbar,
+.dark-mode #gitlabSelectedRepos::-webkit-scrollbar {
+    width: 6px;
+}
+
+.dark-mode #selectedRepos::-webkit-scrollbar-track,
+.dark-mode #gitlabSelectedRepos::-webkit-scrollbar-track {
+    background: #374151;
+    border-radius: 3px;
+}
+
+.dark-mode #selectedRepos::-webkit-scrollbar-thumb,
+.dark-mode #gitlabSelectedRepos::-webkit-scrollbar-thumb {
+    background: #6b7280;
+    border-radius: 3px;
+}
+
+.dark-mode #selectedRepos::-webkit-scrollbar-thumb:hover,
+.dark-mode #gitlabSelectedRepos::-webkit-scrollbar-thumb:hover {
+    background: #9ca3af;
+}
+
+.dark-mode #repoDropdown,
+.dark-mode #gitlabRepoDropdown {
+    background-color: #404040 !important;
+    border: 1px solid #505050 !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.dark-mode .repository-dropdown-item {
+    background-color: #404040;
+}
+
+.dark-mode #repositoryPlaceholder {
+    color: #9ca3af !important;
+}
+
+/* Make repository download button bigger */
+#loadReposBtn {
+    width: 32px !important;
+    height: 32px !important;
+    right: 4px !important;
+    top: 4px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 6px !important;
+    background-color: #f3f4f6 !important;
+    border: 1px solid #d1d5db !important;
+    font-size: 14px !important;
+}
+
+#loadReposBtn:hover {
+    background-color: #e5e7eb !important;
+    transform: scale(1.05) !important;
+}
+
+#loadReposBtn:active {
+    transform: scale(0.95) !important;
+}
+
+/* Adjust input padding to accommodate larger button */
+#repoSearch {
+    padding-right: 40px !important;
+}
+
+/* Dark mode styles for the button */
+.dark-mode #loadReposBtn {
+    background-color: #374151 !important;
+    border-color: #4b5563 !important;
+    color: #d1d5db !important;
+}
+
+.dark-mode #loadReposBtn:hover {
+    background-color: #4b5563 !important;
+}
+
+.popup-commit-list {
+    margin: 8px 0 8px 18px;
+    padding-left: 0;
+    border-left: 2px solid #e0e7ff;
+    background: #f8fafc;
+    border-radius: 6px;
+}
+
+.popup-commit-list li {
+    list-style: none;
+    margin: 8px 0 8px 0;
+    padding-left: 0;
+}
+
+.popup-commit-list .commit-meta {
+    color: #64748b;
+    font-size: 11px;
+    margin-left: 8px;
+}
+
+.popup-commit-list a {
+    color: #2563eb;
+    font-weight: 500;
+    text-decoration: underline;
+}
+
+#platformDropdownBtn {
+    transition: background-color 0.3s ease-in-out, border-color 0.3s ease-in-out, color 0.3s ease-in-out;
+}
+
+.dark-mode #platformDropdownBtn {
+    background-color: #404040 !important;
+    border-color: #505050 !important;
+    color: #ffffff !important;
+    transition: background-color 0.3s ease-in-out, border-color 0.3s ease-in-out, color 0.3s ease-in-out;
+}
+
+.dark-mode #platformDropdownBtn.input-error,
+.dark-mode #platformDropdownBtn.input-error:focus,
+.dark-mode #platformDropdownBtn.input-error:focus-visible {
+    border-color: #ef4444 !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.dark-mode #platformDropdownBtn:focus {
+    outline: -webkit-focus-ring-color auto 1px;
+}
+
+#platformDropdownList,
+.dark-mode #platformDropdownList {
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 0 !important;
+    margin: 4px 0 0 0 !important;
+    list-style: none !important;
+    overflow-x: hidden;
+    z-index: 1000 !important;
+}
+
+#platformDropdownList svg,
+#platformDropdownBtn svg {
+    width: 15px !important;
+    height: 15px !important;
+    max-width: 15px !important;
+    max-height: 15px !important;
+    flex-shrink: 0;
+}
+
+#platformDropdownList li,
+.dark-mode #platformDropdownList li {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    padding: 6px 12px !important;
+    margin: 0 !important;
+    cursor: pointer;
+    background: transparent;
+    transition: background 0.2s;
+}
+
+#platformDropdownList li .platform-dropdown-row {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+.dropdown-username-container {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 0 !important;
+    margin-top: 4px !important;
+    margin-bottom: 4px !important;
+}
+
+.dropdown-username-container.hidden {
+    display: none !important;
+}
+
+.dropdown-username-container input {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    cursor: text;
+    margin: 0 !important;
+}
+
+/* Organization validation message styles */
+#orgValidationMessage {
+    transition: all 0.3s ease;
+    margin-top: -8px;
+    margin-bottom: 8px;
+}
+
+#orgValidationMessage.success {
+    background-color: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: #065f46;
+}
+
+#orgValidationMessage.error {
+    background-color: #fef2f2;
+    border: 1px solid #fca5a5;
+    color: #dc2626;
+}
+
+#orgValidationMessage.warning {
+    background-color: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #d97706;
+}
+
+/* Dark mode validation styles */
+.dark-mode #orgValidationMessage.success {
+    background-color: #064e3b;
+    border-color: #065f46;
+    color: #a7f3d0;
+}
+
+.dark-mode #orgValidationMessage.error {
+    background-color: #7f1d1d;
+    border-color: #dc2626;
+    color: #fca5a5;
+}
+
+.dark-mode #orgValidationMessage.warning {
+    background-color: #78350f;
+    border-color: #d97706;
+    color: #fde68a;
+}
+
+/* Display Mode Dropdown Styles */
+#displayModeSelect {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    border-radius: 14px !important;
+    overflow: hidden;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 12px;
+    padding-right: 32px !important;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background-color 0.3s ease-in-out, border-color 0.3s ease-in-out, color 0.3s ease-in-out;
+}
+
+#displayModeSelect option {
+    padding: 8px 12px;
+    font-size: 14px;
+    background-color: #fff;
+    color: #1f2937;
+    border-radius: 14px;
+}
+
+#displayModeSelect option:hover,
+#displayModeSelect option:checked {
+    background-color: #3b82f6;
+    color: #fff;
+}
+
+/* Dark mode Display Mode Dropdown */
+.dark-mode #displayModeSelect {
+    background-color: #404040 !important;
+    border-color: #505050 !important;
+    color: #ffffff !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+}
+
+.dark-mode #displayModeSelect option {
+    background-color: #2d2d2d;
+    color: #f3f4f6;
+}
+
+.dark-mode #displayModeSelect option:hover,
+.dark-mode #displayModeSelect option:checked {
+    background-color: #3b82f6;
+    color: #fff;
+}
+
+html.mode-sidepanel,
+body.mode-sidepanel {
+    width: 100%;
+    min-width: 360px;
+}
+
+html.mode-popup,
+body.mode-popup {
+    width: 360px;
+    min-width: 360px;
+}
+
+/* Shortcut tooltip on button hover */
+.scrum-actions .tooltip-container {
+    position: relative;
+    margin-left: 0;
+}
+
+.shortcut-tooltip {
+    visibility: hidden;
+    opacity: 0;
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    margin-bottom: 6px;
+    padding: 6px 12px;
+    background: #1f2937;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 500;
+    border-radius: 6px;
+    white-space: nowrap;
+
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+    z-index: 10000;
+}
+
+.shortcut-tooltip::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border-width: 5px;
+    border-style: solid;
+    border-color: #1f2937 transparent transparent transparent;
+}
+
+.dark-mode .shortcut-tooltip {
+    background: #ffffff;
+    color: #1f2937;
+}
+
+.dark-mode .shortcut-tooltip::after {
+    border-color: #ffffff transparent transparent transparent;
+}
+
+.tooltip-container:hover .shortcut-tooltip,
+.tooltip-container:focus-within .shortcut-tooltip,
+.tooltip-container:focus-visible .shortcut-tooltip {
+    visibility: visible;
+    opacity: 1;
+}
+
+/* Shared notification toast */
+.scrum-toast,
+.shortcut-notification {
+    position: relative;
+    top: 0;
+    left: 0;
+    transform: translateY(-8px);
+    padding: 10px 16px;
+    background: #1f2937;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 10px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+    width: auto;
+    max-width: 340px;
+    min-width: 120px;
+    line-height: 1.4;
+    text-align: start;
+    box-sizing: border-box;
+    word-break: break-word;
+    opacity: 0;
+    pointer-events: auto;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    white-space: pre-line;
+    margin: 0;
+    flex-shrink: 0;
+}
+
+.scrum-toast--visible,
+.shortcut-notification.scrum-toast--visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.scrum-toast--info,
+.shortcut-notification {
+    background: #1f2937;
+    color: #fff;
+}
+
+.scrum-toast--success {
+    background: #166534;
+    color: #fff;
+}
+
+.scrum-toast--error {
+    background: #dc2626;
+    color: #fff;
+}
+
+.dark-mode .scrum-toast--info,
+.dark-mode .shortcut-notification {
+    background: #ffffff;
+    color: #1f2937;
+}
+
+.dark-mode .scrum-toast--success {
+    background: #dcfce7;
+    color: #14532d;
+}
+
+.dark-mode .scrum-toast--error {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+/* Timeframe container and presets layout */
+.timeframe-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    align-items: flex-end;
+    justify-content: flex-start;
+}
+
+.timeframe-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.timeframe-presets > div {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.timeframe-presets input[type="radio"] {
+    margin: 0;
+}
+
+/* In popup mode, stack the presets below the date container */
+html.mode-popup .timeframe-container,
+body.mode-popup .timeframe-container {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+html.mode-popup .timeframe-presets,
+body.mode-popup .timeframe-presets {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 16px;
+    margin-bottom: 0;
+}
+
+@media (min-width: 480px) {
+    .timeframe-presets {
+        gap: 12px;
+    }
+}
+
+#assignedIssuesSelector {
+    margin-top: 10px;
+    padding: 10px;
+    background-color: #f9f9f9;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    max-height: 250px;
+    overflow-y: auto;
+}
+
+.dark-mode #assignedIssuesSelector {
+    background-color: #262626;
+    border-color: #404040;
+}
+
+.issue-checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 4px;
+    cursor: pointer;
+    color: inherit;
+}
+
+.issue-checkbox-label:hover {
+    background-color: #f0f0f0;
+    border-radius: 3px;
+}
+
+.dark-mode .issue-checkbox-label:hover {
+    background-color: #333333;
+}
+
+.scope-info {
+    font-size: 11px;
+    color: #666;
+    margin-bottom: 8px;
+    font-style: italic;
+}
+
+.dark-mode .scope-info {
+    color: #999;
+}
+
+.empty-message {
+    color: #999;
+    font-style: italic;
+    padding: 15px 10px;
+    text-align: center;
+    font-size: 13px;
+}
+
+.dark-mode .empty-message {
+    color: #666;
+}
+
+.loading-issues {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 15px;
+    color: #666;
+    font-size: 13px;
+}
+
+.dark-mode .loading-issues {
+    color: #aaa;
+}
+
+.loading-issues .spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid #ddd;
+    border-top-color: #3f51b5;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+.dark-mode .loading-issues .spinner {
+    border-color: #444;
+    border-top-color: #5c6bc0;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.platform-checkbox,
+.platform-circular-checkbox {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    border: 2px solid #9ca3af;
+    border-radius: 50% !important;
+    outline: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    transition: all 0.2s ease-in-out;
+    background-color: #ffffff;
+    flex-shrink: 0;
+    vertical-align: middle;
+    margin: 0;
+}
+
+.platform-checkbox:hover,
+.platform-circular-checkbox:hover,
+#platformDropdownList li:hover .platform-checkbox:not(:checked),
+#platformDropdownList li:hover .platform-circular-checkbox:not(:checked) {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+}
+
+.platform-checkbox:checked,
+.platform-circular-checkbox:checked {
+    background-color: #2563eb !important;
+    border-color: #2563eb !important;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' fill='white' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z'/%3E%3C/svg%3E");
+    background-size: 100% 100%;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+.platform-checkbox:focus-visible,
+.platform-circular-checkbox:focus-visible {
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.4);
+}
+
+.dark-mode .platform-checkbox,
+.dark-mode .platform-circular-checkbox {
+    background-color: #2d2d2d !important;
+    border-color: #6b7280 !important;
+}
+
+.dark-mode .platform-checkbox:hover,
+.dark-mode .platform-circular-checkbox:hover,
+.dark-mode #platformDropdownList li:hover .platform-checkbox:not(:checked),
+.dark-mode #platformDropdownList li:hover .platform-circular-checkbox:not(:checked) {
+    border-color: #60a5fa !important;
+    box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.25);
+}
+
+.dark-mode .platform-checkbox:checked,
+.dark-mode .platform-circular-checkbox:checked {
+    background-color: #2563eb !important;
+    border-color: #2563eb !important;
+}
+
+.platform-selected-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-right: 0.75rem;
+}
+
+.platform-selected-tag:last-child {
+    margin-right: 0;
+}
+
+.platform-selected-tag i,
+.platform-selected-tag svg {
+    margin-right: 0;
+}
+
+.platform-settings-block {
+    margin-top: 0;
+    padding-top: 0;
+}
+
+.platform-settings-block.platform-block-first {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+}
+
+.platform-settings-block.platform-block-subsequent,
+.platform-settings-block:not(.hidden)~.platform-settings-block:not(.hidden),
+#extensionSettingsSection,
+.extension-settings-block {
+    margin-top: 1.75rem;
+    padding-top: 0.25rem;
+}
+
+.platform-header {
+    margin-bottom: 0.25rem;
+    padding-bottom: 0.25rem;
+}
+
+.platform-header svg {
+    fill: currentColor;
+    flex-shrink: 0;
+}
+
+.dark-mode .platform-header {
+    color: #ffffff !important;
+    border-color: #404040 !important;
+}
+
+.dark-mode .platform-header svg {
+    fill: #ffffff !important;
+}
+
+.dark-mode #platformDropdownList {
+    background-color: #2d2d2d !important;
+    border-color: #404040 !important;
+}
+
+.dark-mode #platformDropdownList li:hover {
+    background-color: #404040 !important;
+}
+
+.dark-mode #displayModeSectionContainer {
+    border-color: #404040 !important;
+}
+
+.dark-mode #tokenEyeIcon,
+.dark-mode #gitlabTokenEyeIcon,
+.dark-mode #codebergTokenEyeIcon,
+.dark-mode #smtpPasswordEyeIcon {
+    color: #9ca3af !important;
+}
+
+/* Token warning banners */
+#tokenWarningForFilter,
+#tokenWarningForGitlabFilter,
+#tokenWarningForShowCommits,
+#onlyPrsRequiredWarningForShowCommits,
+#tokenWarningForMergedPRs,
+#tokenWarningForNextPlans {
+    background-color: #fee2e2;
+    border: 1px solid #fca5a5;
+    color: #dc2626;
+    padding: 0.5rem;
+    border-radius: 0.75rem;
+    margin-top: 0.5rem;
+}
+
+.dark-mode #tokenWarningForFilter,
+.dark-mode #tokenWarningForGitlabFilter,
+.dark-mode #tokenWarningForShowCommits,
+.dark-mode #onlyPrsRequiredWarningForShowCommits,
+.dark-mode #tokenWarningForMergedPRs,
+.dark-mode #tokenWarningForNextPlans {
+    background-color: #7f1d1d !important;
+    border-color: #dc2626 !important;
+    color: #fca5a5 !important;
+}
+
+/* Margin bottom utility helpers */
+.mb-1 {
+    margin-bottom: calc(var(--spacing, 0.25rem) * 1);
+}
+
+.mb-3 {
+    margin-bottom: calc(var(--spacing, 0.25rem) * 3);
+}
+
+.mb-4 {
+    margin-bottom: calc(var(--spacing, 0.25rem) * 4);
+}
+
+.mt-6 {
+    margin-top: calc(var(--spacing, 0.25rem) * 6);
+}
+
+.pt-2 {
+    padding-top: calc(var(--spacing, 0.25rem) * 2);
+}
+
+		html,
+		body {
+			margin: 0;
+			background: #eae4e4;
+			width: 100%;
+			height: 100%;
+			overflow: hidden;
+		}
+
+		body {
+			display: flex;
+		}
+
+		html.mode-sidepanel,
+		body.mode-sidepanel {
+			width: 100% !important;
+			height: 100% !important;
+			max-width: 100% !important;
+			max-height: 100% !important;
+			min-width: 360px;
+			min-height: 100% !important;
+		}
+
+		html.mode-popup,
+		body.mode-popup {
+			width: 360px !important;
+			height: 600px !important;
+			min-width: 360px;
+			max-width: 420px;
+			min-height: 600px !important;
+			max-height: 600px !important;
+			overflow: hidden !important;
+		}
+
+		#popupRoot {
+			flex: 1;
+			min-width: 360px;
+			flex-shrink: 0;
+			height: 100%;
+			overflow-y: auto;
+			overflow-x: hidden;
+			scrollbar-width: auto;
+			-ms-overflow-style: auto;
+		}
+
+		#customPlatformDropdown {
+			position: relative;
+		}
+
+		#platformDropdownList {
+			display: none;
+			padding: 0;
+			margin: 4px 0 0 0;
+			list-style: none;
+		}
+
+		#customPlatformDropdown.open #platformDropdownList {
+			display: block;
+		}
+
+		#platformDropdownBtn:focus {
+			outline: -webkit-focus-ring-color auto 1px;
+		}
+
+		/* Firefox Sidebar Fixes ONLY */
+		html.firefox-sidebar,
+		body.firefox-sidebar {
+			min-width: 100% !important;
+		}
+
+		body.firefox-sidebar #popupRoot {
+			min-width: 100% !important;
+		}
+	
+
+html,body{margin:0;padding:0;overflow:hidden;background:#f1f5f9;width:100%;height:100%;min-width:0!important;min-height:0!important;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;width:560px;height:840px;background:#f1f5f9;transform-origin:center center;flex:none;pointer-events:none;user-select:none}
+#popupRoot{position:absolute;left:24px;top:24px;width:512px;height:792px;border-radius:24px;background:#eae4e4;box-shadow:0 18px 45px -18px rgba(15,23,42,.35);min-width:0;overflow:hidden;box-sizing:border-box}
+#scrumReport{white-space:normal;font-size:13px;line-height:1.5;min-height:260px}
+#scrumReport ul{list-style:disc;padding-left:16px;margin:2px 0}
+.ln{opacity:0;transform:translateY(6px);transition:.35s ease}.ln.on{opacity:1;transform:none}
+#scrumReport .sec{margin-top:6px}#scrumReport ul ul{list-style:circle}#scrumReport>ul{list-style:none;padding-left:4px}
+.State{vertical-align:middle;display:inline-block;padding:0 4px;font-size:9px;font-weight:600;color:#fff;border-radius:3px;line-height:12px}
+.press{transform:scale(.93);filter:brightness(.85)}
+#cursor{position:absolute;left:0;top:0;width:18px;height:18px;border-radius:50%;background:rgba(37,99,235,.3);border:2px solid #2563eb;box-sizing:border-box;transition:transform .55s cubic-bezier(.4,0,.2,1),opacity .3s;transform:translate(280px,400px);z-index:50}
+</style></head>
+<body class="text-gray-800 bg-gray-50 font-sans">
+<div id="stage" aria-hidden="true"><div class="pl-1 py-2 rounded-2xl" id="popupRoot">
+<div class="bg-white px-4 py-4 mx-2 mb-2 rounded-3xl">
+<div class="flex justify-between py-0">
+<h3 class="text-3xl font-semibold cursor-pointer" id="scrumHelperHeading">Scrum Helper</h3>
+<div class="center flex justify-end">
+<div class="flex items-center">
+<button class="ml-1 p-2 rounded hover:bg-gray-200 dark:hover:bg-gray-700 transition flex items-center justify-center cursor-pointer" data-i18n-title="homeTitle" id="homeButton">
+<i class="fa fa-home text-gray-600 dark:text-gray-300"></i>
+</button>
+<button class="ml-1 p-2 rounded hover:bg-gray-200 dark:hover:bg-gray-700 transition flex items-center justify-center cursor-pointer" data-i18n-title="settingsTitle" id="settingsToggle">
+<img alt="Settings" class="cursor-pointer" id="settingsIcon" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAYAAAD0eNT6AAAAAXNSR0IArs4c6QAAIABJREFUeAHtnQnYfVPZ/78yz1OmzIQiZEiTsVCR6u16vVSGzIXS2ygqQoiQVG8SlYRMkZQxMs+KkDJPISTz2P+/v35ne87vPGfY55y1932vtb7rup7rnOecffZe67Puda97TfcNKImACHgkMDuA1QF8AsC+AH4F4AoANwG4E8DjAF4E8P+M/5gH5oV5urGVR+aVef54qwwsi5IIiIAIiIAIiEAXArMCWB/AgcXrpU4691DGxSsAbgZwZPG6KYA5u5RfH4mACIiACIhANgTY6W8B4BwALxmP5EN19lXuw1mD37dmN2bJprZVUBEQAREQgewJrAngZwCezKjT72UYkMExAN6dvVQIgAiIgAiIQLIE2PGfr06/574FLn1sAmCaZCVABRMBERABEciKwIcAXKuOv2fH3zk7cHXB64NZSYgKKwIiIAIikBSBpQCcpY6/csffaQhwtmS5pCRChREBERABEUiawPQAvlL8PafOf+TOvzQGni0kZe/idMRMSUuMCicCIiACIhA9gRVaR97KDkyvYXwV0P/Bm6OXDhVABERABEQgSQJbAXhao/6xR/29jCbOBuyQpOSoUCIgAiIgAlES4Fn2Y9Xx19bxdxoEPwUwc5SSokyLgAiIgAgkQ2BuAJeo82+s8y+NAbpFnjcZKVJBREAEREAEoiKwEIA/qfNvvPMvjQC6F14kKolRZkVABERABKInwONpd6vzN+v8SyPgLgDLRi9NKoAIiIAIiEAUBDjqvEedv3nnXxoB9wNYPArJUSZFQAREQASiJcB151vU+bvp/Esj4G8A5o9WqpRxERABERAB1wS42/8ydf7uOv/SCLgKwGyuJUiZEwEREAERiI4AA9Scqs7fbedfGgEnRydZyrAIiIAIiIBrArup83ff+ZdGwC6uJUmZEwEREAERiIbA6gCelwEQjQHAulo1GulSRkVABERABFwSmBPAHer8o+n8y1mAvwOYw6VEKVMiIAIiIAJREDhCnX90nX9pBBwWhYQpkyIgAiIgAu4IcBr5ZRkA0RoArLtV3EmVMiQCIiACIuCawOsA0N98OZrUa5wsrgbAulQSAREQAREQgUoEGHZWnX4aDLatVOO6SAREQAREIHsC08vPf1LGD902z5C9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"/>
+</button>
+<button class="ml-1 p-2 rounded hover:bg-gray-200 dark:hover:bg-gray-700 transition flex items-center justify-center cursor-pointer" data-i18n-title="mailSettingsTitle" id="mailSettingsToggle" style="display: none;">
+<i class="fa fa-envelope text-xl text-gray-600 dark:text-gray-300 cursor-pointer"></i>
+</button>
+</div>
+</div>
+</div>
+<div>
+<p class="" data-i18n="appDescription">Report your development progress by auto-fetching your Git
+					activity for a selected period
+				</p>
+</div>
+</div>
+<div class="rounded-2xl">
+<div class="border-gray-100 border-2 bg-white rounded-3xl px-4 py-4 mx-2 my-2">
+<div class="tab-content" id="reportSection">
+<div>
+<p class="font-medium text-sm" data-i18n="platformLabel">Platform</p>
+<div class="relative mt-1 mb-3" id="customPlatformDropdown">
+<input id="platformSelect" type="hidden" value=""/>
+<button class="w-full border-2 border-gray-200 bg-gray-200 rounded-xl text-gray-800 p-2 pr-8 flex items-center justify-between" id="platformDropdownBtn" type="button">
+<span class="flex items-center flex-wrap gap-2" id="platformDropdownSelected">
+<span class="text-gray-500 text-sm" data-i18n="selectPlatformPlaceholder">Select platform</span>
+</span>
+<i class="fa fa-chevron-down text-gray-500"></i>
+</button>
+<ul class="absolute left-0 right-0 w-full bg-white border-2 border-gray-200 rounded-xl mt-1 shadow-lg z-10 hidden" id="platformDropdownList">
+<li class="platform-dropdown-item cursor-pointer hover:bg-gray-100 border-b border-gray-100 last:border-b-0" data-value="github">
+<div class="platform-dropdown-row flex items-center justify-between w-full">
+<div class="flex items-center gap-2">
+<input class="platform-checkbox platform-circular-checkbox pointer-events-none" id="platformCheck-github" type="checkbox"/>
+<i class="fab fa-github text-lg"></i> <span class="font-medium text-sm">GitHub</span>
+</div>
+</div>
+<div class="dropdown-username-container mt-1 mb-1 hidden w-full" id="dropdown-githubUsernameContainer">
+<input class="dropdown-username-input w-full border-2 border-gray-200 bg-gray-200 rounded-xl text-gray-800 p-2 mt-1 mb-1 text-sm" data-i18n-placeholder="dropdownGithubUsernamePlaceholder" id="dropdown-githubUsername" placeholder="GitHub username" type="text"/>
+</div>
+</li>
+<li class="platform-dropdown-item cursor-pointer hover:bg-gray-100 border-b border-gray-100 last:border-b-0" data-value="gitlab">
+<div class="platform-dropdown-row flex items-center justify-between w-full">
+<div class="flex items-center gap-2">
+<input class="platform-checkbox platform-circular-checkbox pointer-events-none" id="platformCheck-gitlab" type="checkbox"/>
+<i class="fab fa-gitlab text-lg"></i> <span class="font-medium text-sm">GitLab</span>
+</div>
+</div>
+<div class="dropdown-username-container mt-1 mb-1 hidden w-full" id="dropdown-gitlabUsernameContainer">
+<input class="dropdown-username-input w-full border-2 border-gray-200 bg-gray-200 rounded-xl text-gray-800 p-2 mt-1 mb-1 text-sm" data-i18n-placeholder="dropdownGitlabUsernamePlaceholder" id="dropdown-gitlabUsername" placeholder="GitLab username" type="text"/>
+</div>
+</li>
+<li class="platform-dropdown-item cursor-pointer hover:bg-gray-100" data-value="codeberg">
+<div class="platform-dropdown-row flex items-center justify-between w-full">
+<div class="flex items-center gap-2">
+<input class="platform-checkbox platform-circular-checkbox pointer-events-none" id="platformCheck-codeberg" type="checkbox"/>
+<svg class="w-[15px] h-[15px] fill-current shrink-0" height="15" role="img" style="width: 15px; height: 15px; flex-shrink: 0; fill: currentColor;" viewbox="0 0 24 24" width="15" xmlns="http://www.w3.org/2000/svg">
+<title>Codeberg</title>
+<path d="M11.999.747A11.974 11.974 0 0 0 0 12.75c0 2.254.635 4.465 1.833 6.376L11.837 6.19c.072-.092.251-.092.323 0l4.178 5.402h-2.992l.065.239h3.113l.882 1.138h-3.674l.103.374h3.86l.777 1.003h-4.358l.135.483h4.593l.695.894h-5.038l.165.589h5.326l.609.785h-5.717l.182.65h6.038l.562.727h-6.397l.183.65h6.717A12.003 12.003 0 0 0 24 12.75 11.977 11.977 0 0 0 11.999.747zm3.654 19.104.182.65h5.326c.173-.204.353-.433.513-.65zm.385 1.377.18.65h3.563c.233-.198.485-.428.712-.65zm.383 1.377.182.648h1.203c.356-.204.685-.412 1.042-.648z"></path>
+</svg> <span class="font-medium text-sm">Codeberg</span>
+</div>
+</div>
+<div class="dropdown-username-container mt-1 mb-1 hidden w-full" id="dropdown-codebergUsernameContainer">
+<input class="dropdown-username-input w-full border-2 border-gray-200 bg-gray-200 rounded-xl text-gray-800 p-2 mt-1 mb-1 text-sm" data-i18n-placeholder="dropdownCodebergUsernamePlaceholder" id="dropdown-codebergUsername" placeholder="Codeberg username" type="text"/>
+</div>
+</li>
+</ul>
+</div>
+</div>
+<div class="mt-3">
+<div class="flex">
+<p class="font-medium text-sm" data-i18n="projectNameLabel">Project name (used in email
+								subject)</p>
+<span class="tooltip-container ml-2">
+<i class="fa fa-question-circle question-icon"></i>
+<span class="tooltip-bubble" data-i18n="projectNameTooltip">
+									This project name will appear in the subject line of your email as part of:
+									"[Scrum] Project name - Date”. Leave blank to skip.
+								</span>
+</span>
+</div>
+<input class="w-full border-2 border-gray-200 bg-gray-200 rounded-xl text-gray-800 p-2 mt-1" data-i18n-placeholder="projectNamePlaceholder" id="projectName" type="text"/>
+</div>
+<div class="mt-3">
+<p class="font-medium text-sm" data-i18n="contributionsLabel">Fetch your contributions:</p>
+<div class="timeframe-container mt-1">
+<div class="flex gap-2" id="customDateContainer">
+<div>
+<label class="flex items-center font-medium text-xs mb-0.5" data-i18n="startDateLabel" for="startingDate">From:</label>
+<input class="border-2 border-gray-200 bg-gray-200 rounded-xl p-1 text-xs w-[94px]" id="startingDate" type="date"/>
+</div>
+<div>
+<label class="flex items-center font-medium text-xs mb-0.5" data-i18n="endDateLabel" for="endingDate">To:</label>
+<input class="border-2 border-gray-200 bg-gray-200 rounded-xl p-1 text-xs w-[94px]" id="endingDate" type="date"/>
+</div>
+</div>
+<div class="timeframe-presets">
+<div class="flex items-center gap-[2px]">
+<input class="form-radio m-0" id="yesterdayContribution" name="timeframe" type="radio"/>
+<label class="font-medium text-xs whitespace-nowrap cursor-pointer" data-i18n="last1DayLabel" for="yesterdayContribution">Previous day</label>
+</div>
+<div class="flex items-center gap-[2px]">
+<input class="form-radio m-0" id="weeklyContribution" name="timeframe" type="radio"/>
+<label class="font-medium text-xs whitespace-nowrap cursor-pointer" data-i18n="lastWeekLabel" for="weeklyContribution">Previous week</label>
+</div>
+</div>
+</div>
+</div>
+<details class="group mt-4 mb-4">
+<summary class="flex items-center justify-between cursor-pointer list-none font-medium text-sm outline-none select-none pr-1 mt-3">
+<span data-i18n="advancedFiltersLabel">Advanced options</span>
+<i class="fa fa-chevron-down text-gray-500 w-4 text-center transition-transform duration-200 group-open:-rotate-180"></i>
+</summary>
+<div class="mt-4 border-l-2 border-gray-200 ml-1 pl-4">
+<div class="my-2 flex items-center gap-2">
+<input checked="" class="form-checkbox text-blue-600" id="showOpenLabel" type="checkbox"/>
+<label class="font-medium text-sm" data-i18n="showOpenClosedLabel" for="showOpenLabel" id="checkboxLabel">Show PRs labels</label>
+<span class="tooltip-container">
+<i class="fa fa-question-circle question-icon"></i>
+<span class="tooltip-bubble" data-i18n="showOpenClosedTooltip">
+										If checked, the report will display status labels for PRs and issues (e.g.,
+										Open, Draft, Merged, Closed).
+									</span>
+</span>
+</div>
+<div class="my-4">
+<div class="flex items-center gap-2">
+<input checked="" class="form-checkbox text-blue-600" id="onlyIssues" type="checkbox"/>
+<label class="font-medium text-sm" data-i18n="onlyIssuesLabel" for="onlyIssues">
+										Include issues in the report
+									</label>
+<span class="tooltip-container">
+<i class="fa fa-question-circle question-icon"></i>
+<span class="tooltip-bubble" data-i18n="onlyIssuesTooltip">
+											If checked, the report will include issues created or assigned to the user.
+										</span>
+</span>
+</div>
+</div>
+<div class="my-4">
+<div class="flex items-center gap-2">
+<input checked="" class="form-checkbox text-blue-600" id="onlyPRs" type="checkbox"/>
+<label class="font-medium text-sm" data-i18n="onlyPRsLabel" for="onlyPRs">
+										Include open PRs/ draft PRs in the report
+									</label>
+<span class="tooltip-container">
+<i class="fa fa-question-circle question-icon"></i>
+<span class="tooltip-bubble" data-i18n="onlyPRsTooltip">
+											If checked, the report will include only open or draft PRs created by you.
+										</span>
+</span>
+</div>
+</div>
+<div class="my-4 githubGitlabOnlySection">
+<div class="flex items-center gap-2">
+<input checked="" class="form-checkbox text-blue-600" id="onlyRevPRs" type="checkbox"/>
+<label class="font-medium text-sm" data-i18n="onlyRevPRsLabel" for="onlyRevPRs">
+										Include reviewed PRs in the report
+									</label>
+<span class="tooltip-container">
+<i class="fa fa-question-circle question-icon"></i>
+<span class="tooltip-bubble" data-i18n="onlyRevPRsTooltip">
+											If checked, the report will include PRs reviewed by you. A GitHub token is
+											required to verify actual review activity within the selected date range.
+										</span>
+</span>
+</div>
+</div>
+<div class="my-4">
+<div class="flex items-center gap-2">
+<input checked="" class="form-checkbox text-blue-600" id="onlyMergedPRs" type="checkbox"/>
+<label class="font-medium text-sm" data-i18n="onlyMergedPRsLabel" for="onlyMergedPRs">
+										Include merged PRs in the report
+									</label>
+<span class="tooltip-container">
+<i class="fa fa-question-circle question-icon"></i>
+<span class="tooltip-bubble" data-i18n="onlyMergedPRsTooltip">
+											If checked, the report will include merged PRs. Adding a GitHub token in
+											settings is recommended to fetch accurate and all merged PR status.
+										</span>
+</span>
+</div>
+<div class="hidden text-xs text-red-600 p-2 bg-red-50 border border-red-200 rounded-xl mt-2" id="tokenWarningForMergedPRs">
+<span data-i18n="tokenRequiredMergedPRsWarning">A GitHub token is recommended to
+										fetch accurate merged PRs. Please add one in settings.</span>
+</div>
+</div>
+<div class="my-4 githubGitlabCodebergOnlySection">
+<div class="flex items-center gap-2">
+<input checked="" class="form-checkbox text-blue-600" id="showCommits" type="checkbox"/>
+<label class="font-medium text-sm" data-i18n="showCommitsLabel" for="showCommits" id="showCommitsLabel">Show commits on open PRs/ draft PRs</label>
+<span class="tooltip-container">
+<i class="fa fa-question-circle question-icon"></i>
+<span class="tooltip-bubble" data-i18n="showCommitsTooltip">
+											If checked, the report will show commits on open or draft PRs. A GitHub
+											token is required.
+										</span>
+</span>
+</div>
+<div class="hidden text-xs text-red-600 p-2 bg-red-50 border border-red-200 rounded-xl mt-2" id="tokenWarningForShowCommits">
+<span data-i18n="tokenRequiredShowCommitsWarning">A GitHub token is required to show
+										commits
+										on open or draft PRs. Please add one in the settings.</span>
+</div>
+<div class="hidden text-xs text-red-600 p-2 bg-red-50 border border-red-200 rounded-xl mt-2" id="onlyPrsRequiredWarningForShowCommits">
+<span data-i18n="onlyPrsRequiredShowCommitsWarning">Please check the 'Include
+										open/draft PRs in the report' filter to show commits.</span>
+</div>
+</div>
+<div class="my-4 githubGitlabCodebergOnlySection">
+<div class="flex items-center gap-2">
+<input checked="" class="form-checkbox text-blue-600" id="includeNextPlans" type="checkbox"/>
+<label class="font-medium text-sm" data-i18n="includeNextPlansLabel" for="includeNextPlans">
+										Include assigned open issues to email question 2
+									</label>
+<span class="tooltip-container">
+<i class="fa fa-question-circle question-icon"></i>
+<span class="tooltip-bubble" data-i18n="includeNextPlansTooltip">
+											Select and add them to question 2 in the email. A GitHub token is required.
+										</span>
+</span>
+</div>
+<div class="hidden text-xs text-red-600 p-2 bg-red-50 border border-red-200 rounded-xl mt-2" id="tokenWarningForNextPlans">
+<span data-i18n="tokenRequiredNextPlansWarning">A GitHub token is required to fetch
+										assigned issues. Please add one in the settings.</span>
+</div>
+<div class="hidden" id="assignedIssuesSelector"></div>
+</div>
+</div>
+</details>
+<div class="hidden text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2 my-2 flex items-center gap-1.5" id="regenerateNotice">
+<i class="fa fa-info-circle"></i>
+<span data-i18n="regenerateNoticeText">Option changed. Please regenerate the report to apply the
+							changes.</span>
+</div>
+<div>
+<div>
+<h6 class="text-base font-semibold mt-2" data-i18n="scrumReportLabel">Scrum report</h6>
+<div class="min-h-[200px] overflow-y-auto whitespace-pre-wrap border-2 border-gray-200 bg-gray-100 rounded-xl text-gray-800 p-2 my-2" contenteditable="true" id="scrumReport">
+</div>
+</div>
+<div class="scrum-actions my-2 flex gap-2" id="scrumActionsRow">
+<div class="tooltip-container">
+<button class="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-3.5 rounded" id="generateReport">
+<i class="fa fa-refresh"></i> <span data-i18n="generateReportButton">Generate</span>
+</button>
+<span class="shortcut-tooltip" id="generateReportTooltipText">Ctrl+G</span>
+</div>
+<div class="tooltip-container">
+<button class="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-3.5 rounded" id="insertInEmail">
+<i class="fa fa-envelope"></i> <span data-i18n="insertInEmailButton">Insert to
+										email</span>
+</button>
+<span class="shortcut-tooltip" id="insertInEmailTooltipText">Ctrl+Shift+M</span>
+</div>
+<div class="tooltip-container">
+<button class="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded" disabled="" id="copyReport">
+<i class="fa fa-copy"></i> <span data-i18n="copyReportButton">Copy</span>
+</button>
+<span class="shortcut-tooltip" id="copyReportTooltipText">Ctrl+Shift+Y</span>
+</div>
+<div class="tooltip-container" id="sendReportEmailContainer" style="display: none;">
+<button class="flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded" disabled="" id="sendReportEmail">
+<i class="fa fa-paper-plane"></i> <span data-i18n="sendEmailButton">Send
+										email</span>
+</button>
+</div>
+</div>
+<div class="hidden text-xs text-yellow-800 p-2 bg-yellow-50 border border-yellow-200 rounded-xl mt-2 flex items-center justify-between" id="rateLimitWarning">
+<span data-i18n="rateLimitWarningMessage" id="rateLimitWarningText">Some data may be missing
+								due to GitHub rate limit. Please add or check your GitHub token in settings.</span>
+<button class="text-yellow-800 hover:text-yellow-900 font-bold ml-2 bg-transparent border-none cursor-pointer text-sm" id="closeRateLimitWarning">×</button>
+</div>
+</div>
+
+</div>
+
+
+</div>
+<div class="bg-white rounded-3xl mx-2 my-2 p-4 border border-gray-100 shadow-sm">
+<div class="flex items-center justify-center space-x-3">
+<a class="bg-blue-50 hover:bg-blue-100 text-blue-600 transition-all duration-200 rounded-lg px-4 py-2 flex items-center space-x-2 gap-2" href="https://github.com/fossasia/scrum_helper" rel="noopener noreferrer" target="_blank">
+<i class="fa fa-code text-sm pl-1"></i>
+<span class="text-sm font-medium" data-i18n="viewCodeButton">View code</span>
+</a>
+<a class="bg-blue-50 hover:bg-blue-100 text-blue-600 transition-all duration-200 rounded-lg px-4 py-2 flex items-center space-x-2 gap-2" href="https://github.com/fossasia/scrum_helper/issues" rel="noopener noreferrer" target="_blank">
+<i class="fa fa-bug text-sm"></i>
+<span class="text-sm font-medium" data-i18n="reportIssueButton">Report issue</span>
+</a>
+</div>
+</div>
+<div class="mt-3 pt-3 border-t border-gray-200 flex justify-center items-center">
+<p class="text-xs text-gray-600 text-center">
+					Made with ❤️ by <a class="font-bold hover:text-blue-600" href="https://fossasia.org" id="fossasiaLink" rel="noopener noreferrer" target="_blank">FOSSASIA</a> •
+					<span class="text-gray-500 dark:text-gray-300">v2.1.5</span>
+</p>
+</div>
+</div>
+</div><div id="cursor"></div></div>
+<script>
+const $=id=>document.getElementById(id), sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const root=$('popupRoot'), stage=$('stage'), cur=$('cursor'), report=$('scrumReport');
+const fit=()=>stage.style.transform=`scale(${Math.min(innerWidth/560,innerHeight/840)})`; addEventListener('resize',fit); fit();
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const boxes=['showOpenLabel','onlyIssues','onlyPRs','onlyRevPRs','onlyMergedPRs','showCommits'];
+const details=document.querySelector('details');
+const selected=$('platformDropdownSelected'), placeholder=selected.innerHTML;
+const list=$('platformDropdownList');
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return iso(d)};
+const tag=(t,c)=>`<span class="State" style="background:${c}">${t}</span>`;
+report.removeAttribute('contenteditable');
+const ST={open:'#2cbe4e',draft:'#808080',merged:'#6f42c1',done:'#6f42c1',closed:'#d73a49'};
+const st=k=>tag(k==='done'?'closed':k,ST[k]);
+const head=t=>`<div class="ln sec"><b>${t}</b></div>`;
+const project=(name,items)=>`<li><div class="ln"><i><b>(${name})</b></i></div><ul>${items.map(i=>`<li class="ln">${i}</li>`).join('')}</ul></li>`;
+const commits=c=>`<ul>${c.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+const REPORT=head('1. What did I do last week?')
++head('Issues:')+'<ul>'
++project('scrum_helper',[`Opened Issue(#112) - Report not copied on Firefox ${st('open')}`,`Updated Issue(#97) - Wrong dates in weekly preset ${st('done')}`])
++project('eventyay',[`Opened Issue(#58) - Add session filter ${st('open')}`])+'</ul>'
++head('Pull Requests:')+'<ul>'
++project('scrum_helper',[`Made PR - #118 (Animated hero demo) ${st('open')}${commits(['Add popup animation','Fix mobile layout'])}`,`Made PR - #115 (GitLab token check) ${st('draft')}`,`Updated PR - #101 (Fix date range bug) ${st('merged')}`])
++project('eventyay',[`Made PR - #64 (Update setup docs) ${st('merged')}`])+'</ul>'
++head('Reviewed Pull Requests:')+'<ul>'
++project('scrum_helper',[`#109 (Dark mode toggle) ${st('open')}`])+'</ul>'
++head('2. What do I plan to do this week?')
++'<ul>'+project('scrum_helper',[`Work on Issue - #112 (Report not copied on Firefox) ${st('open')}`])+'</ul>'
++head('3. What is blocking me from making progress?')
++'<div class="ln">No Blocker at the moment</div>';
+const topOf=el=>(el.getBoundingClientRect().top-root.getBoundingClientRect().top)/(stage.getBoundingClientRect().width/560)+root.scrollTop;
+async function scrollToY(y){root.scrollTo({top:y,behavior:'smooth'});await sleep(650)}
+// Keeps the report action buttons in view inside #popupRoot as the report grows taller.
+// Scoped to root (never scrollIntoView/window) so the parent landing page never scrolls.
+function keepActionsVisible(){
+  const actions=$('scrumActionsRow'); if(!actions) return;
+  const rootRect=root.getBoundingClientRect(), actRect=actions.getBoundingClientRect();
+  const overflow=actRect.bottom-rootRect.bottom;
+  if(overflow>0) root.scrollTo({top:root.scrollTop+overflow+16,behavior:'smooth'});
+}
+async function point(el){
+  const s=stage.getBoundingClientRect(), r=el.getBoundingClientRect(), k=s.width/560;
+  cur.style.transform=`translate(${(r.left-s.left)/k+Math.min(r.width/k/2,60)-9}px,${(r.top-s.top)/k+r.height/k/2-9}px)`;
+  await sleep(650);
+}
+function reset(){
+  list.classList.add('hidden'); $('customPlatformDropdown').classList.remove('open');
+  selected.innerHTML=placeholder; $('projectName').value=''; details.open=false;
+  $('weeklyContribution').checked=false; $('yesterdayContribution').checked=true;
+  $('startingDate').value=$('endingDate').value=ago(1);
+  boxes.forEach(b=>$(b).checked=false); $('includeNextPlans').checked=false; report.innerHTML=''; root.scrollTop=0;
+}
+const chosen='<span class="flex items-center gap-2 text-sm"><i class="fab fa-github"></i> GitHub</span>';
+function finalState(){reset(); selected.innerHTML=chosen; $('projectName').value='Scrum Helper';
+  $('weeklyContribution').checked=true; $('startingDate').value=ago(7); boxes.forEach(b=>$(b).checked=true);
+  report.innerHTML=REPORT; report.querySelectorAll('.ln').forEach(l=>l.classList.add('on')); cur.style.opacity=0;
+  root.scrollTop=topOf(report)-44;}
+async function run(){
+  for(;;){
+    reset(); cur.style.opacity=1; await sleep(700);
+    await point($('platformDropdownBtn')); list.classList.remove('hidden'); $('customPlatformDropdown').classList.add('open'); await sleep(500);
+    await point(list.querySelector('[data-value="github"] .platform-dropdown-row')); $('platformCheck-github').checked=true; await sleep(350);
+    list.classList.add('hidden'); $('customPlatformDropdown').classList.remove('open'); selected.innerHTML=chosen;
+    await point($('projectName')); for(const c of 'Scrum Helper'){$('projectName').value+=c; await sleep(65)}
+    await point($('weeklyContribution')); $('weeklyContribution').checked=true; $('startingDate').value=ago(7); await sleep(500);
+    await point(details.querySelector('summary')); details.open=true; await scrollToY(250);
+    for(const b of boxes){await point($(b)); $(b).checked=true; await sleep(120)}
+    await point(details.querySelector('summary')); details.open=false; await sleep(200);
+    await scrollToY(topOf($('generateReport'))-600);
+    await sleep(100);
+    const btn=$('generateReport'), ico=btn.querySelector('i');
+    await point(btn); btn.classList.add('press'); await sleep(180); btn.classList.remove('press');
+    ico.classList.add('fa-spin'); await sleep(900); ico.classList.remove('fa-spin'); cur.style.opacity=0;
+    report.innerHTML=REPORT; await scrollToY(topOf(report)-44);
+    for(const l of report.querySelectorAll('.ln')){l.classList.add('on'); keepActionsVisible(); await sleep(260)}
+    keepActionsVisible();
+    await sleep(5000);
+  }
+}
+still?finalState():run();
+</script>
+</body></html>
