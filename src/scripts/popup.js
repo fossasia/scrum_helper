@@ -3183,8 +3183,18 @@ document.querySelectorAll('input[name="timeframe"]').forEach((radio) => {
 			this.disabled = true;
 
 			try {
-				// Clear all caches
-				const keysToRemove = ['githubCache', 'repoCache', 'gitlabRepoCache', 'gitlabCache', 'codebergCache'];
+				// Invalidate any in-flight report generation before clearing caches/state
+				window.scrumReportGenerationEpoch = (window.scrumReportGenerationEpoch || 0) + 1;
+				// Clear all caches and persisted report HTML/identity state
+				const persistedKeys = window.reportIdentityUtils?.persistedReportStorageKeys || [];
+				const keysToRemove = [
+					'githubCache',
+					'repoCache',
+					'gitlabRepoCache',
+					'gitlabCache',
+					'codebergCache',
+					...persistedKeys,
+				];
 				await browser.storage.local.remove(keysToRemove);
 
 				// Clear in-memory cache for all active platforms

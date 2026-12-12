@@ -1098,8 +1098,14 @@ async function githubFetchCommits(prs, githubToken, startDate, endDate) {
 		body: JSON.stringify({ query }),
 	});
 	log('githubFetchCommits response status:', res.status);
+	if (!res.ok) {
+		throw new Error(`GitHub GraphQL error: ${res.status} ${res.statusText}`);
+	}
 	const data = await res.json();
 	log('githubFetchCommits response data:', data);
+	if (Array.isArray(data?.errors) && data.errors.length > 0) {
+		throw new Error(data.errors[0]?.message || 'GitHub GraphQL error');
+	}
 	const commitMap = {};
 	prs.forEach((pr, idx) => {
 		const prData = data.data && data.data[`pr${idx}`] && data.data[`pr${idx}`].pullRequest;

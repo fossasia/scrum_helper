@@ -244,6 +244,7 @@ class GitLabHelper {
 		const isCacheKeyMatch = this.cache.cacheKey === cacheKey;
 
 		if (this.cache.data && isCacheFresh && isCacheKeyMatch) {
+			this.lastFetchIncomplete = false;
 			return this.cache.data;
 		}
 
@@ -259,6 +260,7 @@ class GitLabHelper {
 
 		this.cache.fetching = true;
 		this.cache.cacheKey = cacheKey;
+		this.lastFetchIncomplete = false;
 
 		// Build headers with optional token
 		const headers = {};
@@ -274,6 +276,7 @@ class GitLabHelper {
 			let allMergeRequests = [];
 			let allIssues = [];
 			let finalUser = null;
+			let hasPartialFailure = false;
 
 			const groups = parseGitlabGroups(orgName);
 			if (groups.length > 0) {
@@ -296,6 +299,8 @@ class GitLabHelper {
 					if (groupProjectsRes.ok) {
 						const projects = await groupProjectsRes.json();
 						allProjects.push(...projects);
+					} else {
+						hasPartialFailure = true;
 					}
 
 					// Fetch group merge requests
@@ -305,6 +310,8 @@ class GitLabHelper {
 					if (groupMRsRes.ok) {
 						const mrs = await groupMRsRes.json();
 						allMergeRequests.push(...mrs);
+					} else {
+						hasPartialFailure = true;
 					}
 
 					// Fetch group issues
@@ -314,6 +321,8 @@ class GitLabHelper {
 					if (groupIssuesRes.ok) {
 						const issues = await groupIssuesRes.json();
 						allIssues.push(...issues);
+					} else {
+						hasPartialFailure = true;
 					}
 				}
 
@@ -508,11 +517,14 @@ class GitLabHelper {
 						if (projectMRsRes.ok) {
 							const projectMRs = await projectMRsRes.json();
 							allMergeRequests = allMergeRequests.concat(projectMRs);
+						} else {
+							hasPartialFailure = true;
 						}
 						// Add small delay to avoid rate limiting
 						await new Promise((resolve) => setTimeout(resolve, 100));
 					} catch (error) {
 						if (error?.rateLimited) throw error;
+						hasPartialFailure = true;
 						console.error(`Error fetching MRs for project ${project.name}:`, error);
 					}
 				}
@@ -526,11 +538,14 @@ class GitLabHelper {
 						if (projectIssuesRes.ok) {
 							const projectIssues = await projectIssuesRes.json();
 							allIssues = allIssues.concat(projectIssues);
+						} else {
+							hasPartialFailure = true;
 						}
 						// Add small delay to avoid rate limiting
 						await new Promise((resolve) => setTimeout(resolve, 100));
 					} catch (error) {
 						if (error?.rateLimited) throw error;
+						hasPartialFailure = true;
 						console.error(`Error fetching issues for project ${project.name}:`, error);
 					}
 				}
@@ -566,11 +581,14 @@ class GitLabHelper {
 									messageHeadline: commit.title || commit.message,
 									committedDate: commit.committed_date || commit.created_at || commit.authored_date,
 								}));
+						} else {
+							hasPartialFailure = true;
 						}
 						// Add small delay to avoid rate limiting
 						await new Promise((resolve) => setTimeout(resolve, 100));
 					} catch (error) {
 						if (error?.rateLimited) throw error;
+						hasPartialFailure = true;
 						console.error(`Error fetching commits for GitLab MR ${mr.iid}:`, error);
 					}
 				}
@@ -583,11 +601,16 @@ class GitLabHelper {
 				issues: allIssues,
 				comments: [],
 			};
-			// Cache the data
-			this.cache.data = gitlabData;
-			this.cache.timestamp = Date.now();
-
-			await this.saveToStorage(gitlabData);
+			this.lastFetchIncomplete = hasPartialFailure;
+			if (!hasPartialFailure) {
+				// Cache the data
+				this.cache.data = gitlabData;
+				this.cache.timestamp = Date.now();
+				await this.saveToStorage(gitlabData);
+			} else {
+				this.cache.data = null;
+				this.cache.timestamp = 0;
+			}
 
 			// Resolve queued calls
 			this.cache.queue.forEach(({ resolve }) => {

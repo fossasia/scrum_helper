@@ -243,6 +243,7 @@ function logRedaction(items) {
 let refreshButton_Placed = false;
 window.hasInjectedContent = false;
 let scrumGenerationInProgress = false;
+let activeGenerationEpoch = 0;
 
 let orgName = '';
 let platform = 'github';
@@ -411,6 +412,17 @@ function allIncluded(outputTarget = 'email') {
 		return;
 	}
 	scrumGenerationInProgress = true;
+	const runEpoch = (window.scrumReportGenerationEpoch = (window.scrumReportGenerationEpoch || 0) + 1);
+	activeGenerationEpoch = runEpoch;
+
+	function releaseGenerationLockIfCurrent(btn) {
+		if (activeGenerationEpoch === runEpoch) {
+			if (btn && outputTarget === 'popup') {
+				setGenerateButtonState(btn, false);
+			}
+			scrumGenerationInProgress = false;
+		}
+	}
 	window.githubRateLimitExceeded = false;
 	window.githubRateLimitFailed = false;
 	window.rateLimitResetByPlatform = {};
@@ -473,6 +485,7 @@ function allIncluded(outputTarget = 'email') {
 	let onlyMergedPRs = false;
 	let includeBlockers = true;
 	let includeNextPlans = true;
+	let hasIncompleteReportData = false;
 
 	const pr_open_button =
 		'<div style="vertical-align:middle;display: inline-block;padding: 0px 4px;font-size:9px;font-weight: 600;color: #fff;text-align: center;background-color: #2cbe4e;border-radius: 3px;line-height: 12px;margin-bottom: 2px;"  class="State State--green">open</div>';
@@ -764,6 +777,9 @@ function allIncluded(outputTarget = 'email') {
 										items.gitlabToken || gitlabToken,
 										items.gitlabGroupName || '',
 									);
+									if (window.gitlabHelper.lastFetchIncomplete) {
+										hasIncompleteReportData = true;
+									}
 									const mapped = window.gitlabHelper.mapGitLabReportData(raw);
 									const issues = mapped?.githubIssuesData?.items || [];
 									const mrs = mapped?.githubPrsReviewData?.items || [];
@@ -791,6 +807,9 @@ function allIncluded(outputTarget = 'email') {
 										items.codebergToken || codebergToken,
 										showCommits,
 									);
+									if (window.codebergHelper.lastFetchIncomplete) {
+										hasIncompleteReportData = true;
+									}
 									const mapped = window.codebergHelper.mapCodebergReportData(raw);
 									const issues = mapped?.githubIssuesData?.items || [];
 									const prs = mapped?.githubPrsReviewData?.items || [];
@@ -814,8 +833,14 @@ function allIncluded(outputTarget = 'email') {
 						const successful = settled.filter((r) => r.status === 'fulfilled').map((r) => r.value);
 						const failures = settled.filter((r) => r.status === 'rejected').map((r) => r.reason);
 
+						if (runEpoch !== window.scrumReportGenerationEpoch) {
+							releaseGenerationLockIfCurrent(generateBtn);
+							return;
+						}
+
 						if (successful.length === 0) {
 							if (outputTarget === 'popup') {
+								window.reportIdentityUtils?.clearPersistedReportState?.(chrome.storage.local);
 								handleReportFetchFailures(failures, true);
 							}
 							if (generateBtn) setGenerateButtonState(generateBtn, false);
@@ -824,6 +849,7 @@ function allIncluded(outputTarget = 'email') {
 						}
 
 						if (failures.length > 0) {
+							hasIncompleteReportData = true;
 							console.warn('Some platforms failed to fetch report data:', failures);
 							if (outputTarget === 'popup') {
 								handleReportFetchFailures(failures);
@@ -862,11 +888,26 @@ function allIncluded(outputTarget = 'email') {
 							subjectForEmail = `[Scrum]${project ? ' - ' + project : ''} - ${dateCode}`;
 						}
 
+						if (runEpoch !== window.scrumReportGenerationEpoch) {
+							releaseGenerationLockIfCurrent(generateBtn);
+							return;
+						}
+						if (hasIncompleteReportData && outputTarget === 'popup') {
+							window.reportIdentityUtils?.clearPersistedReportState?.(chrome.storage.local);
+						}
+
 						await processGithubData(combinedData, outputTarget === 'email', subjectForEmail);
 						scrumGenerationInProgress = false;
 					} catch (err) {
 						console.error('Report generation fetch failed:', err);
+						if (runEpoch !== window.scrumReportGenerationEpoch) {
+							releaseGenerationLockIfCurrent(generateBtn);
+							return;
+						}
 						if (outputTarget === 'popup') {
+							if (hasIncompleteReportData || window.githubRateLimitFailed) {
+								window.reportIdentityUtils?.clearPersistedReportState?.(chrome.storage.local);
+							}
 							if (generateBtn) setGenerateButtonState(generateBtn, false);
 							if (!err?.handledInPopup) {
 								const ErrMessage = `${err?.message || 'Error generating scrum report.'}`;
@@ -939,6 +980,9 @@ function allIncluded(outputTarget = 'email') {
 	}
 
 	function saveToStorage(data, subject = null) {
+		if (runEpoch !== window.scrumReportGenerationEpoch) {
+			return Promise.resolve(false);
+		}
 		const cacheData = {
 			data: data,
 			cacheKey: githubCache.cacheKey,
@@ -1373,22 +1417,27 @@ function allIncluded(outputTarget = 'email') {
 				throw new Error(errMsg);
 			}
 
+			let hasMalformedSearchResponse = false;
 			try {
 				githubIssuesData = issuesRes.ok ? await issuesRes.json() : { items: [] };
 			} catch (e) {
+				if (issuesRes.ok) hasMalformedSearchResponse = true;
 				githubIssuesData = { items: [] };
 			}
 			try {
 				githubPrsReviewData = prRes.ok ? await prRes.json() : { items: [] };
 			} catch (e) {
+				if (prRes.ok) hasMalformedSearchResponse = true;
 				githubPrsReviewData = { items: [] };
 			}
 			try {
 				githubUserData = userRes.ok ? await userRes.json() : {};
 			} catch (e) {
+				if (userRes.ok) hasMalformedSearchResponse = true;
 				githubUserData = {};
 			}
 
+			let hasCommitFetchError = false;
 			if (githubIssuesData && githubIssuesData.items) {
 				log('Fetched githubIssuesData:', githubIssuesData.items.length, 'items');
 				// Collect only open PRs for commit fetching
@@ -1443,6 +1492,7 @@ function allIncluded(outputTarget = 'email') {
 							}
 						});
 					} catch (commitErr) {
+						hasCommitFetchError = true;
 						logError('Failed to fetch commits for open PRs:', commitErr);
 					}
 				}
@@ -1452,7 +1502,9 @@ function allIncluded(outputTarget = 'email') {
 			const hasFailedRateLimitedRequest =
 				Boolean(window.githubRateLimitFailed) ||
 				(window.githubRateLimitExceeded && (!userCheckRes.ok || !issuesRes.ok || !prRes.ok));
-			if (!hasFailedRateLimitedRequest) {
+			const hasIncompleteGithubData =
+				hasFailedRateLimitedRequest || hasCommitFetchError || hasMalformedSearchResponse;
+			if (!hasIncompleteGithubData) {
 				githubCache.data = { githubIssuesData, githubPrsReviewData, githubUserData };
 				githubCache.timestamp = Date.now();
 				await saveToStorage(githubCache.data);
@@ -1468,6 +1520,7 @@ function allIncluded(outputTarget = 'email') {
 				return githubCache.data;
 			}
 
+			hasIncompleteReportData = true;
 			const partialData = { githubIssuesData, githubPrsReviewData, githubUserData };
 			githubCache.data = null;
 			githubCache.timestamp = 0;
@@ -1510,7 +1563,9 @@ function allIncluded(outputTarget = 'email') {
 				}
 				setGenerateButtonState(generateBtn, false);
 			}
-			scrumGenerationInProgress = false;
+			if (activeGenerationEpoch === runEpoch) {
+				scrumGenerationInProgress = false;
+			}
 			throw err;
 		} finally {
 			githubCache.fetching = false;
@@ -2115,6 +2170,10 @@ function allIncluded(outputTarget = 'email') {
 		const content = contentParts.join('<br>\n');
 
 		if (outputTarget === 'popup') {
+			if (runEpoch !== window.scrumReportGenerationEpoch) {
+				releaseGenerationLockIfCurrent(document.getElementById('generateReport'));
+				return;
+			}
 			const scrumReport = document.getElementById('scrumReport');
 			if (scrumReport) {
 				log('Found popup div, updating content');
@@ -2167,7 +2226,8 @@ function allIncluded(outputTarget = 'email') {
 							cacheKeys: platformCacheKeys,
 						}) ?? null;
 
-					chrome.storage.local.set({
+					const isIncompleteReport = Boolean(hasIncompleteReportData || window.githubRateLimitFailed);
+					const reportPayload = {
 						lastScrumReportHtml: content,
 						lastScrumReportPlatform: reportPlatform,
 						lastScrumReportCacheKey: cacheKey,
@@ -2176,7 +2236,18 @@ function allIncluded(outputTarget = 'email') {
 						[`${reportPlatform}LastScrumReportCacheKey`]: cacheKey,
 						[`${reportPlatform}LastScrumReportUsername`]: platformUsername,
 						lastScrumReportIdentity: combinedIdentity,
-					});
+					};
+					if (window.reportIdentityUtils?.persistPopupReportState) {
+						window.reportIdentityUtils.persistPopupReportState({
+							isIncomplete: isIncompleteReport,
+							payload: reportPayload,
+							storageArea: chrome.storage.local,
+						});
+					} else if (isIncompleteReport) {
+						chrome.storage.local.remove(Object.keys(reportPayload));
+					} else {
+						chrome.storage.local.set(reportPayload);
+					}
 				} catch (e) {
 					// ignore
 				}
@@ -2244,6 +2315,9 @@ function allIncluded(outputTarget = 'email') {
 				return;
 			}
 			setTimeout(() => {
+				if (runEpoch !== window.scrumReportGenerationEpoch) {
+					return;
+				}
 				const name = githubUserData?.name || githubUserData?.username || platformUsernameLocal || platformUsername;
 				const project = projectName;
 				const curDate = new Date();
@@ -2258,7 +2332,9 @@ function allIncluded(outputTarget = 'email') {
 				const subject = `[Scrum]${project ? ' - ' + project : ''} - ${dateCode}`;
 				log('Generated subject:', subject);
 				githubCache.subject = subject;
-				saveToStorage(githubCache.data, subject);
+				if (githubCache.data && !window.githubRateLimitFailed && !hasIncompleteReportData) {
+					saveToStorage(githubCache.data, subject);
+				}
 
 				if (scrumSubject && scrumSubject.value !== subject) {
 					scrumSubject.value = subject;
@@ -2346,6 +2422,7 @@ function allIncluded(outputTarget = 'email') {
 						return { item, keep: hasValidReview };
 					} catch (err) {
 						logError(`Failed to fetch reviews for PR #${item.number}:`, err);
+						hasIncompleteReportData = true;
 						return { item, keep: true };
 					}
 				}),
