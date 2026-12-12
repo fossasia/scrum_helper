@@ -414,33 +414,30 @@ document.addEventListener('DOMContentLoaded', () => {
 
 		type();
 	}, 1000);
-});
 
-// Native integrations cards: pop in one by one the first time the row
-// scrolls into view. Plays once; reduced motion shows the final state
-// instantly via CSS, so this just skips the stagger then.
-document.addEventListener('DOMContentLoaded', () => {
-	const cards = Array.from(document.querySelectorAll('.integration-card'));
-	if (cards.length === 0) return;
-
-	const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-	if (reduceMotion || typeof IntersectionObserver !== 'function') {
-		cards.forEach((card) => card.classList.add('is-visible'));
-		return;
+	// Native integrations cards: pop in one by one the first time the row
+	// scrolls into view. Plays once; reduced motion shows the final state
+	// instantly via CSS, so this just skips the stagger then.
+	const integrationCards = Array.from(document.querySelectorAll('.integration-card'));
+	if (integrationCards.length > 0) {
+		const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		if (reduceMotion || typeof IntersectionObserver !== 'function') {
+			integrationCards.forEach((card) => card.classList.add('is-visible'));
+		} else {
+			const integrationObserver = new IntersectionObserver(
+				(entries) => {
+					for (const entry of entries) {
+						if (!entry.isIntersecting) continue;
+						integrationCards.forEach((card, index) => {
+							setTimeout(() => card.classList.add('is-visible'), index * 120);
+						});
+						integrationObserver.disconnect();
+						break;
+					}
+				},
+				{ threshold: 0.3 },
+			);
+			integrationObserver.observe(integrationCards[0].parentElement);
+		}
 	}
-
-	const observer = new IntersectionObserver(
-		(entries) => {
-			for (const entry of entries) {
-				if (!entry.isIntersecting) continue;
-				cards.forEach((card, index) => {
-					setTimeout(() => card.classList.add('is-visible'), index * 120);
-				});
-				observer.disconnect();
-				break;
-			}
-		},
-		{ threshold: 0.3 },
-	);
-	observer.observe(cards[0].parentElement);
 });

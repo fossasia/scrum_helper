@@ -198,6 +198,34 @@
 	transform: scale(1.1);
 }
 
+.integration-card-icon--github {
+	background: rgba(15, 23, 42, 0.06);
+}
+
+.integration-card-icon--gitlab {
+	background: rgba(252, 109, 38, 0.12);
+}
+
+.integration-card-icon--gitlab i {
+	color: #fc6d26;
+}
+
+.integration-card-icon--codeberg {
+	background: rgba(33, 133, 208, 0.12);
+}
+
+.integration-card-icon--codeberg i {
+	color: #2185d0;
+}
+
+.mail-slider-item--yahoo i {
+	color: #6001d2;
+}
+
+.mail-slider-item--google-groups i {
+	color: #4285f4;
+}
+
 .integration-card-name {
 	font-weight: 700;
 	font-size: 0.9375rem;
