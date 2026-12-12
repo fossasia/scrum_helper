@@ -26,6 +26,9 @@ const smtpRecipientsElement = document.getElementById('smtpRecipients');
 if (!window.scrumDateRangeUtils) {
 	window.scrumDateRangeUtils = {
 		formatLocalDate(date) {
+			// scrumDateUtils comes from scrumHelper.js, which loads after
+			// main.js in popup.html, so this must only be called after
+			// DOMContentLoaded.
 			return window.scrumDateUtils.formatLocalDate(date);
 		},
 		getLocalTodayString() {

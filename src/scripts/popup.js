@@ -72,6 +72,8 @@ function setupButtonTooltips() {
 	}
 }
 
+// scrumDateUtils comes from scrumHelper.js, which loads after popup.js in
+// popup.html, so these helpers must only be called after DOMContentLoaded.
 function getToday() {
 	const today = new Date();
 	return window.scrumDateUtils.formatLocalDate(today);

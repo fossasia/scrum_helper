@@ -117,17 +117,6 @@ function getLocalISOString(dateStr, time) {
 	return `${dateStr}T${time}${offsetStr}`;
 }
 
-function formatDate(dateString) {
-	const date = new Date(dateString);
-	const options = { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' };
-	return date.toLocaleDateString('en-US', options);
-}
-
-window.formatDate = formatDate;
-
-// Single shared implementation of the local-date formatter. scrumHelper.js is
-// loaded in every script context (popup page and email content scripts), so
-// main.js and popup.js delegate to this copy instead of keeping their own.
 function formatLocalDate(date) {
 	const year = date.getFullYear();
 	const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -135,7 +124,16 @@ function formatLocalDate(date) {
 	return `${year}-${month}-${day}`;
 }
 
+// Shared with main.js and popup.js, which delegate to this single copy.
 window.scrumDateUtils = { formatLocalDate };
+
+function formatDate(dateString) {
+	const date = new Date(dateString);
+	const options = { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' };
+	return date.toLocaleDateString('en-US', options);
+}
+
+window.formatDate = formatDate;
 
 // Converts cacheInput (minutes) to a TTL in ms, falling back to 10 minutes for invalid values.
 function resolveCacheTtlMs(cacheInput) {
