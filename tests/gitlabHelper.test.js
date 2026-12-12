@@ -527,6 +527,198 @@ describe('GitLabHelper', () => {
 		});
 	});
 
+	const ok = (body) => Promise.resolve({ ok: true, json: () => Promise.resolve(body), headers: { get: () => null } });
+	const defaultProjects = [{ id: 7, path_with_namespace: 'g/p', web_url: 'https://gitlab.com/g/p' }];
+
+	// Mocks fetch for users and projects; `route(url)` may return a response for the MR/issue (or any other) URLs, else they get [].
+	function mockGitlab(requested = [], { projects = defaultProjects, route = () => undefined } = {}) {
+		browser.storage.local.get.mockResolvedValue({ showCommits: false, useRepoFilter: false });
+		global.fetch = vi.fn().mockImplementation((url) => {
+			requested.push(url);
+			if (url.includes('/users?username=')) return ok([{ id: 1, username: 'testuser' }]);
+			if (url.includes('/projects?')) return ok(projects);
+			return route(url) ?? ok([]);
+		});
+	}
+
+	describe('fetchGitLabData date range', () => {
+		const range = ['2026-10-01', '2026-10-05'];
+		for (const [mode, org] of [
+			['group', 'g'],
+			['project', ''],
+		]) {
+			it(`should request items updated in the range, not only created in it (${mode} mode)`, async () => {
+				const originalFetch = global.fetch;
+				const requested = [];
+				mockGitlab(requested);
+				try {
+					await helper.fetchGitLabData('testuser', ...range, null, org);
+					const calls = requested.filter((u) => /\/(merge_requests|issues)\?/.test(u));
+					expect(calls.length).toBeGreaterThanOrEqual(2);
+					for (const url of calls) {
+						expect(url).toContain('updated_after=2026-10-01T00:00:00Z');
+						expect(url).toContain('created_before=2026-10-05T23:59:59Z');
+						expect(url).not.toContain('created_after=');
+					}
+				} finally {
+					global.fetch = originalFetch;
+				}
+			});
+		}
+	});
+
+	describe('fetchGitLabData pagination', () => {
+		const range = ['2026-10-01', '2026-10-05'];
+		const oldItems = Array.from({ length: 100 }, (_, i) => ({ id: 1000 + i, iid: i + 1, created_at: '2026-09-01T00:00:00Z' }));
+		const newItem = { id: 5, iid: 500, created_at: '2026-10-02T00:00:00Z' };
+
+		for (const [mode, org] of [
+			['group', 'g'],
+			['project', ''],
+		]) {
+			it(`should follow pages so an item beyond the first 100 is kept (${mode} mode)`, async () => {
+				const originalFetch = global.fetch;
+				mockGitlab([], {
+					route: (url) => {
+						if (/\/(merge_requests|issues)\?/.test(url)) return ok(url.includes('page=2') ? [newItem] : oldItems);
+					},
+				});
+				try {
+					const data = await helper.fetchGitLabData('testuser', ...range, null, org);
+					expect(data.issues.map((i) => i.id)).toContain(5);
+					expect(data.mergeRequests.map((i) => i.id)).toContain(5);
+				} finally {
+					global.fetch = originalFetch;
+				}
+			});
+		}
+
+		for (const [mode, org] of [
+			['group', 'g'],
+			['project', ''],
+		]) {
+			for (const [failure, page2] of [
+				['HTTP 500', () => Promise.resolve({ ok: false, status: 500, statusText: 'Server Error', headers: { get: () => null } })],
+				['a network error', () => Promise.reject(new TypeError('Failed to fetch'))],
+				['a non-array body', () => Promise.resolve({ ok: true, json: () => Promise.resolve({ message: 'oops' }), headers: { get: () => null } })],
+				['invalid JSON', () => Promise.resolve({ ok: true, json: () => Promise.reject(new SyntaxError('Unexpected token')), headers: { get: () => null } })],
+			]) {
+				it(`should reject and not cache when page 2 fails with ${failure} (${mode} mode)`, async () => {
+					const originalFetch = global.fetch;
+					mockGitlab([], {
+						route: (url) => {
+							if (/\/(merge_requests|issues)\?/.test(url)) return url.includes('page=2') ? page2() : ok(oldItems);
+						},
+					});
+					const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+					const saveSpy = vi.spyOn(helper, 'saveToStorage');
+					try {
+						await expect(helper.fetchGitLabData('testuser', ...range, null, org)).rejects.toThrow();
+						expect(helper.cache.data).toBeNull();
+						expect(saveSpy).not.toHaveBeenCalled();
+					} finally {
+						global.fetch = originalFetch;
+						errSpy.mockRestore();
+						saveSpy.mockRestore();
+					}
+				});
+			}
+		}
+
+		for (const [mode, org] of [
+			['group', 'g'],
+			['project', ''],
+		]) {
+			it(`should reject and not cache when only the issues page 2 fails (${mode} mode)`, async () => {
+				const originalFetch = global.fetch;
+				mockGitlab([], {
+					route: (url) => {
+						if (/\/merge_requests\?/.test(url)) return ok([]);
+						if (/\/issues\?/.test(url)) {
+							return url.includes('page=2')
+								? Promise.resolve({ ok: false, status: 502, statusText: 'Bad Gateway', headers: { get: () => null } })
+								: ok(oldItems);
+						}
+					},
+				});
+				const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+				const saveSpy = vi.spyOn(helper, 'saveToStorage');
+				try {
+					await expect(helper.fetchGitLabData('testuser', ...range, null, org)).rejects.toThrow();
+					expect(helper.cache.data).toBeNull();
+					expect(saveSpy).not.toHaveBeenCalled();
+				} finally {
+					global.fetch = originalFetch;
+					errSpy.mockRestore();
+					saveSpy.mockRestore();
+				}
+			});
+		}
+
+		it('should skip a project whose page 1 returns 403 and still cache the report (project mode)', async () => {
+			const originalFetch = global.fetch;
+			mockGitlab([], {
+				projects: [
+					{ id: 7, path_with_namespace: 'g/p', web_url: 'https://gitlab.com/g/p' },
+					{ id: 8, path_with_namespace: 'g/q', web_url: 'https://gitlab.com/g/q' },
+				],
+				route: (url) => {
+					if (url.includes('/projects/7/')) return Promise.resolve({ ok: false, status: 403, statusText: 'Forbidden', headers: { get: () => null } });
+					if (/\/(merge_requests|issues)\?/.test(url)) return ok([newItem]);
+				},
+			});
+			const saveSpy = vi.spyOn(helper, 'saveToStorage');
+			try {
+				const data = await helper.fetchGitLabData('testuser', ...range, null, '');
+				expect(data.issues.map((i) => i.id)).toContain(5);
+				expect(data.mergeRequests.map((i) => i.id)).toContain(5);
+				expect(helper.cache.data).not.toBeNull();
+				expect(saveSpy).toHaveBeenCalled();
+			} finally {
+				global.fetch = originalFetch;
+				saveSpy.mockRestore();
+			}
+		});
+
+		it('should stop after a bounded number of pages', async () => {
+			const originalFetch = global.fetch;
+			const requested = [];
+			mockGitlab(requested, {
+				route: (url) => {
+					if (/\/(merge_requests|issues)\?/.test(url)) return ok(oldItems);
+				},
+			});
+			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+			try {
+				await helper.fetchGitLabData('testuser', ...range, null, '');
+				const issueCalls = requested.filter((u) => /\/projects\/7\/issues\?/.test(u));
+				expect(issueCalls.length).toBe(5);
+				expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('truncated to 500 items'));
+			} finally {
+				global.fetch = originalFetch;
+				warnSpy.mockRestore();
+			}
+		});
+
+		it('should not warn about truncation when the last page is not full', async () => {
+			const originalFetch = global.fetch;
+			const shortPage = [{ id: 2000, iid: 1, created_at: '2026-09-01T00:00:00Z' }];
+			mockGitlab([], {
+				route: (url) => {
+					if (/\/(merge_requests|issues)\?/.test(url)) return ok(url.includes('page=2') ? shortPage : oldItems);
+				},
+			});
+			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+			try {
+				await helper.fetchGitLabData('testuser', ...range, null, '');
+				expect(warnSpy).not.toHaveBeenCalledWith(expect.stringContaining('truncated'));
+			} finally {
+				global.fetch = originalFetch;
+				warnSpy.mockRestore();
+			}
+		});
+	});
+
 	describe('forceGitlabDataRefresh', () => {
 		it('should reset in-memory cache and remove storage cache', async () => {
 			window.gitlabHelper = helper;

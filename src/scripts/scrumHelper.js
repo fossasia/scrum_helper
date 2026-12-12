@@ -140,6 +140,20 @@ function resolveCacheTtlMs(cacheInput) {
 
 window.resolveCacheTtlMs = resolveCacheTtlMs;
 
+// An existing (not created in range) GitLab MR is kept when it is open with activity in the range
+// (update or commits), or when it was merged inside the range.
+function shouldIncludeExistingGitlabMR(item, startDateFilter, endDateFilter, hasCommitsInRange = false) {
+	if (item.state === 'opened') {
+		const updatedDate = new Date(item.updated_at);
+		return hasCommitsInRange || (updatedDate >= startDateFilter && updatedDate <= endDateFilter);
+	}
+	if (item.state !== 'merged' || !item.merged_at) return false;
+	const mergedDate = new Date(item.merged_at);
+	return mergedDate >= startDateFilter && mergedDate <= endDateFilter;
+}
+
+window.shouldIncludeExistingGitlabMR = shouldIncludeExistingGitlabMR;
+
 /**
  * Resolves the project name from the report item.
  * Returns the full repository name (org/repo).
@@ -2803,13 +2817,14 @@ function allIncluded(outputTarget = 'email') {
 					prAction = isNewPR ? 'Made PR' : 'Updated PR';
 					log(`[PR DEBUG] Including PR #${number} as ${prAction}`);
 				} else if (itemPlatform === 'gitlab') {
-					// For existing MRs (not new), they must be open AND have commits in the date range (if showCommits is enabled)
+					// For existing MRs (not new), keep open ones with commits in the date range or updated_at in the range,
+					// and merged ones whose merged_at falls in the range (see shouldIncludeExistingGitlabMR)
 					if (!isNewPR) {
-						if (item.state !== 'opened') {
-							log(`[PR DEBUG] Skipping GitLab MR #${number} - existing MR but not open`);
+						if (!shouldIncludeExistingGitlabMR(item, startDateFilter, endDateFilter, hasCommitsInRange)) {
+							log(`[PR DEBUG] Skipping GitLab MR #${number} - existing MR without activity or merge in range`);
 							continue;
 						}
-						if (showCommits && !hasCommitsInRange) {
+						if (item.state === 'opened' && showCommits && !hasCommitsInRange) {
 							log(`[PR DEBUG] Skipping GitLab MR #${number} - existing MR but no commits in date range`);
 							continue;
 						}
