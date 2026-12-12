@@ -601,6 +601,7 @@ describe('GitLabHelper', () => {
 				['HTTP 500', () => Promise.resolve({ ok: false, status: 500, statusText: 'Server Error', headers: { get: () => null } })],
 				['a network error', () => Promise.reject(new TypeError('Failed to fetch'))],
 				['a non-array body', () => Promise.resolve({ ok: true, json: () => Promise.resolve({ message: 'oops' }), headers: { get: () => null } })],
+				['invalid JSON', () => Promise.resolve({ ok: true, json: () => Promise.reject(new SyntaxError('Unexpected token')), headers: { get: () => null } })],
 			]) {
 				it(`should reject and not cache when page 2 fails with ${failure} (${mode} mode)`, async () => {
 					const originalFetch = global.fetch;

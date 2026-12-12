@@ -165,7 +165,13 @@ async function fetchGitLabPages(url, headers) {
 			err.incomplete = true;
 			throw err;
 		}
-		const batch = await res.json();
+		let batch;
+		try {
+			batch = await res.json();
+		} catch (error) {
+			if (page > 1) error.incomplete = true;
+			throw error;
+		}
 		if (!Array.isArray(batch)) {
 			if (page === 1) break;
 			const err = new Error(`Unexpected response for GitLab page ${page}`);
