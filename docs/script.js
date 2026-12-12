@@ -1,7 +1,6 @@
 // Tailwind CSS Configuration
 if (typeof tailwind !== 'undefined') {
 	tailwind.config = {
-		darkMode: 'class',
 		theme: {
 			extend: {
 				colors: {
@@ -55,21 +54,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
 	if (detectedOS === 'windows') {
 		if (osName) osName.innerText = 'Windows Detected';
-		if (osIcon) osIcon.className = 'fab fa-windows landing-os-icon--windows';
+		if (osIcon) osIcon.className = 'fab fa-windows text-blue-500';
 		if (downloadTitle) downloadTitle.innerText = 'Download for Windows';
 		if (downloadDescription) {
 			downloadDescription.innerText = 'Compatible with Windows 10, Windows 11, and modern 64-bit architectures.';
 		}
 	} else if (detectedOS === 'mac') {
 		if (osName) osName.innerText = 'macOS Detected';
-		if (osIcon) osIcon.className = 'fab fa-apple landing-os-icon--neutral';
+		if (osIcon) osIcon.className = 'fab fa-apple text-slate-700';
 		if (downloadTitle) downloadTitle.innerText = 'Download for macOS';
 		if (downloadDescription) {
 			downloadDescription.innerText = 'Available for Apple Silicon (M1/M2/M3) and Intel Macs.';
 		}
 	} else if (detectedOS === 'linux') {
 		if (osName) osName.innerText = 'Linux Detected';
-		if (osIcon) osIcon.className = 'fab fa-linux landing-os-icon--linux';
+		if (osIcon) osIcon.className = 'fab fa-linux text-amber-500';
 		if (downloadTitle) downloadTitle.innerText = 'Download for Linux';
 		if (downloadDescription) {
 			downloadDescription.innerText = 'Packaged as Debian (.deb) packages for Linux distributions.';
@@ -77,9 +76,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	} else {
 		if (osName) osName.innerText = isMobile ? 'Mobile Device' : 'Universal Builds';
 		if (osIcon)
-			osIcon.className = isMobile
-				? 'fa-solid fa-mobile-screen landing-os-icon--brand'
-				: 'fa-solid fa-laptop landing-os-icon--brand';
+			osIcon.className = isMobile ? 'fa-solid fa-mobile-screen text-brand-600' : 'fa-solid fa-laptop text-brand-600';
 		if (downloadTitle) downloadTitle.innerText = 'Download Scrum Helper';
 		if (downloadDescription) {
 			downloadDescription.innerText = isMobile
@@ -374,90 +371,47 @@ document.addEventListener('DOMContentLoaded', () => {
 	fetchLatestRelease();
 
 	// Typewriter Effect for the Hero Badge (starts after 1 second of load)
-	const words = ['seconds.', 'clicks.', 'one go.'];
-	const badge = document.getElementById('hero-typing-badge');
-	if (badge) {
-		const defaultWord = badge.textContent || words[0];
-		const reducedMotionQuery =
-			typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-		let typingTimerId = null;
-		let isReducedMotion = Boolean(reducedMotionQuery?.matches);
+	setTimeout(() => {
+		const words = ['seconds.', 'clicks.', 'one go.'];
+		const badge = document.getElementById('hero-typing-badge');
+		if (!badge) return;
+		if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-		const stopTypewriter = () => {
-			if (typingTimerId !== null) {
-				clearTimeout(typingTimerId);
-				typingTimerId = null;
-			}
-			badge.textContent = defaultWord;
-		};
+		let wordIndex = 0;
+		let charIndex = badge.textContent.length;
+		let isDeleting = true;
 
-		const startTypewriter = () => {
-			if (isReducedMotion || typingTimerId !== null) return;
-			let wordIndex = 0;
-			let charIndex = badge.textContent.length;
-			let isDeleting = true;
+		/**
+		 * Sequentially types and deletes phrases in the hero badge.
+		 * @returns {void}
+		 */
+		function type() {
+			const currentWord = words[wordIndex];
+			const fullText = badge.textContent;
 
-			/**
-			 * Sequentially types and deletes phrases in the hero badge.
-			 * @returns {void}
-			 */
-			function type() {
-				if (isReducedMotion) {
-					stopTypewriter();
-					return;
-				}
-				const currentWord = words[wordIndex];
-				const fullText = badge.textContent;
-
-				if (isDeleting) {
-					badge.textContent = fullText.slice(0, -1);
-					if (badge.textContent === '') {
-						isDeleting = false;
-						charIndex = 0;
-						typingTimerId = setTimeout(type, 300); // pause before typing next word
-					} else {
-						typingTimerId = setTimeout(type, 80);
-					}
+			if (isDeleting) {
+				badge.textContent = fullText.slice(0, -1);
+				if (badge.textContent === '') {
+					isDeleting = false;
+					charIndex = 0;
+					setTimeout(type, 300); // pause before typing next word
 				} else {
-					badge.textContent = currentWord.slice(0, charIndex + 1);
-					charIndex++;
-					if (charIndex === currentWord.length) {
-						// finished typing word
-						isDeleting = true;
-						wordIndex = (wordIndex + 1) % words.length;
-						typingTimerId = setTimeout(type, 3000); // wait 3 seconds before deleting
-					} else {
-						typingTimerId = setTimeout(type, 100);
-					}
+					setTimeout(type, 80);
 				}
-			}
-
-			typingTimerId = setTimeout(() => {
-				typingTimerId = null;
-				if (!isReducedMotion) {
-					type();
-				}
-			}, 1000);
-		};
-
-		if (reducedMotionQuery) {
-			const handleMotionChange = (event) => {
-				isReducedMotion = Boolean(event?.matches);
-				if (isReducedMotion) {
-					stopTypewriter();
+			} else {
+				badge.textContent = currentWord.slice(0, charIndex + 1);
+				charIndex++;
+				if (charIndex === currentWord.length) {
+					// finished typing word
+					isDeleting = true;
+					wordIndex = (wordIndex + 1) % words.length;
+					setTimeout(type, 3000); // wait 3 seconds before deleting
 				} else {
-					startTypewriter();
+					setTimeout(type, 100);
 				}
-			};
-			if (typeof reducedMotionQuery.addEventListener === 'function') {
-				reducedMotionQuery.addEventListener('change', handleMotionChange);
-			} else if (typeof reducedMotionQuery.addListener === 'function') {
-				reducedMotionQuery.addListener(handleMotionChange);
 			}
 		}
 
-		if (!isReducedMotion) {
-			startTypewriter();
-		}
-	}
+		type();
+	}, 1000);
 });
