@@ -161,8 +161,6 @@
 	background: #ffffff;
 	border: 1px solid rgba(226, 232, 240, 0.9);
 	box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.04);
-	opacity: 0;
-	transform: translateY(18px) scale(0.92);
 	transition:
 		opacity 0.5s cubic-bezier(0.34, 1.56, 0.64, 1),
 		transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1),
@@ -170,7 +168,16 @@
 		border-color 0.2s ease;
 }
 
-.integration-card.is-visible {
+/* Visible by default so the cards work with no JS/CSP block. The script
+   adds .reveal-pending right before observing, then removes the pending
+   look via .is-visible once scrolled into view - so a script failure
+   anywhere leaves the cards in their default, fully visible state. */
+.integration-card.reveal-pending {
+	opacity: 0;
+	transform: translateY(18px) scale(0.92);
+}
+
+.integration-card.reveal-pending.is-visible {
 	opacity: 1;
 	transform: none;
 }

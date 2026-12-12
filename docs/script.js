@@ -416,14 +416,14 @@ document.addEventListener('DOMContentLoaded', () => {
 	}, 1000);
 
 	// Native integrations cards: pop in one by one the first time the row
-	// scrolls into view. Plays once; reduced motion shows the final state
-	// instantly via CSS, so this just skips the stagger then.
-	const integrationCards = Array.from(document.querySelectorAll('.integration-card'));
-	if (integrationCards.length > 0) {
+	// scrolls into view. Cards are visible by default in CSS, so any error
+	// in this block (or in code above it in this handler) just leaves them
+	// at that default instead of stuck invisible.
+	try {
+		const integrationCards = Array.from(document.querySelectorAll('.integration-card'));
 		const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-		if (reduceMotion || typeof IntersectionObserver !== 'function') {
-			integrationCards.forEach((card) => card.classList.add('is-visible'));
-		} else {
+		if (integrationCards.length > 0 && !reduceMotion && typeof IntersectionObserver === 'function') {
+			integrationCards.forEach((card) => card.classList.add('reveal-pending'));
 			const integrationObserver = new IntersectionObserver(
 				(entries) => {
 					for (const entry of entries) {
@@ -439,5 +439,7 @@ document.addEventListener('DOMContentLoaded', () => {
 			);
 			integrationObserver.observe(integrationCards[0].parentElement);
 		}
+	} catch {
+		// Cards stay at their default visible CSS state.
 	}
 });
