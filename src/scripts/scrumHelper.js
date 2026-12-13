@@ -140,13 +140,11 @@ function resolveCacheTtlMs(cacheInput) {
 
 window.resolveCacheTtlMs = resolveCacheTtlMs;
 
-// An existing (not created in range) GitLab MR is kept when it is open with activity in the range
-// (update or commits), or when it was merged inside the range.
-function shouldIncludeExistingGitlabMR(item, startDateFilter, endDateFilter, hasCommitsInRange = false) {
-	if (item.state === 'opened') {
-		const updatedDate = new Date(item.updated_at);
-		return hasCommitsInRange || (updatedDate >= startDateFilter && updatedDate <= endDateFilter);
-	}
+// An existing (not created in range) GitLab MR is kept when it is open, or when it was merged inside the range.
+// Open MRs are all kept: the API query already limits them with updated_after, and only the latest updated_at
+// is available, so an MR worked on in the range but updated again later must not be dropped (same as GitHub).
+function shouldIncludeExistingGitlabMR(item, startDateFilter, endDateFilter) {
+	if (item.state === 'opened') return true;
 	if (item.state !== 'merged' || !item.merged_at) return false;
 	const mergedDate = new Date(item.merged_at);
 	return mergedDate >= startDateFilter && mergedDate <= endDateFilter;
@@ -2817,11 +2815,11 @@ function allIncluded(outputTarget = 'email') {
 					prAction = isNewPR ? 'Made PR' : 'Updated PR';
 					log(`[PR DEBUG] Including PR #${number} as ${prAction}`);
 				} else if (itemPlatform === 'gitlab') {
-					// For existing MRs (not new), keep open ones with commits in the date range or updated_at in the range,
+					// For existing MRs (not new), keep open ones (with commits in range when show commits is on)
 					// and merged ones whose merged_at falls in the range (see shouldIncludeExistingGitlabMR)
 					if (!isNewPR) {
-						if (!shouldIncludeExistingGitlabMR(item, startDateFilter, endDateFilter, hasCommitsInRange)) {
-							log(`[PR DEBUG] Skipping GitLab MR #${number} - existing MR without activity or merge in range`);
+						if (!shouldIncludeExistingGitlabMR(item, startDateFilter, endDateFilter)) {
+							log(`[PR DEBUG] Skipping GitLab MR #${number} - existing MR neither open nor merged in range`);
 							continue;
 						}
 						if (item.state === 'opened' && showCommits && !hasCommitsInRange) {
