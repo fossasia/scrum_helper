@@ -19,7 +19,7 @@ if (typeof tailwind !== 'undefined') {
 				},
 				fontFamily: {
 					sans: ['Inter', 'sans-serif'],
-					display: ['Outfit', 'sans-serif'],
+					display: ['Plus Jakarta Sans', 'sans-serif'],
 				},
 			},
 		},
@@ -414,4 +414,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
 		type();
 	}, 1000);
+
+	// Native integrations cards: pop in one by one the first time the row
+	// scrolls into view. Cards are visible by default in CSS, so any error
+	// in this block (or in code above it in this handler) just leaves them
+	// at that default instead of stuck invisible.
+	try {
+		const integrationCards = Array.from(document.querySelectorAll('.integration-card'));
+		const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		if (integrationCards.length > 0 && !reduceMotion && typeof IntersectionObserver === 'function') {
+			integrationCards.forEach((card) => card.classList.add('reveal-pending'));
+			const integrationObserver = new IntersectionObserver(
+				(entries) => {
+					for (const entry of entries) {
+						if (!entry.isIntersecting) continue;
+						integrationCards.forEach((card, index) => {
+							setTimeout(() => card.classList.add('is-visible'), index * 120);
+						});
+						integrationObserver.disconnect();
+						break;
+					}
+				},
+				{ threshold: 0.3 },
+			);
+			integrationObserver.observe(integrationCards[0].parentElement);
+		}
+	} catch {
+		// Cards stay at their default visible CSS state.
+	}
 });
