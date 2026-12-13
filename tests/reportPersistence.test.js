@@ -450,6 +450,53 @@ describe('scrumHelper report persistence on incomplete fetches', () => {
 		expect(storage.store.lastScrumReportHtml).toBeUndefined();
 	});
 
+	it('does not persist report HTML or cache when GitHub search returns incomplete_results: true', async () => {
+		const yesterdayNoonIso = `${window.scrumDateRangeUtils.getLocalYesterdayString()}T12:00:00Z`;
+		storage.store.lastScrumReportHtml = '<div>Previous report</div>';
+
+		fetchImpl = async (url) => {
+			if (url.includes('/users/alice')) {
+				return new Response(JSON.stringify({ login: 'alice', name: 'Alice' }), {
+					status: 200,
+					headers: { 'Content-Type': 'application/json' },
+				});
+			}
+			if (url.includes('author%3Aalice')) {
+				return new Response(
+					JSON.stringify({
+						incomplete_results: true,
+						items: [
+							{
+								number: 16,
+								title: 'Timed out partial issue',
+								html_url: 'https://github.com/org/repo/issues/16',
+								repository_url: 'https://api.github.com/repos/org/repo',
+								state: 'open',
+								created_at: yesterdayNoonIso,
+								updated_at: yesterdayNoonIso,
+							},
+						],
+					}),
+					{ status: 200, headers: { 'Content-Type': 'application/json' } },
+				);
+			}
+			if (url.includes('reviewed-by%3Aalice')) {
+				return new Response(JSON.stringify({ incomplete_results: false, items: [] }), {
+					status: 200,
+					headers: { 'Content-Type': 'application/json' },
+				});
+			}
+			throw new Error(`Unexpected fetch: ${url}`);
+		};
+
+		window.generateScrumReport();
+		await waitForReportIdle();
+
+		expect(document.getElementById('scrumReport').innerHTML).toContain('#16');
+		expect(storage.store.githubCache).toBeUndefined();
+		expect(storage.store.lastScrumReportHtml).toBeUndefined();
+	});
+
 	it('marks GitLab partial project failure incomplete and skips cache and HTML persistence', async () => {
 		storage.store.platform = 'gitlab';
 		storage.store.selectedPlatforms = ['gitlab'];

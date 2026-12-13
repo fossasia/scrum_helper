@@ -1502,7 +1502,11 @@ function allIncluded(outputTarget = 'email') {
 			const hasFailedRateLimitedRequest =
 				Boolean(window.githubRateLimitFailed) ||
 				(window.githubRateLimitExceeded && (!userCheckRes.ok || !issuesRes.ok || !prRes.ok));
-			const hasIncompleteGithubData = hasFailedRateLimitedRequest || hasCommitFetchError || hasMalformedSearchResponse;
+			const hasIncompleteSearchResults = Boolean(
+				githubIssuesData?.incomplete_results || githubPrsReviewData?.incomplete_results,
+			);
+			const hasIncompleteGithubData =
+				hasFailedRateLimitedRequest || hasCommitFetchError || hasMalformedSearchResponse || hasIncompleteSearchResults;
 			if (!hasIncompleteGithubData) {
 				githubCache.data = { githubIssuesData, githubPrsReviewData, githubUserData };
 				githubCache.timestamp = Date.now();
