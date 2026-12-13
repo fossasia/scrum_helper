@@ -604,7 +604,6 @@ class CodebergHelper {
 
 	async fetchCommitsForOpenPRs(prs, token, startDate, endDate) {
 		const commitMap = {};
-		this.lastFetchIncomplete = false;
 		if (!prs || prs.length === 0) return commitMap;
 
 		const headers = { Accept: 'application/json' };
@@ -639,7 +638,6 @@ class CodebergHelper {
 							return d >= since && d <= until;
 						});
 				} catch (e) {
-					this.lastFetchIncomplete = true;
 					console.error(`[Codeberg] Failed to fetch commits for PR #${pr.number}:`, e);
 					commitMap[key] = [];
 				}

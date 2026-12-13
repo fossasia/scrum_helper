@@ -268,11 +268,16 @@ if (!window.reportIdentityUtils) {
 			'codebergLastScrumReportUsername',
 		],
 
-		clearPersistedReportState(storageArea = null) {
-			const storage =
+		getLocalStorageArea(storageArea = null) {
+			return (
 				storageArea ||
 				(typeof browser !== 'undefined' ? browser?.storage?.local : null) ||
-				(typeof chrome !== 'undefined' ? chrome?.storage?.local : null);
+				(typeof chrome !== 'undefined' ? chrome?.storage?.local : null)
+			);
+		},
+
+		clearPersistedReportState(storageArea = null) {
+			const storage = this.getLocalStorageArea(storageArea);
 			if (!storage || typeof storage.remove !== 'function') {
 				return Promise.resolve();
 			}
@@ -291,10 +296,7 @@ if (!window.reportIdentityUtils) {
 				this.clearPersistedReportState(storageArea);
 				return false;
 			}
-			const storage =
-				storageArea ||
-				(typeof browser !== 'undefined' ? browser?.storage?.local : null) ||
-				(typeof chrome !== 'undefined' ? chrome?.storage?.local : null);
+			const storage = this.getLocalStorageArea(storageArea);
 			if (!storage || typeof storage.set !== 'function') {
 				return false;
 			}

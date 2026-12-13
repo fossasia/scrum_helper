@@ -517,7 +517,7 @@ class GitLabHelper {
 						if (projectMRsRes.ok) {
 							const projectMRs = await projectMRsRes.json();
 							allMergeRequests = allMergeRequests.concat(projectMRs);
-						} else {
+						} else if (projectMRsRes.status >= 500) {
 							hasPartialFailure = true;
 						}
 						// Add small delay to avoid rate limiting
@@ -538,7 +538,7 @@ class GitLabHelper {
 						if (projectIssuesRes.ok) {
 							const projectIssues = await projectIssuesRes.json();
 							allIssues = allIssues.concat(projectIssues);
-						} else {
+						} else if (projectIssuesRes.status >= 500) {
 							hasPartialFailure = true;
 						}
 						// Add small delay to avoid rate limiting
@@ -581,7 +581,7 @@ class GitLabHelper {
 									messageHeadline: commit.title || commit.message,
 									committedDate: commit.committed_date || commit.created_at || commit.authored_date,
 								}));
-						} else {
+						} else if (commitsRes.status >= 500) {
 							hasPartialFailure = true;
 						}
 						// Add small delay to avoid rate limiting

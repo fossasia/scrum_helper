@@ -490,6 +490,58 @@ describe('scrumHelper report persistence on incomplete fetches', () => {
 		expect(storage.store.gitlabLastScrumReportHtml).toBeUndefined();
 	});
 
+	it('allows GitLab project mode to cache and persist when disabled endpoints return 403 or 404', async () => {
+		const yesterdayNoonIso = `${window.scrumDateRangeUtils.getLocalYesterdayString()}T12:00:00Z`;
+		storage.store.platform = 'gitlab';
+		storage.store.selectedPlatforms = ['gitlab'];
+		storage.store.gitlabUsername = 'alice';
+
+		fetchImpl = async (url) => {
+			if (url.includes('/api/v4/users?username=alice')) {
+				return new Response(JSON.stringify([{ id: 1, username: 'alice', name: 'Alice' }]), {
+					status: 200,
+					headers: { 'Content-Type': 'application/json' },
+				});
+			}
+			if (url.includes('/users/1/projects')) {
+				return new Response(JSON.stringify([{ id: 101, name: 'repo-a', path_with_namespace: 'org/repo-a' }]), {
+					status: 200,
+					headers: { 'Content-Type': 'application/json' },
+				});
+			}
+			if (url.includes('/users/1/contributed_projects')) {
+				return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+			}
+			if (url.includes('/projects/101/merge_requests')) {
+				return new Response(
+					JSON.stringify([
+						{
+							iid: 4,
+							title: 'Add report guard',
+							web_url: 'https://gitlab.com/org/repo-a/-/merge_requests/4',
+							state: 'opened',
+							created_at: yesterdayNoonIso,
+							updated_at: yesterdayNoonIso,
+						},
+					]),
+					{ status: 200, headers: { 'Content-Type': 'application/json' } },
+				);
+			}
+			if (url.includes('/projects/101/issues')) {
+				return new Response(JSON.stringify({ message: '403 Forbidden' }), { status: 403 });
+			}
+			throw new Error(`Unexpected fetch: ${url}`);
+		};
+
+		window.generateScrumReport();
+		await waitForReportIdle();
+
+		expect(window.gitlabHelper.lastFetchIncomplete).toBe(false);
+		expect(storage.store.gitlabCache?.data).toBeTruthy();
+		expect(storage.store.lastScrumReportHtml).toContain('#4');
+		expect(storage.store.gitlabLastScrumReportHtml).toContain('#4');
+	});
+
 	it('marks Codeberg partial search failure incomplete and skips cache and HTML persistence', async () => {
 		storage.store.platform = 'codeberg';
 		storage.store.selectedPlatforms = ['codeberg'];

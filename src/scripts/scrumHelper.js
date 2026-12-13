@@ -407,14 +407,14 @@ function handleReportFetchFailures(failures, allFailed = false) {
  * @param {string} outputTarget - Output format: 'email', 'popup', or 'download'.
  */
 function allIncluded(outputTarget = 'email') {
-	// Always re-instantiate gitlabHelper for gitlab platform to ensure fresh cache after refresh
-	if (platform === 'gitlab' || (typeof platform === 'undefined' && window.GitLabHelper)) {
-		window.gitlabHelper = new window.GitLabHelper(window.gitlabBaseUrl);
-	}
 	if (scrumGenerationInProgress) {
 		return;
 	}
 	scrumGenerationInProgress = true;
+	// Re-instantiate gitlabHelper after the in-progress guard so concurrent calls cannot clobber an active helper
+	if (platform === 'gitlab' || (typeof platform === 'undefined' && window.GitLabHelper)) {
+		window.gitlabHelper = new window.GitLabHelper(window.gitlabBaseUrl);
+	}
 	const runEpoch = (window.scrumReportGenerationEpoch = (window.scrumReportGenerationEpoch || 0) + 1);
 	activeGenerationEpoch = runEpoch;
 
@@ -770,20 +770,19 @@ function allIncluded(outputTarget = 'email') {
 									};
 								}
 								if (p === 'gitlab') {
-									if (!window.gitlabHelper) {
-										window.gitlabHelper = new window.GitLabHelper(window.gitlabBaseUrl);
-									}
-									const raw = await window.gitlabHelper.fetchGitLabData(
+									const gitlabHelperInstance = window.gitlabHelper || new window.GitLabHelper(window.gitlabBaseUrl);
+									window.gitlabHelper = gitlabHelperInstance;
+									const raw = await gitlabHelperInstance.fetchGitLabData(
 										user,
 										startingDate,
 										endingDate,
 										items.gitlabToken || gitlabToken,
 										items.gitlabGroupName || '',
 									);
-									if (window.gitlabHelper.lastFetchIncomplete) {
+									if (gitlabHelperInstance.lastFetchIncomplete) {
 										hasIncompleteReportData = true;
 									}
-									const mapped = window.gitlabHelper.mapGitLabReportData(raw);
+									const mapped = gitlabHelperInstance.mapGitLabReportData(raw);
 									const issues = mapped?.githubIssuesData?.items || [];
 									const mrs = mapped?.githubPrsReviewData?.items || [];
 									issues.forEach((it) => {
@@ -800,20 +799,20 @@ function allIncluded(outputTarget = 'email') {
 									};
 								}
 								if (p === 'codeberg') {
-									if (!window.codebergHelper) {
-										window.codebergHelper = new window.CodebergHelper(window.codebergApiBaseUrl);
-									}
-									const raw = await window.codebergHelper.fetchCodebergData(
+									const codebergHelperInstance =
+										window.codebergHelper || new window.CodebergHelper(window.codebergApiBaseUrl);
+									window.codebergHelper = codebergHelperInstance;
+									const raw = await codebergHelperInstance.fetchCodebergData(
 										user,
 										startingDate,
 										endingDate,
 										items.codebergToken || codebergToken,
 										showCommits,
 									);
-									if (window.codebergHelper.lastFetchIncomplete) {
+									if (codebergHelperInstance.lastFetchIncomplete) {
 										hasIncompleteReportData = true;
 									}
-									const mapped = window.codebergHelper.mapCodebergReportData(raw);
+									const mapped = codebergHelperInstance.mapCodebergReportData(raw);
 									const issues = mapped?.githubIssuesData?.items || [];
 									const prs = mapped?.githubPrsReviewData?.items || [];
 									issues.forEach((it) => {
@@ -1505,8 +1504,7 @@ function allIncluded(outputTarget = 'email') {
 			const hasFailedRateLimitedRequest =
 				Boolean(window.githubRateLimitFailed) ||
 				(window.githubRateLimitExceeded && (!userCheckRes.ok || !issuesRes.ok || !prRes.ok));
-			const hasIncompleteGithubData =
-				hasFailedRateLimitedRequest || hasCommitFetchError || hasMalformedSearchResponse;
+			const hasIncompleteGithubData = hasFailedRateLimitedRequest || hasCommitFetchError || hasMalformedSearchResponse;
 			if (!hasIncompleteGithubData) {
 				githubCache.data = { githubIssuesData, githubPrsReviewData, githubUserData };
 				githubCache.timestamp = Date.now();
@@ -2240,17 +2238,11 @@ function allIncluded(outputTarget = 'email') {
 						[`${reportPlatform}LastScrumReportUsername`]: platformUsername,
 						lastScrumReportIdentity: combinedIdentity,
 					};
-					if (window.reportIdentityUtils?.persistPopupReportState) {
-						window.reportIdentityUtils.persistPopupReportState({
-							isIncomplete: isIncompleteReport,
-							payload: reportPayload,
-							storageArea: chrome.storage.local,
-						});
-					} else if (isIncompleteReport) {
-						chrome.storage.local.remove(Object.keys(reportPayload));
-					} else {
-						chrome.storage.local.set(reportPayload);
-					}
+					window.reportIdentityUtils?.persistPopupReportState?.({
+						isIncomplete: isIncompleteReport,
+						payload: reportPayload,
+						storageArea: chrome.storage.local,
+					});
 				} catch (e) {
 					// ignore
 				}
