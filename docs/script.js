@@ -378,60 +378,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	 * @returns {Element[]} Unique list of target elements.
 	 */
 	function collectRevealTargets() {
-		const targets = new Set();
-
-		for (const el of document.querySelectorAll('.scroll-reveal')) {
-			targets.add(el);
-		}
-
-		for (const section of document.querySelectorAll('section')) {
-			const header = section.querySelector(':scope > div > .text-center');
-			const grids = section.querySelectorAll('.grid');
-
-			if (header) {
-				targets.add(header);
-			}
-
-			if (grids.length > 0) {
-				for (const grid of grids) {
-					const items = Array.from(grid.children);
-					items.forEach((item, index) => {
-						const delayStep = index % 3;
-						if (delayStep > 0) {
-							item.classList.add(`scroll-reveal-delay-${delayStep}`);
-						}
-						targets.add(item);
-					});
-				}
-			} else {
-				const cards = section.querySelectorAll('.modern-card');
-				if (cards.length > 0) {
-					for (const card of cards) {
-						targets.add(card);
-					}
-				} else {
-					const badgeRow = section.querySelector(':scope > div > .flex');
-					if (badgeRow) {
-						if (header) {
-							badgeRow.classList.add('scroll-reveal-delay-1');
-						}
-						targets.add(badgeRow);
-					} else {
-						const container = section.querySelector(':scope > div');
-						if (container && !header) {
-							targets.add(container);
-						}
-					}
-				}
-			}
-		}
-
-		const footerContainer = document.querySelector('footer > div');
-		if (footerContainer) {
-			targets.add(footerContainer);
-		}
-
-		return Array.from(targets);
+		return Array.from(document.querySelectorAll('.scroll-reveal'));
 	}
 
 	/**
@@ -471,9 +418,7 @@ document.addEventListener('DOMContentLoaded', () => {
 		const showAllImmediately = () => {
 			for (const el of targets) {
 				el.classList.remove('scroll-reveal-delay-1', 'scroll-reveal-delay-2');
-				if (el.classList.contains('scroll-reveal')) {
-					el.classList.add('is-visible', 'is-settled');
-				}
+				el.classList.add('is-visible', 'is-settled');
 			}
 		};
 
@@ -490,11 +435,8 @@ document.addEventListener('DOMContentLoaded', () => {
 			const rect = el.getBoundingClientRect();
 			if (rect.top < revealCutoff) {
 				el.classList.remove('scroll-reveal-delay-1', 'scroll-reveal-delay-2');
-				if (el.classList.contains('scroll-reveal')) {
-					el.classList.add('is-visible', 'is-settled');
-				}
+				el.classList.add('is-visible', 'is-settled');
 			} else {
-				el.classList.add('scroll-reveal');
 				elementsToObserve.push(el);
 			}
 		}
@@ -626,4 +568,32 @@ document.addEventListener('DOMContentLoaded', () => {
 			type();
 		}, 1000);
 	})();
+
+	// Native integrations cards: pop in one by one the first time the row
+	// scrolls into view. Cards are visible by default in CSS, so any error
+	// in this block (or in code above it in this handler) just leaves them
+	// at that default instead of stuck invisible.
+	try {
+		const integrationCards = Array.from(document.querySelectorAll('.integration-card'));
+		const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		if (integrationCards.length > 0 && !reduceMotion && typeof IntersectionObserver === 'function') {
+			integrationCards.forEach((card) => card.classList.add('reveal-pending'));
+			const integrationObserver = new IntersectionObserver(
+				(entries) => {
+					for (const entry of entries) {
+						if (!entry.isIntersecting) continue;
+						integrationCards.forEach((card, index) => {
+							setTimeout(() => card.classList.add('is-visible'), index * 120);
+						});
+						integrationObserver.disconnect();
+						break;
+					}
+				},
+				{ threshold: 0.3 },
+			);
+			integrationObserver.observe(integrationCards[0].parentElement);
+		}
+	} catch {
+		// Cards stay at their default visible CSS state.
+	}
 });

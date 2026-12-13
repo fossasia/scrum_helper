@@ -7,10 +7,10 @@
     <meta name="description" content="Scrum Helper simplifies development reports by using your Git activity.">
     <link rel="icon" type="image/png" href="images/icon128x128.png">
     <title>Scrum Helper - Simplify Your Development Reports</title>
-    <!-- Google Fonts: Outfit for Headings, Inter for Body -->
+    <!-- Google Fonts: Plus Jakarta Sans for Headings, Inter for Body -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <!-- FontAwesome for icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Tailwind CSS -->
@@ -46,13 +46,13 @@
             
             <div class="flex items-center gap-3">
                 <a href="https://github.com/fossasia/scrum_helper" target="_blank" rel="noopener noreferrer" 
-                   class="flex items-center justify-center w-8 h-8 rounded-lg bg-slate-900 hover:bg-slate-850 text-slate-400 hover:text-white transition-all duration-200"
+                   class="hover-lift flex items-center justify-center w-8 h-8 rounded-lg bg-slate-900 hover:bg-slate-850 text-slate-400 hover:text-white transition-all duration-200"
                    title="GitHub Repository"
                    aria-label="GitHub Repository">
                     <i class="fab fa-github text-base"></i>
                     <span class="sr-only">GitHub Repository</span>
                 </a>
-                <a href="#download" class="hidden sm:inline-flex items-center px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs shadow-sm hover:shadow transition-all font-display">
+                <a href="#download" class="hover-lift hidden sm:inline-flex items-center px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs shadow-sm hover:shadow transition-all font-display">
                     Get Desktop App
                 </a>
             </div>
@@ -60,35 +60,55 @@
     </nav>
 
     <!-- Hero Section -->
-    <header class="relative py-12 lg:py-20">
-        <div class="max-w-6xl mx-auto px-6">
-            <div class="grid lg:grid-cols-2 gap-12 items-center">
+    <header class="relative py-8 lg:py-12 overflow-hidden">
+        <!-- Decorative ambient glows -->
+        <div class="hero-glow hero-glow-animate -left-24 top-10 w-72 h-72 bg-brand-200/50" aria-hidden="true"></div>
+        <div class="hero-glow hero-glow-animate hero-glow-delay hidden lg:block right-0 top-24 w-96 h-96 bg-brand-100/60" aria-hidden="true"></div>
+
+        <div class="max-w-6xl mx-auto px-6 relative">
+            <div class="grid lg:grid-cols-[1.05fr_1fr] gap-10 lg:gap-14 items-center">
                 <!-- Text Block -->
-                <div class="space-y-6 text-center lg:text-left">
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 border border-brand-200/80 text-brand-700 font-semibold text-xs tracking-wide font-display">
+                <div class="space-y-5 text-center lg:text-left">
+                    <div class="hero-animate inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 border border-brand-200/80 text-brand-700 font-semibold text-xs tracking-wide font-display">
                         <span class="w-2 h-2 rounded-full bg-brand-500 animate-pulse"></span>
                         A FOSSASIA Open Source Project
                     </div>
-                    
-                    <h1 class="text-4xl sm:text-5xl lg:text-[46px] xl:text-[50px] font-extrabold font-display text-slate-900 leading-[1.18] tracking-tight">
+
+                    <h1 class="hero-animate hero-animate-delay-1 text-4xl sm:text-5xl lg:text-[46px] xl:text-[50px] font-extrabold font-display text-slate-900 leading-[1.18] tracking-tight">
                         Write development reports in <span id="hero-typing-badge" class="inline-block px-3 py-0.5 rounded-lg bg-brand-50 text-brand-600 border border-brand-200/90 font-bold">seconds.</span>
                     </h1>
-                    
-                    <p class="text-sm sm:text-base text-slate-600 leading-relaxed max-w-xl mx-auto lg:mx-0">
+
+                    <p class="hero-animate hero-animate-delay-2 text-sm sm:text-base text-slate-600 leading-relaxed max-w-xl mx-auto lg:mx-0">
                         Scrum Helper is an official FOSSASIA utility that connects securely to your Git activity, pulling commits, pull requests, issues, and code reviews into a structured daily update. Save hours of manual compilation.
                     </p>
-                    
-                    <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-2">
-                        <a href="#download" class="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs shadow-sm hover:shadow transition-all font-display">
+
+                    <!-- Benefit checklist -->
+                    <ul class="hero-animate hero-animate-delay-3 flex flex-col items-center lg:items-start gap-2 text-xs sm:text-sm text-slate-600 font-medium max-w-md mx-auto lg:mx-0">
+                        <li class="flex items-center gap-2">
+                            <i class="fa-solid fa-circle-check text-brand-600"></i>
+                            One click pulls from GitHub, GitLab &amp; Codeberg
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i class="fa-solid fa-circle-check text-brand-600"></i>
+                            Edit the report inline before you copy or send it
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <i class="fa-solid fa-circle-check text-brand-600"></i>
+                            Runs locally &mdash; no backend, no tracking
+                        </li>
+                    </ul>
+
+                    <div class="hero-animate hero-animate-delay-4 flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-2">
+                        <a href="#download" class="hover-lift inline-flex items-center justify-center px-5 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs shadow-sm hover:shadow transition-all font-display">
                             <i class="fa-solid fa-download mr-2 text-xs"></i> Download Desktop App
                         </a>
-                        <a href="#extensions" class="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold text-xs shadow-sm hover:shadow transition-all font-display">
+                        <a href="#extensions" class="hover-lift inline-flex items-center justify-center px-5 py-3 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold text-xs shadow-sm hover:shadow transition-all font-display">
                             <i class="fa-solid fa-puzzle-piece mr-2 text-brand-500"></i> Get Browser Extension
                         </a>
                     </div>
-                    
+
                     <!-- Developer Trust Metrics -->
-                    <div class="flex flex-wrap justify-center lg:justify-start gap-x-6 gap-y-2 pt-4 text-xs text-slate-500 font-medium border-t border-slate-200/80 max-w-lg">
+                    <div class="hero-animate hero-animate-delay-5 flex flex-wrap justify-center lg:justify-start gap-x-6 gap-y-2 pt-4 text-xs text-slate-500 font-medium border-t border-slate-200/80 max-w-lg mx-auto lg:mx-0">
                         <div class="flex items-center gap-1.5">
                             <i class="fa-solid fa-shield-halved text-brand-600"></i>
                             100% Local & Private
@@ -103,25 +123,22 @@
                         </div>
                     </div>
                 </div>
-                
+
                 <!-- Mockup Block -->
-                <div class="flex justify-center lg:justify-end">
-                    <div class="relative w-full max-w-[480px]">
+                <div class="hero-animate hero-animate-delay-2 flex justify-center lg:justify-end">
+                    <div class="relative w-full max-w-[460px] hero-mockup-float">
                         <!-- High Fidelity Window Mockup -->
-                        <div class="rounded-2xl border border-slate-200/90 bg-white p-2 shadow-xl shadow-slate-900/5 hover:shadow-2xl transition-all duration-300">
-                            <!-- macOS Window Header -->
-                            <div class="h-8 bg-slate-100/80 flex items-center px-3.5 gap-2 rounded-t-xl mb-1.5 border-b border-slate-200/70">
-                                <div class="flex gap-1.5">
-                                    <span class="w-2.5 h-2.5 rounded-full bg-[#ff5f56]/90 border border-[#e0443e]/50"></span>
-                                    <span class="w-2.5 h-2.5 rounded-full bg-[#ffbd2e]/90 border border-[#dea123]/50"></span>
-                                    <span class="w-2.5 h-2.5 rounded-full bg-[#27c93f]/90 border border-[#1aab29]/50"></span>
-                                </div>
-                                <div class="mx-auto text-[11px] font-medium text-slate-500 flex items-center gap-1.5">
-                                    <i class="fa-solid fa-lock text-[9px] text-slate-400"></i> Scrum Helper Panel
-                                </div>
+                        <div class="hover-lift rounded-2xl border border-slate-200/90 bg-white p-1.5 shadow-xl shadow-slate-900/5 hover:shadow-2xl transition-all duration-300">
+                            <!-- Minimal browser chrome -->
+                            <div class="h-5 flex items-center px-2.5 gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-[#ff5f56]/90"></span>
+                                <span class="w-2 h-2 rounded-full bg-[#ffbd2e]/90"></span>
+                                <span class="w-2 h-2 rounded-full bg-[#27c93f]/90"></span>
                             </div>
-                            <!-- Mockup Screenshot -->
-                            <img src="images/image.png" alt="Scrum Helper application interface" class="w-full h-auto rounded-lg border border-slate-100">
+                            <!-- Live animated preview of the extension popup -->
+                            <div class="hero-demo-frame w-full max-w-[440px] mx-auto rounded-lg border border-slate-100 bg-slate-100 lg:w-auto lg:max-w-full">
+                                <iframe src="demo.html" class="hero-demo-frame-iframe" title="Animated preview of the Scrum Helper popup generating a report" loading="lazy" tabindex="-1"></iframe>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -130,25 +147,103 @@
     </header>
 
     <!-- Platform Integration Bar -->
-    <section class="landing-section--compact bg-slate-50/70 border-y border-slate-200/70">
+    <section class="landing-section bg-slate-50/70 border-y border-slate-200/70">
         <div class="max-w-6xl mx-auto px-6">
-            <p class="text-center text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-4">Native Integrations Supported</p>
-            <div class="flex flex-wrap items-center justify-center gap-4">
+            <p class="scroll-reveal text-center text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-1">Native Integrations Supported</p>
+            <h2 class="scroll-reveal scroll-reveal-delay-1 text-center text-lg sm:text-xl font-extrabold font-display text-slate-900 mb-8">Pull your activity straight from where you already work</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto">
                 <!-- GitHub -->
-                <div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 font-semibold text-xs shadow-sm hover:border-slate-300 transition-all">
-                    <i class="fab fa-github text-slate-900 text-base"></i>
-                    <span>GitHub</span>
+                <div class="integration-card">
+                    <div class="integration-card-icon integration-card-icon--github">
+                        <i class="fab fa-github text-slate-900"></i>
+                    </div>
+                    <span class="integration-card-name">GitHub</span>
+                    <span class="integration-card-caption">Commits, issues &amp; PRs</span>
                 </div>
                 <!-- GitLab -->
-                <div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 font-semibold text-xs shadow-sm hover:border-slate-300 transition-all">
-                    <i class="fab fa-gitlab text-[#fc6d26] text-base"></i>
-                    <span>GitLab</span>
+                <div class="integration-card">
+                    <div class="integration-card-icon integration-card-icon--gitlab">
+                        <i class="fab fa-gitlab"></i>
+                    </div>
+                    <span class="integration-card-name">GitLab</span>
+                    <span class="integration-card-caption">Commits &amp; merge requests</span>
                 </div>
                 <!-- Codeberg -->
-                <div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 font-semibold text-xs shadow-sm hover:border-slate-300 transition-all">
-                    <i class="fa-solid fa-code-branch text-[#2185d0] text-base"></i>
-                    <span>Codeberg</span>
+                <div class="integration-card">
+                    <div class="integration-card-icon integration-card-icon--codeberg">
+                        <i class="fa-solid fa-code-branch"></i>
+                    </div>
+                    <span class="integration-card-name">Codeberg</span>
+                    <span class="integration-card-caption">Issues &amp; commits</span>
                 </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Mail Client Integrations Slider -->
+    <section id="mail-clients" class="landing-section--compact bg-white border-b border-slate-200/70">
+        <div class="max-w-6xl mx-auto px-6">
+            <p class="text-center text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-1">Insert Your Report Directly Into</p>
+            <h2 class="text-center text-lg sm:text-xl font-extrabold font-display text-slate-900 mb-6">Works inside the mail client you already use</h2>
+
+            <div class="mail-slider" role="region" aria-label="Supported email clients">
+            <div class="mail-slider-track">
+                <!-- Set 1 -->
+                <div class="mail-slider-item">
+                    <img src="images/gmail-official.png" alt="" class="w-6 h-6" loading="lazy">
+                    <span>Gmail</span>
+                </div>
+                <!-- Generic Microsoft mark: no CC0/freely-redistributable Outlook-specific
+                     logo was available (unlike Gmail's real mark below), so this is the
+                     closest safe option without raising a trademark-licensing risk. -->
+                <div class="mail-slider-item">
+                    <i class="fa-brands fa-microsoft text-2xl"></i>
+                    <span>Outlook</span>
+                </div>
+                <div class="mail-slider-item mail-slider-item--yahoo">
+                    <i class="fa-brands fa-yahoo text-2xl"></i>
+                    <span>Yahoo Mail</span>
+                </div>
+                <div class="mail-slider-item mail-slider-item--google-groups">
+                    <i class="fa-solid fa-people-group text-2xl"></i>
+                    <span>Google Groups</span>
+                </div>
+                <!-- Sets 2 and 3: decorative duplicates that make the scroll loop
+                     seamless and keep the band looking full on wide screens.
+                     Hidden from assistive tech and collapsed under reduced motion. -->
+                <div class="mail-slider-item mail-slider-dup" aria-hidden="true">
+                    <img src="images/gmail-official.png" alt="" class="w-6 h-6" loading="lazy">
+                    <span>Gmail</span>
+                </div>
+                <div class="mail-slider-item mail-slider-dup" aria-hidden="true">
+                    <i class="fa-brands fa-microsoft text-2xl"></i>
+                    <span>Outlook</span>
+                </div>
+                <div class="mail-slider-item mail-slider-item--yahoo mail-slider-dup" aria-hidden="true">
+                    <i class="fa-brands fa-yahoo text-2xl"></i>
+                    <span>Yahoo Mail</span>
+                </div>
+                <div class="mail-slider-item mail-slider-item--google-groups mail-slider-dup" aria-hidden="true">
+                    <i class="fa-solid fa-people-group text-2xl"></i>
+                    <span>Google Groups</span>
+                </div>
+                <div class="mail-slider-item mail-slider-dup" aria-hidden="true">
+                    <img src="images/gmail-official.png" alt="" class="w-6 h-6" loading="lazy">
+                    <span>Gmail</span>
+                </div>
+                <div class="mail-slider-item mail-slider-dup" aria-hidden="true">
+                    <i class="fa-brands fa-microsoft text-2xl"></i>
+                    <span>Outlook</span>
+                </div>
+                <div class="mail-slider-item mail-slider-item--yahoo mail-slider-dup" aria-hidden="true">
+                    <i class="fa-brands fa-yahoo text-2xl"></i>
+                    <span>Yahoo Mail</span>
+                </div>
+                <div class="mail-slider-item mail-slider-item--google-groups mail-slider-dup" aria-hidden="true">
+                    <i class="fa-solid fa-people-group text-2xl"></i>
+                    <span>Google Groups</span>
+                </div>
+            </div>
             </div>
         </div>
     </section>
@@ -156,7 +251,7 @@
     <!-- How It Works Section -->
     <section id="how-it-works" class="py-16 sm:py-20 bg-white">
         <div class="max-w-6xl mx-auto px-6">
-            <div class="text-center max-w-2xl mx-auto mb-12 space-y-2">
+            <div class="scroll-reveal text-center max-w-2xl mx-auto mb-12 space-y-2">
                 <span class="text-xs font-bold text-brand-600 uppercase tracking-wider font-display">Simple 3-Step Process</span>
                 <h2 class="text-2xl sm:text-3xl font-extrabold font-display text-slate-900">How It Works</h2>
                 <p class="text-slate-500 text-xs sm:text-sm leading-relaxed">Set up once, automate daily. Your scrum update is three clicks away.</p>
@@ -164,7 +259,7 @@
 
             <div class="grid md:grid-cols-3 gap-6">
                 <!-- Step 1 -->
-                <div class="modern-card p-6 space-y-3">
+                <div class="scroll-reveal modern-card p-6 space-y-3">
                     <div class="w-9 h-9 rounded-xl bg-brand-50 border border-brand-200/80 text-brand-600 font-extrabold flex items-center justify-center font-display text-sm">1</div>
                     <div class="space-y-1.5 pt-1">
                         <h3 class="text-base font-bold text-slate-900 font-display">Connect Git Accounts</h3>
@@ -175,7 +270,7 @@
                 </div>
 
                 <!-- Step 2 -->
-                <div class="modern-card p-6 space-y-3">
+                <div class="scroll-reveal scroll-reveal-delay-1 modern-card p-6 space-y-3">
                     <div class="w-9 h-9 rounded-xl bg-brand-50 border border-brand-200/80 text-brand-600 font-extrabold flex items-center justify-center font-display text-sm">2</div>
                     <div class="space-y-1.5 pt-1">
                         <h3 class="text-base font-bold text-slate-900 font-display">Select Timeframe</h3>
@@ -186,7 +281,7 @@
                 </div>
 
                 <!-- Step 3 -->
-                <div class="modern-card p-6 space-y-3">
+                <div class="scroll-reveal scroll-reveal-delay-2 modern-card p-6 space-y-3">
                     <div class="w-9 h-9 rounded-xl bg-brand-50 border border-brand-200/80 text-brand-600 font-extrabold flex items-center justify-center font-display text-sm">3</div>
                     <div class="space-y-1.5 pt-1">
                         <h3 class="text-base font-bold text-slate-900 font-display">Generate and Send</h3>
@@ -202,7 +297,7 @@
     <!-- Features Section -->
     <section id="features" class="landing-section bg-slate-50/70 border-t border-slate-200/70">
         <div class="max-w-6xl mx-auto px-6">
-            <div class="landing-section-header text-center max-w-xl mx-auto space-y-2">
+            <div class="scroll-reveal landing-section-header text-center max-w-xl mx-auto space-y-2">
                 <span class="text-xs font-bold text-brand-600 uppercase tracking-wider font-display">Built for Developers</span>
                 <h2 class="text-2xl sm:text-3xl font-extrabold font-display text-slate-900">Key Features</h2>
                 <p class="text-slate-600 text-xs sm:text-sm">Designed for individual developers and fast-paced engineering teams.</p>
@@ -210,7 +305,7 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                 <!-- Feature 1 -->
-                <div class="modern-card p-6 space-y-3">
+                <div class="scroll-reveal modern-card p-6 space-y-3">
                     <div class="w-10 h-10 rounded-xl bg-brand-50 border border-brand-100 text-brand-600 flex items-center justify-center text-base">
                         <i class="fa-solid fa-bolt"></i>
                     </div>
@@ -221,7 +316,7 @@
                 </div>
 
                 <!-- Feature 2 -->
-                <div class="modern-card p-6 space-y-3">
+                <div class="scroll-reveal scroll-reveal-delay-1 modern-card p-6 space-y-3">
                     <div class="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center text-base">
                         <i class="fa-solid fa-code-branch"></i>
                     </div>
@@ -232,7 +327,7 @@
                 </div>
 
                 <!-- Feature 3 -->
-                <div class="modern-card p-6 space-y-3">
+                <div class="scroll-reveal scroll-reveal-delay-2 modern-card p-6 space-y-3">
                     <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center text-base">
                         <i class="fa-solid fa-desktop"></i>
                     </div>
@@ -243,7 +338,7 @@
                 </div>
 
                 <!-- Feature 4 -->
-                <div class="modern-card p-6 space-y-3">
+                <div class="scroll-reveal modern-card p-6 space-y-3">
                     <div class="w-10 h-10 rounded-xl bg-amber-50 border border-amber-100 text-amber-600 flex items-center justify-center text-base">
                         <i class="fa-solid fa-puzzle-piece"></i>
                     </div>
@@ -254,7 +349,7 @@
                 </div>
 
                 <!-- Feature 5 -->
-                <div class="modern-card p-6 space-y-3">
+                <div class="scroll-reveal scroll-reveal-delay-1 modern-card p-6 space-y-3">
                     <div class="w-10 h-10 rounded-xl bg-purple-50 border border-purple-100 text-purple-600 flex items-center justify-center text-base">
                         <i class="fa-solid fa-pen-to-square"></i>
                     </div>
@@ -265,7 +360,7 @@
                 </div>
 
                 <!-- Feature 6 -->
-                <div class="modern-card p-6 space-y-3">
+                <div class="scroll-reveal scroll-reveal-delay-2 modern-card p-6 space-y-3">
                     <div class="w-10 h-10 rounded-xl bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center text-base">
                         <i class="fa-solid fa-shield-halved"></i>
                     </div>
@@ -281,13 +376,13 @@
     <!-- Download Section -->
     <section id="download" class="landing-section bg-white border-t border-slate-200/70">
         <div class="max-w-6xl mx-auto px-6">
-            <div class="landing-section-header text-center max-w-xl mx-auto space-y-2">
+            <div class="scroll-reveal landing-section-header text-center max-w-xl mx-auto space-y-2">
                 <span class="text-xs font-bold text-brand-600 uppercase tracking-wider font-display">Desktop Client</span>
                 <h2 class="text-2xl sm:text-3xl font-extrabold font-display text-slate-900">Download Scrum Helper</h2>
                 <p class="text-slate-600 text-xs sm:text-sm">Get the lightweight desktop client compiled for your specific machine.</p>
             </div>
 
-            <div class="max-w-2xl mx-auto modern-card p-6 sm:p-8 text-center space-y-4">
+            <div class="scroll-reveal scroll-reveal-delay-1 max-w-2xl mx-auto modern-card p-6 sm:p-8 text-center space-y-4">
                 <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold">
                     <i id="os-icon" class="fa-solid fa-laptop text-brand-600"></i>
                     <span id="os-name">Detecting OS...</span>
@@ -302,7 +397,7 @@
 
                 <div class="pt-1">
                     <a id="download-button" href="https://github.com/fossasia/scrum_helper/releases/latest" target="_blank" rel="noopener noreferrer"
-                       class="inline-flex items-center justify-center px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs shadow-sm hover:shadow transition-all font-display">
+                       class="hover-lift inline-flex items-center justify-center px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs shadow-sm hover:shadow transition-all font-display">
                         <i class="fa-solid fa-download mr-2 text-xs"></i> Download Desktop App
                     </a>
                 </div>
@@ -311,19 +406,19 @@
                     <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-3">Other Platforms</p>
                     <div class="flex flex-wrap justify-center gap-2">
                         <a id="win-download" href="https://github.com/fossasia/scrum_helper/releases/latest" target="_blank" rel="noopener noreferrer"
-                           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 hover:border-slate-300 text-slate-600 hover:text-slate-900 text-xs font-medium transition-all">
+                           class="hover-lift inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 hover:border-slate-300 text-slate-600 hover:text-slate-900 text-xs font-medium transition-all">
                             <i class="fab fa-windows text-blue-500"></i> <span id="win-download-label">Windows (.exe)</span>
                         </a>
                         <a id="mac-arm-download" href="https://github.com/fossasia/scrum_helper/releases/latest" target="_blank" rel="noopener noreferrer"
-                           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 hover:border-slate-300 text-slate-600 hover:text-slate-900 text-xs font-medium transition-all">
+                           class="hover-lift inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 hover:border-slate-300 text-slate-600 hover:text-slate-900 text-xs font-medium transition-all">
                             <i class="fab fa-apple text-slate-700"></i> <span id="mac-arm-download-label">macOS Apple Silicon (.dmg)</span>
                         </a>
                         <a id="mac-intel-download" href="https://github.com/fossasia/scrum_helper/releases/latest" target="_blank" rel="noopener noreferrer"
-                           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 hover:border-slate-300 text-slate-600 hover:text-slate-900 text-xs font-medium transition-all">
+                           class="hover-lift inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 hover:border-slate-300 text-slate-600 hover:text-slate-900 text-xs font-medium transition-all">
                             <i class="fab fa-apple text-slate-700"></i> <span id="mac-intel-download-label">macOS Intel (.dmg)</span>
                         </a>
                         <a id="linux-download" href="https://github.com/fossasia/scrum_helper/releases/latest" target="_blank" rel="noopener noreferrer"
-                           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 hover:border-slate-300 text-slate-600 hover:text-slate-900 text-xs font-medium transition-all">
+                           class="hover-lift inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 hover:border-slate-300 text-slate-600 hover:text-slate-900 text-xs font-medium transition-all">
                             <i class="fab fa-linux text-amber-500"></i> <span id="linux-download-label">Linux (.deb)</span>
                         </a>
                     </div>
@@ -335,7 +430,7 @@
     <!-- Browser Extensions Section -->
     <section id="extensions" class="landing-section bg-slate-50/70 border-t border-slate-200/70">
         <div class="max-w-6xl mx-auto px-6">
-            <div class="landing-section-header text-center max-w-xl mx-auto space-y-2">
+            <div class="scroll-reveal landing-section-header text-center max-w-xl mx-auto space-y-2">
                 <span class="text-xs font-bold text-brand-600 uppercase tracking-wider font-display">In-Browser Access</span>
                 <h2 class="text-2xl sm:text-3xl font-extrabold font-display text-slate-900">Browser Extensions</h2>
                 <p class="text-slate-600 text-xs sm:text-sm">Run Scrum Helper directly inside your browser panel.</p>
@@ -345,7 +440,7 @@
                 <!-- Chrome -->
                 <a href="https://chromewebstore.google.com/detail/Scrum%20Helper/begjldpiiihpnaflcbdbbophiifphokg"
                    target="_blank" rel="noopener noreferrer"
-                   class="modern-card p-6 text-center space-y-3 group block">
+                   class="scroll-reveal modern-card p-6 text-center space-y-3 group block">
                     <div class="w-12 h-12 mx-auto rounded-xl bg-blue-50 border border-blue-100 text-[#4285f4] flex items-center justify-center text-2xl group-hover:scale-105 transition-transform duration-200">
                         <i class="fab fa-chrome"></i>
                     </div>
@@ -358,7 +453,7 @@
                 <!-- Firefox -->
                 <a href="https://addons.mozilla.org/en-US/firefox/addon/scrum-helper-by-fossasia/"
                    target="_blank" rel="noopener noreferrer"
-                   class="modern-card p-6 text-center space-y-3 group block">
+                   class="scroll-reveal scroll-reveal-delay-1 modern-card p-6 text-center space-y-3 group block">
                     <div class="w-12 h-12 mx-auto rounded-xl bg-orange-50 border border-orange-100 text-[#ff7139] flex items-center justify-center text-2xl group-hover:scale-105 transition-transform duration-200">
                         <i class="fab fa-firefox-browser"></i>
                     </div>
@@ -371,7 +466,7 @@
                 <!-- Opera -->
                 <a href="https://addons.opera.com/en/extensions/details/scrum-helper/"
                    target="_blank" rel="noopener noreferrer"
-                   class="modern-card p-6 text-center space-y-3 group block">
+                   class="scroll-reveal scroll-reveal-delay-2 modern-card p-6 text-center space-y-3 group block">
                     <div class="w-12 h-12 mx-auto rounded-xl bg-rose-50 border border-rose-100 text-[#ff1b2d] flex items-center justify-center text-2xl group-hover:scale-105 transition-transform duration-200">
                         <i class="fab fa-opera"></i>
                     </div>
@@ -387,7 +482,7 @@
     <!-- Visual Showcase Section -->
     <section class="landing-section bg-white border-t border-slate-200/70">
         <div class="max-w-6xl mx-auto px-6">
-            <div class="landing-section-header text-center max-w-xl mx-auto space-y-2">
+            <div class="scroll-reveal landing-section-header text-center max-w-xl mx-auto space-y-2">
                 <span class="text-xs font-bold text-brand-600 uppercase tracking-wider font-display">User Interface</span>
                 <h2 class="text-2xl sm:text-3xl font-extrabold font-display text-slate-900">See Scrum Helper in Action</h2>
                 <p class="text-slate-600 text-xs sm:text-sm">Optimized UI designed to make your development reporting effortless.</p>
@@ -395,7 +490,7 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-8 items-start">
                 <!-- Mockup 1 -->
-                <div class="rounded-2xl border border-slate-200/90 bg-white p-2.5 shadow-lg shadow-slate-200/50 hover:shadow-xl transition-all duration-300">
+                <div class="scroll-reveal hover-lift rounded-2xl border border-slate-200/90 bg-white p-2.5 shadow-lg shadow-slate-200/50 hover:shadow-xl transition-all duration-300">
                     <!-- Browser window frame top -->
                     <div class="h-7 bg-slate-100/80 flex items-center px-3.5 gap-1.5 mb-2 rounded-t-xl border-b border-slate-200/60">
                         <span class="w-2.5 h-2.5 rounded-full bg-[#ff5f56]/90 border border-[#e0443e]/50"></span>
@@ -406,7 +501,7 @@
                 </div>
 
                 <!-- Mockup 2 -->
-                <div class="rounded-2xl border border-slate-200/90 bg-white p-2.5 shadow-lg shadow-slate-200/50 hover:shadow-xl transition-all duration-300">
+                <div class="scroll-reveal scroll-reveal-delay-1 hover-lift rounded-2xl border border-slate-200/90 bg-white p-2.5 shadow-lg shadow-slate-200/50 hover:shadow-xl transition-all duration-300">
                     <!-- Browser window frame top -->
                     <div class="h-7 bg-slate-100/80 flex items-center px-3.5 gap-1.5 mb-2 rounded-t-xl border-b border-slate-200/60">
                         <span class="w-2.5 h-2.5 rounded-full bg-[#ff5f56]/90 border border-[#e0443e]/50"></span>
@@ -421,7 +516,7 @@
 
     <!-- Footer -->
     <footer class="landing-footer">
-        <div class="max-w-6xl mx-auto px-6">
+        <div class="scroll-reveal max-w-6xl mx-auto px-6">
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8">
                 <!-- Brand & Attribution -->
                 <div class="sm:col-span-2 lg:col-span-5 space-y-4">
