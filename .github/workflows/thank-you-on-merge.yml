@@ -1,51 +1,76 @@
 name: Thank contributor on merge
 
-# Posts a thank-you comment with an OpenTechSummit ticket invite
-# whenever a pull request is merged.
+# Posts a thank-you comment whenever a pull request is merged.
 #
-# Uses pull_request_target so it can comment on PRs from forks.
-# This is safe here because the workflow never checks out or runs PR code.
+# Uses push on default branches instead of pull_request_target because
+# GitHub restricts pull_request_target on public repositories by default.
 
 on:
-  pull_request_target:
-    types: [closed]
+  push:
+    branches: [master, main]
 
 permissions:
+  contents: read
   pull-requests: write
 
 jobs:
   thank-you:
-    # Only merged PRs, and skip bots like dependabot
-    if: >
-      github.event.pull_request.merged == true &&
-      github.event.pull_request.user.type != 'Bot'
     runs-on: ubuntu-latest
     steps:
       - name: Post thank-you comment
         uses: actions/github-script@v7
-        env:
-          # Edit these two values
-          SIGNUP_URL: "https://eventyay.com/fossasia/ots2026/redeem/?voucher=FOSSASIA-CONTRIBUTOR"
-          LAST_DAY_TO_POST: "2026-11-04"
         with:
           script: |
-            // Stop posting once the event has passed
-            const today = new Date().toISOString().slice(0, 10);
-            if (today > process.env.LAST_DAY_TO_POST) {
-              core.info('Event has passed, no comment posted.');
+            const commitShas = Array.from(
+              new Set(
+                context.payload.commits?.length
+                  ? context.payload.commits.map((c) => c.id).filter(Boolean)
+                  : [context.sha]
+              )
+            );
+
+            const mergedPrsByNumber = new Map();
+            for (const commitSha of commitShas) {
+              const { data: prs } = await github.rest.repos.listPullRequestsAssociatedWithCommit({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                commit_sha: commitSha
+              });
+              for (const pr of prs) {
+                if (pr.merged_at && pr.user?.login && pr.user.type !== 'Bot') {
+                  mergedPrsByNumber.set(pr.number, pr);
+                }
+              }
+            }
+
+            if (mergedPrsByNumber.size === 0) {
+              core.info('No merged non-bot PR associated with this push.');
               return;
             }
 
-            const author = context.payload.pull_request.user.login;
-            const body = [
-              `Thank you for your contribution, @${author}! The FOSSASIA team will be at **OpenTechSummit India** in Mumbai on **5 November 2026**, and if you're around, we'd love to connect with you in person.`,
-              ``,
-              `Sign up here to receive a complimentary ticket: ${process.env.SIGNUP_URL}`
-            ].join('\n');
+            const marker = 'Thank you for your contribution to FOSSASIA';
+            for (const pr of mergedPrsByNumber.values()) {
+              const comments = await github.paginate(github.rest.issues.listComments, {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: pr.number,
+                per_page: 100
+              });
+              const alreadyThanked = comments.some(
+                (c) => c.user?.type === 'Bot' && c.body?.includes(marker)
+              );
+              if (alreadyThanked) {
+                core.info(`PR #${pr.number} already has a thank-you comment; skipping.`);
+                continue;
+              }
 
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.payload.pull_request.number,
-              body
-            });
+              const author = pr.user.login;
+              const body = `${marker}, @${author}! We appreciate your help in making this project better.`;
+
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: pr.number,
+                body
+              });
+            }

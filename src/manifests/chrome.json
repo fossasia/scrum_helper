@@ -34,6 +34,7 @@
         "scripts/browser-polyfill.min.js",
         "scripts/jquery-3.2.1.min.js",
         "scripts/emailClientAdapter.js",
+        "scripts/rateLimitUtils.js",
         "scripts/gitlabHelper.js",
         "scripts/githubHelper.js",
         "scripts/codebergHelper.js",

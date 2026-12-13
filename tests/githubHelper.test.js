@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import DOMPurify from '../src/libs/purify.min.js';
+import '../src/scripts/rateLimitUtils.js';
 import '../src/scripts/githubHelper.js';
 
 const sanitizeHtml = new Function(`${readFileSync(resolve('src/scripts/domSanitizer.js'), 'utf8')}\nreturn sanitizeHtml;`)();
@@ -183,6 +184,25 @@ describe('GitHubHelper', () => {
 			try {
 				const result = await window.githubValidateToken('rate-limited-token');
 				expect(result).toEqual({ valid: true, rateLimited: true });
+			} finally {
+				global.fetch = originalFetch;
+			}
+		});
+
+		it('should capture resetAt when x-ratelimit-reset header is present on rate-limited validation', async () => {
+			const originalFetch = global.fetch;
+			global.fetch = vi.fn().mockResolvedValue({
+				ok: false,
+				status: 403,
+				headers: new Headers({
+					'x-ratelimit-remaining': '0',
+					'x-ratelimit-reset': '1735689600',
+				}),
+			});
+
+			try {
+				const result = await window.githubValidateToken('rate-limited-token');
+				expect(result).toEqual({ valid: true, rateLimited: true, resetAt: 1735689600 });
 			} finally {
 				global.fetch = originalFetch;
 			}
