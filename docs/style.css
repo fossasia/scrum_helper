@@ -3,7 +3,9 @@
 	will-change: opacity, transform;
 }
 
-.scroll-reveal:not(.is-visible) {
+/* The hidden pre-reveal state applies only after docs/script.js has set up
+   the observer, so content stays visible when JS is disabled or fails. */
+.js-scroll-reveal .scroll-reveal:not(.is-visible) {
 	opacity: 0;
 	transform: translate3d(0, 16px, 0);
 }
@@ -76,6 +78,18 @@ a.modern-card.is-visible:active {
 	.hover-lift:hover,
 	.hover-lift:focus-visible,
 	.hover-lift:active {
+		transform: none;
+	}
+
+	.modern-card,
+	.hover-lift {
+		transition: none;
+	}
+
+	.modern-card:hover,
+	.modern-card.is-visible:hover,
+	a.modern-card:active,
+	a.modern-card.is-visible:active {
 		transform: none;
 	}
 }

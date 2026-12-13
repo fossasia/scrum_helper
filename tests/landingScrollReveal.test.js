@@ -106,6 +106,7 @@ describe('Landing page scroll-reveal and reduced motion', () => {
 	const trackedFocusinListeners = [];
 
 	beforeEach(() => {
+		document.documentElement.classList.remove('js-scroll-reveal');
 		mountLandingPage();
 		vi.stubGlobal(
 			'fetch',
@@ -158,6 +159,37 @@ describe('Landing page scroll-reveal and reduced motion', () => {
 		expect(landingCss).not.toContain('header .rounded-2xl.border');
 		expect(landingCss).not.toContain('#download a.rounded-xl');
 		expect(landingCss).not.toMatch(/nav a\.rounded-lg/);
+	});
+
+	it('keeps revealed content visible until the script turns on the JS reveal state', async () => {
+		// Without the JS-added state the hidden pre-reveal rule must not apply.
+		expect(landingCss).not.toMatch(/^\.scroll-reveal:not\(\.is-visible\)/m);
+		expect(landingCss).toContain('.js-scroll-reveal .scroll-reveal:not(.is-visible)');
+		expect(scriptSource).toContain("document.documentElement.classList.add('js-scroll-reveal')");
+
+		// Reduced motion disables card and hover transitions and transforms.
+		expect(landingCss).toMatch(
+			/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\.modern-card,\s*\.hover-lift \{\s*transition: none;\s*\}/,
+		);
+		expect(landingCss).toMatch(
+			/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\.modern-card\.is-visible:hover,\s*a\.modern-card:active,\s*a\.modern-card\.is-visible:active \{\s*transform: none;\s*\}/,
+		);
+
+		// The display font matches the font loaded in docs/index.html.
+		expect(scriptSource).toContain("display: ['Plus Jakarta Sans', 'sans-serif']");
+		expect(scriptSource).not.toContain("'Outfit'");
+		expect(landingHtml).toContain('Plus+Jakarta+Sans');
+
+		// The state is absent before boot and turned on by the observer setup.
+		expect(document.documentElement.classList.contains('js-scroll-reveal')).toBe(false);
+		Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true });
+		createObserverStub();
+		createMatchMediaStub(false);
+		stubRevealTops(1200);
+
+		await bootLandingScript(trackedFocusinListeners);
+
+		expect(document.documentElement.classList.contains('js-scroll-reveal')).toBe(true);
 	});
 
 	it('observes only opted-in targets below the fold and leaves other elements alone', async () => {
@@ -273,6 +305,8 @@ describe('Landing page scroll-reveal and reduced motion', () => {
 
 		expect(document.querySelectorAll('.scroll-reveal:not(.is-visible)')).toHaveLength(0);
 		expect(document.querySelectorAll('.scroll-reveal:not(.is-settled)')).toHaveLength(0);
+		// Reduced motion never needs the hidden pre-reveal state.
+		expect(document.documentElement.classList.contains('js-scroll-reveal')).toBe(false);
 
 		const badge = document.getElementById('hero-typing-badge');
 		expect(badge.textContent).toBe('seconds.');

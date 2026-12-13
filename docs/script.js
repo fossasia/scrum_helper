@@ -19,7 +19,7 @@ if (typeof tailwind !== 'undefined') {
 				},
 				fontFamily: {
 					sans: ['Inter', 'sans-serif'],
-					display: ['Outfit', 'sans-serif'],
+					display: ['Plus Jakarta Sans', 'sans-serif'],
 				},
 			},
 		},
@@ -426,6 +426,10 @@ document.addEventListener('DOMContentLoaded', () => {
 			showAllImmediately();
 			return;
 		}
+
+		// Turn on the hidden pre-reveal state only now that the observer runs,
+		// so a missing or failed script keeps all content visible.
+		document.documentElement.classList.add('js-scroll-reveal');
 
 		const viewportHeight = window.innerHeight || document.documentElement?.clientHeight || 0;
 		const revealCutoff = viewportHeight * 0.92;
