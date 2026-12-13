@@ -1203,8 +1203,8 @@ async function fetchIssuesFromGitHub(scope) {
 			const repoParts = repoUrl.split('/');
 			const repoName = repoParts.slice(-2).join('/'); // owner/repo
 
-			const safeTitle = typeof sanitizeHtml === 'function' ? sanitizeHtml(issue.title) : issue.title;
-			const safeUrl = typeof sanitizeHtml === 'function' ? sanitizeHtml(issue.html_url) : issue.html_url;
+			const safeTitle = issue.title;
+			const safeUrl = issue.html_url;
 
 			return {
 				id: issue.id,

@@ -837,8 +837,8 @@ async function fetchIssuesFromGitLab(scope) {
 				repoName = issue.references.full.split('#')[0];
 			}
 
-			const safeTitle = typeof sanitizeHtml === 'function' ? sanitizeHtml(issue.title) : issue.title;
-			const safeUrl = typeof sanitizeHtml === 'function' ? sanitizeHtml(issue.web_url) : issue.web_url;
+			const safeTitle = issue.title;
+			const safeUrl = issue.web_url;
 
 			return {
 				id: issue.id,
