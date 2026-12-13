@@ -323,6 +323,8 @@ class GitLabHelper {
 			fetching: false,
 			queue: [],
 		};
+		this.calls = 0;
+		this.ownerCall = 0;
 	}
 
 	async getCacheTTL() {
@@ -337,10 +339,10 @@ class GitLabHelper {
 		}
 	}
 
-	async saveToStorage(data) {
+	async saveToStorage(data, queue = this.cache.queue) {
 		try {
 			if (this.accountKey && this.accountKey !== (await getGitLabAccountKey(await loadGitLabAccount()))) return;
-			if (this.invalidated) return;
+			if (this.invalidated || this.cache.queue !== queue) return;
 			await browser.storage.local.set({
 				gitlabCache: {
 					data: data,
@@ -356,6 +358,8 @@ class GitLabHelper {
 	async loadFromStorage() {
 		try {
 			const items = await browser.storage.local.get(['gitlabCache']);
+			// A request that started or finished while storage was being read owns the cache now
+			if (this.cache.fetching || this.cache.data) return;
 			if (items.gitlabCache) {
 				this.cache.data = items.gitlabCache.data;
 				this.cache.cacheKey = items.gitlabCache.cacheKey;
@@ -370,6 +374,7 @@ class GitLabHelper {
 	}
 
 	async fetchGitLabData(username, startDate, endDate, token = null, orgName = '') {
+		const call = ++this.calls;
 		await ensureGitLabAccess(this.baseUrl);
 		const itemsLocal = await browser.storage.local.get([
 			'showCommits',
@@ -419,18 +424,27 @@ class GitLabHelper {
 			return this.cache.data;
 		}
 
-		if (!isCacheKeyMatch) {
+		// A call only takes over the cache if it started after the call that owns it
+		const mayTakeCache = call > this.ownerCall;
+		if (!isCacheKeyMatch && mayTakeCache) {
 			this.cache.data = null;
 		}
 
-		if (this.cache.fetching) {
+		// Share a request in flight only when it is for this same query
+		if (this.cache.fetching && this.cache.cacheKey === cacheKey) {
 			return new Promise((resolve, reject) => {
 				this.cache.queue.push({ resolve, reject });
 			});
 		}
 
-		this.cache.fetching = true;
-		this.cache.cacheKey = cacheKey;
+		// This request stays the current one for as long as this.cache.queue is this array
+		const queue = [];
+		if (mayTakeCache) {
+			this.ownerCall = call;
+			this.cache.fetching = true;
+			this.cache.cacheKey = cacheKey;
+			this.cache.queue = queue;
+		}
 
 		// Build headers with optional token
 		const headers = {};
@@ -729,29 +743,33 @@ class GitLabHelper {
 				issues: allIssues,
 				comments: [],
 			};
-			// Cache the data
-			this.cache.data = gitlabData;
-			this.cache.timestamp = Date.now();
+			// Only cache the data if no newer request has started since
+			if (this.cache.queue === queue) {
+				this.cache.data = gitlabData;
+				this.cache.timestamp = Date.now();
 
-			await this.saveToStorage(gitlabData);
+				await this.saveToStorage(gitlabData, queue);
+			}
 
 			// Resolve queued calls
-			this.cache.queue.forEach(({ resolve }) => {
+			queue.forEach(({ resolve }) => {
 				resolve(gitlabData);
 			});
-			this.cache.queue = [];
 
 			return gitlabData;
 		} catch (err) {
 			console.error('GitLab Fetch Failed:', err);
 			// Reject queued calls on error
-			this.cache.queue.forEach(({ reject }) => {
+			queue.forEach(({ reject }) => {
 				reject(err);
 			});
-			this.cache.queue = [];
 			throw err;
 		} finally {
-			this.cache.fetching = false;
+			// Leave the in flight state alone if a newer request owns it
+			if (this.cache.queue === queue) {
+				this.cache.fetching = false;
+				this.cache.queue = [];
+			}
 		}
 	}
 
@@ -1177,6 +1195,7 @@ if (globalThis.window?.PlatformRegistry) {
 			}
 			const userId = users[0].id;
 
+			// Local calendar dates, like the report itself (toISOString() would give UTC dates)
 			let startDate;
 			let endDate;
 			try {
@@ -1186,24 +1205,25 @@ if (globalThis.window?.PlatformRegistry) {
 
 				if (storageData.yesterdayContribution) {
 					const today = new Date();
-					const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
-					startDate = yesterday.toISOString().split('T')[0];
-					endDate = today.toISOString().split('T')[0];
+					const yesterday = new Date(today);
+					yesterday.setDate(today.getDate() - 1);
+					startDate = window.formatLocalDate(yesterday);
+					endDate = window.formatLocalDate(today);
 				} else if (storageData.startingDate && storageData.endingDate) {
 					startDate = storageData.startingDate;
 					endDate = storageData.endingDate;
 				} else {
 					const today = new Date();
 					const lastWeek = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7);
-					startDate = lastWeek.toISOString().split('T')[0];
-					endDate = today.toISOString().split('T')[0];
+					startDate = window.formatLocalDate(lastWeek);
+					endDate = window.formatLocalDate(today);
 				}
 			} catch (err) {
 				console.warn('[GitLab repo filter] Could not determine date range, using last 30 days:', err);
 				const today = new Date();
 				const thirtyDaysAgo = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 30);
-				startDate = thirtyDaysAgo.toISOString().split('T')[0];
-				endDate = today.toISOString().split('T')[0];
+				startDate = window.formatLocalDate(thirtyDaysAgo);
+				endDate = window.formatLocalDate(today);
 			}
 
 			const prevDay = new Date(new Date(startDate).getTime() - 24 * 60 * 60 * 1000);
