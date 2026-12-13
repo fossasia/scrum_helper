@@ -907,9 +907,7 @@ function allIncluded(outputTarget = 'email') {
 							return;
 						}
 						if (outputTarget === 'popup') {
-							if (hasIncompleteReportData || window.githubRateLimitFailed) {
-								window.reportIdentityUtils?.clearPersistedReportState?.(chrome.storage.local);
-							}
+							window.reportIdentityUtils?.clearPersistedReportState?.(chrome.storage.local);
 							if (generateBtn) setGenerateButtonState(generateBtn, false);
 							if (!err?.handledInPopup) {
 								const ErrMessage = `${err?.message || 'Error generating scrum report.'}`;
