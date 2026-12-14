@@ -79,6 +79,39 @@
 	background: linear-gradient(to bottom, var(--bg-ambient), transparent);
 }
 
+.landing-surface {
+	background-color: var(--bg);
+}
+
+.landing-surface-subtle {
+	background-color: var(--bg-subtle);
+}
+
+.landing-border {
+	border-color: var(--border-color);
+}
+
+.landing-heading {
+	color: var(--text);
+}
+
+.landing-text-muted {
+	color: var(--text-muted);
+}
+
+.landing-brand-text {
+	color: var(--color-primary);
+}
+
+.landing-brand-link {
+	color: var(--color-primary);
+}
+
+.landing-brand-link:hover,
+.landing-brand-link:focus-visible {
+	color: var(--color-primary-hover);
+}
+
 .landing-nav {
 	background-color: var(--bg-nav);
 	border-bottom: 1px solid var(--border-color);

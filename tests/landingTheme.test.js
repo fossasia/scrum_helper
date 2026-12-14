@@ -131,6 +131,66 @@ describe('Landing page Part A: design tokens, pre-paint theme & dark mode toggle
 		expect(landingCss).not.toContain('html.scroll-smooth');
 		expect(landingCss).not.toContain('.animate-pulse');
 		expect(landingScript).not.toContain("darkMode: 'class'");
+
+		// Semantic surface, border, heading and muted text classes are defined and used on hero, section wrappers, and exposed headings/subtitles
+		for (const cls of [
+			'.landing-surface',
+			'.landing-surface-subtle',
+			'.landing-border',
+			'.landing-heading',
+			'.landing-text-muted',
+			'.landing-brand-text',
+			'.landing-brand-link',
+		]) {
+			expect(landingCss).toContain(cls);
+		}
+		const heroHeading = parsedDoc.querySelector('header h1');
+		const heroDesc = parsedDoc.querySelector('header p');
+		const heroChecklist = parsedDoc.querySelector('header ul');
+		const heroTrustMetrics = parsedDoc.querySelector('header .border-t');
+		expect(heroHeading?.classList.contains('landing-heading')).toBe(true);
+		expect(heroHeading?.classList.contains('text-slate-900')).toBe(false);
+		expect(heroDesc?.classList.contains('landing-text-muted')).toBe(true);
+		expect(heroDesc?.classList.contains('text-slate-600')).toBe(false);
+		expect(heroChecklist?.classList.contains('landing-text-muted')).toBe(true);
+		expect(heroChecklist?.classList.contains('text-slate-600')).toBe(false);
+		expect(heroTrustMetrics?.classList.contains('landing-text-muted')).toBe(true);
+		expect(heroTrustMetrics?.classList.contains('landing-border')).toBe(true);
+		expect(heroTrustMetrics?.classList.contains('text-slate-500')).toBe(false);
+
+		for (const icon of parsedDoc.querySelectorAll('header ul i, header .border-t i')) {
+			expect(icon.classList.contains('landing-brand-text')).toBe(true);
+			expect(icon.classList.contains('text-brand-600')).toBe(false);
+		}
+
+		const sections = Array.from(parsedDoc.querySelectorAll('body > section'));
+		expect(sections.length).toBe(7);
+		for (const section of sections) {
+			expect(section.classList.contains('bg-white')).toBe(false);
+			expect(section.classList.contains('bg-slate-50/70')).toBe(false);
+			expect(section.classList.contains('border-slate-200/70')).toBe(false);
+			expect(
+				section.classList.contains('landing-surface') || section.classList.contains('landing-surface-subtle'),
+			).toBe(true);
+			const eyebrow = section.querySelector(':scope > div > .text-center > span');
+			if (eyebrow) {
+				expect(eyebrow.classList.contains('landing-brand-text')).toBe(true);
+				expect(eyebrow.classList.contains('text-brand-600')).toBe(false);
+			}
+			const sectionHeading = section.querySelector(':scope > div h2');
+			expect(sectionHeading?.classList.contains('landing-heading')).toBe(true);
+			expect(sectionHeading?.classList.contains('text-slate-900')).toBe(false);
+			const exposedLabelOrDesc = section.querySelector(':scope > div > p, :scope > div > .text-center > p');
+			expect(exposedLabelOrDesc?.classList.contains('landing-text-muted')).toBe(true);
+			expect(exposedLabelOrDesc?.classList.contains('text-slate-500')).toBe(false);
+			expect(exposedLabelOrDesc?.classList.contains('text-slate-600')).toBe(false);
+		}
+
+		const fossasiaLink = parsedDoc.querySelector('footer p a[href="https://fossasia.org/"]');
+		expect(fossasiaLink?.classList.contains('landing-brand-link')).toBe(true);
+		expect(fossasiaLink?.classList.contains('text-brand-600')).toBe(false);
+		expect(fossasiaLink?.classList.contains('hover:text-brand-700')).toBe(false);
+		expect(parsedDoc.getElementById('hero-typing-badge')?.classList.contains('text-brand-600')).toBe(true);
 	});
 
 	it('wires toggle via DOMContentLoaded during loading without window globals or duplicate click listeners', async () => {
