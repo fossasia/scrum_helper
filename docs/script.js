@@ -442,4 +442,27 @@ document.addEventListener('DOMContentLoaded', () => {
 	} catch {
 		// Cards stay at their default visible CSS state.
 	}
+
+	// Reveal the How It Works steps as they enter the viewport.
+	try {
+		const howItWorksSteps = Array.from(document.querySelectorAll('.how-it-works-step'));
+		const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		if (howItWorksSteps.length > 0 && !reduceMotion && typeof IntersectionObserver === 'function') {
+			const stepsObserver = new IntersectionObserver((entries, observer) => {
+				entries.forEach((entry) => {
+					if (!entry.isIntersecting) return;
+					entry.target.classList.add('is-visible');
+					observer.unobserve(entry.target);
+				});
+			}, { threshold: 0.2 });
+
+			howItWorksSteps.forEach((step) => stepsObserver.observe(step));
+			howItWorksSteps.forEach((step) => step.classList.add('reveal-pending'));
+		}
+	} catch {
+		// Steps stay visible if scroll observation is unavailable.
+		document.querySelectorAll('.how-it-works-step').forEach((step) => {
+			step.classList.remove('reveal-pending');
+		});
+	}
 });
