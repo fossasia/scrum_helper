@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="./style.css?v=2">
     <script src="script.js"></script>
 </head>
 
@@ -249,48 +249,57 @@
     </section>
 
     <!-- How It Works Section -->
-    <section id="how-it-works" class="py-16 sm:py-20 bg-white">
-        <div class="max-w-6xl mx-auto px-6">
-            <div class="text-center max-w-2xl mx-auto mb-12 space-y-2">
-                <span class="text-xs font-bold text-brand-600 uppercase tracking-wider font-display">Simple 3-Step Process</span>
-                <h2 class="text-2xl sm:text-3xl font-extrabold font-display text-slate-900">How It Works</h2>
-                <p class="text-slate-500 text-xs sm:text-sm leading-relaxed">Set up once, automate daily. Your scrum update is three clicks away.</p>
+    <section id="how-it-works" class="bg-slate-50 py-16 sm:py-20">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="text-center max-w-3xl mx-auto mb-16">
+                <span class="how-it-works-eyebrow"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Simple 4-Step Process</span>
+                <h2 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold font-display text-slate-900">How It Works</h2>
+                <p class="text-slate-600 text-base sm:text-lg leading-relaxed">Get started in minutes and stay on top of your scrum updates effortlessly.</p>
+                <span class="how-it-works-heading-mark" aria-hidden="true"></span>
             </div>
 
-            <div class="grid md:grid-cols-3 gap-6">
-                <!-- Step 1 -->
-                <div class="modern-card p-6 space-y-3">
-                    <div class="w-9 h-9 rounded-xl bg-brand-50 border border-brand-200/80 text-brand-600 font-extrabold flex items-center justify-center font-display text-sm">1</div>
-                    <div class="space-y-1.5 pt-1">
-                        <h3 class="text-base font-bold text-slate-900 font-display">Connect Git Accounts</h3>
-                        <p class="text-xs text-slate-500 leading-relaxed">
-                            Log in with your username or access tokens. Token configurations are saved securely on your local device.
-                        </p>
+            <ol class="how-it-works-steps">
+                <li class="how-it-works-step">
+                    <span class="how-it-works-number">1</span>
+                    <div class="how-it-works-card">
+                        <div class="how-it-works-art how-it-works-art--install" aria-hidden="true">
+                            <i class="fa-solid fa-laptop"></i><i class="fa-solid fa-download"></i>
+                        </div>
+                        <h3>Install Scrum Helper</h3>
+                        <p>Download and launch the app or browser extension.</p>
                     </div>
-                </div>
-
-                <!-- Step 2 -->
-                <div class="modern-card p-6 space-y-3">
-                    <div class="w-9 h-9 rounded-xl bg-brand-50 border border-brand-200/80 text-brand-600 font-extrabold flex items-center justify-center font-display text-sm">2</div>
-                    <div class="space-y-1.5 pt-1">
-                        <h3 class="text-base font-bold text-slate-900 font-display">Select Timeframe</h3>
-                        <p class="text-xs text-slate-500 leading-relaxed">
-                            Pick a date range or toggle ready presets like daily updates, weekly digests, or custom sprint intervals.
-                        </p>
+                </li>
+                <li class="how-it-works-step">
+                    <span class="how-it-works-number">2</span>
+                    <div class="how-it-works-card">
+                        <div class="how-it-works-art how-it-works-art--connect" aria-hidden="true">
+                            <i class="fa-brands fa-github"></i><i class="fa-solid fa-link"></i><i class="fa-brands fa-gitlab"></i>
+                        </div>
+                        <h3>Connect Git Accounts</h3>
+                        <p>Link your GitHub or GitLab account securely.</p>
                     </div>
-                </div>
-
-                <!-- Step 3 -->
-                <div class="modern-card p-6 space-y-3">
-                    <div class="w-9 h-9 rounded-xl bg-brand-50 border border-brand-200/80 text-brand-600 font-extrabold flex items-center justify-center font-display text-sm">3</div>
-                    <div class="space-y-1.5 pt-1">
-                        <h3 class="text-base font-bold text-slate-900 font-display">Generate and Send</h3>
-                        <p class="text-xs text-slate-500 leading-relaxed">
-                            Scrum Helper aggregates your data, lets you add custom remarks, and instantly copies or mails the report.
-                        </p>
+                </li>
+                <li class="how-it-works-step">
+                    <span class="how-it-works-number">3</span>
+                    <div class="how-it-works-card">
+                        <div class="how-it-works-art how-it-works-art--track" aria-hidden="true">
+                            <i class="fa-regular fa-calendar-days"></i><i class="fa-regular fa-clock"></i>
+                        </div>
+                        <h3>Track Scrum Updates</h3>
+                        <p>View your daily updates and weekly summaries.</p>
                     </div>
-                </div>
-            </div>
+                </li>
+                <li class="how-it-works-step">
+                    <span class="how-it-works-number">4</span>
+                    <div class="how-it-works-card">
+                        <div class="how-it-works-art how-it-works-art--share" aria-hidden="true">
+                            <i class="fa-regular fa-file-lines"></i><i class="fa-solid fa-arrow-up-from-bracket"></i>
+                        </div>
+                        <h3>Generate &amp; Share</h3>
+                        <p>Create a report and share it with your team.</p>
+                    </div>
+                </li>
+            </ol>
         </div>
     </section>
 
