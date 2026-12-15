@@ -249,97 +249,73 @@
     </section>
 
     <!-- How It Works Section -->
-    <section id="how-it-works" class="py-16 sm:py-20 bg-white">
+    <section id="how-it-works" class="workflow-section py-16 sm:py-20">
         <div class="max-w-6xl mx-auto px-6">
             <div class="text-center max-w-2xl mx-auto mb-12 space-y-2">
-                <span class="text-xs font-bold text-brand-600 uppercase tracking-wider font-display">Simple 4-Step Workflow</span>
-                <h2 class="text-2xl sm:text-3xl font-extrabold font-display text-slate-900">How It Works</h2>
-                <p class="text-slate-600 text-sm sm:text-base leading-relaxed">From installation to your first Scrum report in four simple steps.</p>
+                <span class="workflow-eyebrow text-xs font-bold uppercase tracking-wider font-display">Simple 4-Step Workflow</span>
+                <h2 class="workflow-heading text-2xl sm:text-3xl font-extrabold font-display">How It Works</h2>
+                <p class="workflow-subtitle text-sm sm:text-base leading-relaxed">From installation to your first Scrum report in four simple steps.</p>
             </div>
 
-            <ol role="list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
+            <ol role="list" class="workflow-timeline">
                 <!-- Step 1 -->
-                <li class="relative flex">
-                    <article class="modern-card w-full h-full p-6 flex flex-col gap-4">
-                        <div class="flex items-center justify-between gap-3">
-                            <div class="w-10 h-10 rounded-xl bg-brand-50 border border-brand-200/80 text-brand-600 flex items-center justify-center text-base shrink-0" aria-hidden="true">
-                                <i class="fa-solid fa-download"></i>
-                            </div>
-                            <span class="text-xs font-bold font-display tracking-wider text-brand-600 bg-brand-50 border border-brand-200/80 px-2.5 py-1 rounded-full" aria-hidden="true">01</span>
-                        </div>
-                        <div class="space-y-1.5">
-                            <h3 class="text-base font-bold text-slate-900 font-display">Install Scrum Helper</h3>
-                            <p class="text-sm text-slate-600 leading-relaxed">
-                                Add the browser extension or download the desktop app.
-                            </p>
-                        </div>
-                    </article>
-                    <div class="hidden lg:flex items-center justify-center absolute top-1/2 -translate-y-1/2 -right-8 w-8 pointer-events-none" aria-hidden="true">
-                        <span class="w-4 h-px bg-slate-300"></span>
-                        <i class="fa-solid fa-chevron-right text-[10px] text-brand-500 -ml-1"></i>
+                <li class="workflow-step">
+                    <div class="workflow-marker-row" aria-hidden="true">
+                        <span class="workflow-node">01</span>
+                    </div>
+                    <div class="workflow-step-content">
+                        <h3 class="workflow-step-title">
+                            <i class="fa-solid fa-download workflow-step-icon" aria-hidden="true"></i>Install Scrum Helper
+                        </h3>
+                        <p class="workflow-step-desc">
+                            Add the browser extension or download the desktop app.
+                        </p>
                     </div>
                 </li>
 
                 <!-- Step 2 -->
-                <li class="relative flex">
-                    <article class="modern-card w-full h-full p-6 flex flex-col gap-4">
-                        <div class="flex items-center justify-between gap-3">
-                            <div class="w-10 h-10 rounded-xl bg-brand-50 border border-brand-200/80 text-brand-600 flex items-center justify-center text-base shrink-0" aria-hidden="true">
-                                <i class="fa-solid fa-link"></i>
-                            </div>
-                            <span class="text-xs font-bold font-display tracking-wider text-brand-600 bg-brand-50 border border-brand-200/80 px-2.5 py-1 rounded-full" aria-hidden="true">02</span>
-                        </div>
-                        <div class="space-y-1.5">
-                            <h3 class="text-base font-bold text-slate-900 font-display">Connect Accounts</h3>
-                            <p class="text-sm text-slate-600 leading-relaxed">
-                                Select your platforms, enter your usernames, and add access tokens in Settings if required.
-                            </p>
-                        </div>
-                    </article>
-                    <div class="hidden lg:flex items-center justify-center absolute top-1/2 -translate-y-1/2 -right-8 w-8 pointer-events-none" aria-hidden="true">
-                        <span class="w-4 h-px bg-slate-300"></span>
-                        <i class="fa-solid fa-chevron-right text-[10px] text-brand-500 -ml-1"></i>
+                <li class="workflow-step">
+                    <div class="workflow-marker-row" aria-hidden="true">
+                        <span class="workflow-node">02</span>
+                    </div>
+                    <div class="workflow-step-content">
+                        <h3 class="workflow-step-title">
+                            <i class="fa-solid fa-link workflow-step-icon" aria-hidden="true"></i>Connect Accounts
+                        </h3>
+                        <p class="workflow-step-desc">
+                            Select your platforms, enter your usernames, and add access tokens in Settings if required.
+                        </p>
                     </div>
                 </li>
 
                 <!-- Step 3 -->
-                <li class="relative flex">
-                    <article class="modern-card w-full h-full p-6 flex flex-col gap-4">
-                        <div class="flex items-center justify-between gap-3">
-                            <div class="w-10 h-10 rounded-xl bg-brand-50 border border-brand-200/80 text-brand-600 flex items-center justify-center text-base shrink-0" aria-hidden="true">
-                                <i class="fa-solid fa-calendar-days"></i>
-                            </div>
-                            <span class="text-xs font-bold font-display tracking-wider text-brand-600 bg-brand-50 border border-brand-200/80 px-2.5 py-1 rounded-full" aria-hidden="true">03</span>
-                        </div>
-                        <div class="space-y-1.5">
-                            <h3 class="text-base font-bold text-slate-900 font-display">Choose a Timeframe</h3>
-                            <p class="text-sm text-slate-600 leading-relaxed">
-                                Select a daily, weekly or custom reporting period.
-                            </p>
-                        </div>
-                    </article>
-                    <div class="hidden lg:flex items-center justify-center absolute top-1/2 -translate-y-1/2 -right-8 w-8 pointer-events-none" aria-hidden="true">
-                        <span class="w-4 h-px bg-slate-300"></span>
-                        <i class="fa-solid fa-chevron-right text-[10px] text-brand-500 -ml-1"></i>
+                <li class="workflow-step">
+                    <div class="workflow-marker-row" aria-hidden="true">
+                        <span class="workflow-node">03</span>
+                    </div>
+                    <div class="workflow-step-content">
+                        <h3 class="workflow-step-title">
+                            <i class="fa-solid fa-calendar-days workflow-step-icon" aria-hidden="true"></i>Choose a Timeframe
+                        </h3>
+                        <p class="workflow-step-desc">
+                            Select a daily, weekly or custom reporting period.
+                        </p>
                     </div>
                 </li>
 
                 <!-- Step 4 -->
-                <li class="relative flex">
-                    <article class="modern-card w-full h-full p-6 flex flex-col gap-4">
-                        <div class="flex items-center justify-between gap-3">
-                            <div class="w-10 h-10 rounded-xl bg-brand-50 border border-brand-200/80 text-brand-600 flex items-center justify-center text-base shrink-0" aria-hidden="true">
-                                <i class="fa-solid fa-paper-plane"></i>
-                            </div>
-                            <span class="text-xs font-bold font-display tracking-wider text-brand-600 bg-brand-50 border border-brand-200/80 px-2.5 py-1 rounded-full" aria-hidden="true">04</span>
-                        </div>
-                        <div class="space-y-1.5">
-                            <h3 class="text-base font-bold text-slate-900 font-display">Generate &amp; Share</h3>
-                            <p class="text-sm text-slate-600 leading-relaxed">
-                                Review, customize and share your Scrum report.
-                            </p>
-                        </div>
-                    </article>
+                <li class="workflow-step">
+                    <div class="workflow-marker-row" aria-hidden="true">
+                        <span class="workflow-node">04</span>
+                    </div>
+                    <div class="workflow-step-content">
+                        <h3 class="workflow-step-title">
+                            <i class="fa-solid fa-paper-plane workflow-step-icon" aria-hidden="true"></i>Generate &amp; Share
+                        </h3>
+                        <p class="workflow-step-desc">
+                            Review, customize and share your Scrum report.
+                        </p>
+                    </div>
                 </li>
             </ol>
         </div>
