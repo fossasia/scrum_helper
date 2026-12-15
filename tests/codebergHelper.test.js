@@ -625,10 +625,18 @@ describe('CodebergHelper', () => {
 
 		it('uses the account captured for the Next Plans request', async () => {
 			const codeberg = { username: 'alice', token: 'captured-token', apiBaseUrl: 'https://example.org/api/v1/' };
-			global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => [] });
+			const issues = ['alice', 'bob'].map((login, index) => ({
+				id: index + 1,
+				number: index + 1,
+				title: `Assigned to ${login}`,
+				html_url: `https://example.org/org/repo/issues/${index + 1}`,
+				assignee: { login },
+			}));
+			global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => issues });
 
-			await fetchIssuesFromCodeberg({ accounts: { codeberg } });
+			const assigned = await fetchIssuesFromCodeberg({ accounts: { codeberg } });
 
+			expect(assigned.map((issue) => issue.title)).toEqual(['Assigned to alice']);
 			expect(browser.storage.local.get).not.toHaveBeenCalled();
 			const [url, options] = global.fetch.mock.calls[0];
 			expect(url).toContain('https://example.org/api/v1/repos/issues/search?');
@@ -947,6 +955,30 @@ describe('CodebergHelper', () => {
 			for (const key of ['nextPlansCache', 'selectedIssues']) {
 				expect(localStorage.getItem(key)).not.toMatch(/initial-token|replacement-token/);
 			}
+		});
+
+		it.each(['replacement-token', ''])('omits plans if the token changes to "%s" during report generation', async (token) => {
+			const settings = { selectedPlatforms: ['codeberg'], codebergUsername: 'alice', codebergToken: 'first-token' };
+			browser.storage.local.get.mockResolvedValue(settings);
+			const issue = {
+				id: 1,
+				number: 1,
+				title: 'Previously selected',
+				html_url: 'https://codeberg.org/org/repo/issues/1',
+				assignee: { login: 'alice' },
+			};
+			global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => [issue] });
+			await window.loadAssignedIssues();
+			document.querySelector('.issue-item-checkbox').click();
+			expect(await window.getNextPlansForReport()).toHaveLength(1);
+
+			// The report starts with the old snapshot. Settings change before that read completes.
+			browser.storage.local.get.mockImplementationOnce(async () => {
+				const snapshot = { ...settings };
+				settings.codebergToken = token;
+				return snapshot;
+			});
+			expect(await window.getNextPlansForReport()).toEqual([]);
 		});
 
 		it('discards an in-flight Codeberg response if the token is cleared', async () => {

@@ -462,6 +462,10 @@
 		}
 
 		const key = getCacheKey(scope);
+		// Settings may have changed while the first account fingerprint was resolving.
+		const currentScope = await getRepositoryScope();
+		if (getCacheKey(currentScope) !== key) return [];
+
 		const cached = fallbackIssues.get(key) || readStoredRecord('nextPlansCache')[key];
 		const issues = cached?.issues || [];
 
