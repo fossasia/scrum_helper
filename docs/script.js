@@ -465,4 +465,28 @@ document.addEventListener('DOMContentLoaded', () => {
 			step.classList.remove('reveal-pending');
 		});
 	}
+
+	// Reveal landing page sections as they enter view. Keep them visible by
+	// default and opt in only when motion is allowed and observation is ready.
+	try {
+		const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const sectionContents = Array.from(document.querySelectorAll('.landing-section > div, #how-it-works > div'));
+		if (!reduceMotion && sectionContents.length > 0 && typeof IntersectionObserver === 'function') {
+			const sectionObserver = new IntersectionObserver((entries, observer) => {
+				entries.forEach((entry) => {
+					if (!entry.isIntersecting) return;
+					entry.target.classList.add('is-visible');
+					observer.unobserve(entry.target);
+				});
+			}, { threshold: 0.12, rootMargin: '0px 0px -32px 0px' });
+			sectionContents.forEach((section) => {
+				section.classList.add('landing-reveal-pending');
+				sectionObserver.observe(section);
+			});
+		}
+	} catch {
+		document.querySelectorAll('.landing-reveal-pending').forEach((section) => {
+			section.classList.remove('landing-reveal-pending');
+		});
+	}
 });

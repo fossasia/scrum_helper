@@ -165,7 +165,9 @@
 		opacity 0.5s cubic-bezier(0.34, 1.56, 0.64, 1),
 		transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1),
 		box-shadow 0.2s ease,
-		border-color 0.2s ease;
+		border-color 0.2s ease,
+		background-color 0.2s ease,
+		color 0.2s ease;
 }
 
 /* Visible by default so the cards work with no JS/CSP block. The script
@@ -183,6 +185,7 @@
 }
 
 .integration-card:hover {
+	transform: translateY(-3px);
 	border-color: rgba(203, 213, 225, 0.9);
 	box-shadow:
 		0 10px 25px -5px rgba(15, 23, 42, 0.08),
@@ -251,6 +254,10 @@
 		transition: none;
 	}
 
+	.integration-card:hover {
+		transform: none;
+	}
+
 	.integration-card:hover .integration-card-icon {
 		transform: none;
 	}
@@ -297,7 +304,9 @@
 	transition:
 		transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
 		box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-		border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+		border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+		background-color 0.2s ease,
+		color 0.2s ease;
 }
 
 .mail-slider-item:hover {
@@ -348,7 +357,7 @@
 	--space-md: 2rem;
 	--space-lg: 4rem;
 	--section-py: var(--space-md);
-	--section-py-compact: var(--space-md);
+	--section-py-compact: var(--space-sm);
 	--section-header-mb: var(--space-md);
 }
 
@@ -365,6 +374,10 @@ body {
 .landing-section,
 #how-it-works {
 	padding-block: var(--section-py);
+	transition:
+		background-color 0.25s ease,
+		color 0.25s ease,
+		border-color 0.25s ease;
 }
 
 .landing-section--compact {
@@ -374,6 +387,24 @@ body {
 .landing-section-header,
 #how-it-works > div > .text-center {
 	margin-bottom: var(--section-header-mb);
+}
+
+/* Scroll reveal applies only after JS has an observer ready. */
+.landing-section > div,
+#how-it-works > div {
+	transition:
+		opacity 0.55s ease,
+		transform 0.55s ease;
+}
+
+.landing-reveal-pending {
+	opacity: 0;
+	transform: translateY(16px);
+}
+
+.landing-reveal-pending.is-visible {
+	opacity: 1;
+	transform: none;
 }
 
 #how-it-works {
@@ -749,5 +780,20 @@ body {
 @media (prefers-reduced-motion: reduce) {
 	.landing-footer-link {
 		transition: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.landing-section,
+	#how-it-works,
+	.landing-section > div,
+	#how-it-works > div {
+		transition: none;
+	}
+
+	.landing-reveal-pending,
+	.landing-reveal-pending.is-visible {
+		opacity: 1;
+		transform: none;
 	}
 }
