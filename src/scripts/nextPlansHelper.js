@@ -23,46 +23,46 @@
 	}
 
 	async function getRepositoryScope() {
-		const scope = await getRepositoryFilterScope();
 		const settings = await browser.storage.local.get([
 			'platform',
+			'selectedPlatforms',
+			'useRepoFilter',
+			'selectedRepos',
+			'useGitlabRepoFilter',
+			'selectedGitlabRepos',
 			'platformUsername',
 			'githubUsername',
 			'githubToken',
 			'gitlabUsername',
 			'gitlabToken',
 			'gitlabBaseUrl',
+			'codebergUsername',
+			'codebergToken',
+			'codebergApiBaseUrl',
 		]);
+		const scope = getRepositoryFilterScope(settings);
 		const accounts = {};
-		for (const platform of scope.platforms.filter((provider) => provider === 'github' || provider === 'gitlab')) {
+		for (const platform of scope.platforms) {
+			if (!['github', 'gitlab', 'codeberg'].includes(platform)) continue;
+			const legacyPlatform = settings.platform || (platform === 'codeberg' ? 'codeberg' : 'github');
 			const username =
-				settings[`${platform}Username`] ||
-				(platform === (settings.platform || 'github') ? settings.platformUsername : '') ||
-				'';
+				settings[`${platform}Username`] || (platform === legacyPlatform ? settings.platformUsername : '') || '';
 			const token = settings[`${platform}Token`] || '';
 			const fingerprint = await getAccountFingerprint(token);
-			const apiBaseUrl =
-				platform === 'gitlab'
-					? (settings.gitlabBaseUrl?.trim() || 'https://gitlab.com/api/v4').replace(/\/+$/, '')
-					: 'https://api.github.com';
+			let apiBaseUrl = 'https://api.github.com';
+			if (platform === 'gitlab') {
+				apiBaseUrl = (settings.gitlabBaseUrl?.trim() || 'https://gitlab.com/api/v4').replace(/\/+$/, '');
+			} else if (platform === 'codeberg') {
+				const baseUrl = settings.codebergApiBaseUrl || window.codebergApiBaseUrl;
+				apiBaseUrl = (baseUrl?.trim() || 'https://codeberg.org/api/v1').replace(/\/+$/, '');
+			}
 			accounts[platform] = { username: username.trim(), token, fingerprint, apiBaseUrl };
 		}
 		return { ...scope, accounts };
 	}
 
 	// 1. Determine repository scope
-	async function getRepositoryFilterScope() {
-		const result = await browser.storage.local.get([
-			'useRepoFilter',
-			'selectedRepos',
-			'useGitlabRepoFilter',
-			'selectedGitlabRepos',
-			'platform',
-			'selectedPlatforms',
-			'codebergUsername',
-			'codebergApiBaseUrl',
-			'platformUsername',
-		]);
+	function getRepositoryFilterScope(result) {
 		const platforms = Array.isArray(result.selectedPlatforms)
 			? result.selectedPlatforms
 			: result.platform
@@ -105,15 +105,6 @@
 		const allFilterRepos = [...githubRepos, ...gitlabRepos];
 		const platform = result.platform || 'github';
 
-		const codebergUser = (
-			result.codebergUsername ||
-			(result.platform === 'codeberg' ? result.platformUsername : '') ||
-			''
-		)
-			.trim()
-			.toLowerCase();
-		const codebergBaseUrl = (result.codebergApiBaseUrl || '').trim().toLowerCase().replace(/\/+$/, '');
-
 		let displayText = chrome.i18n.getMessage('showingIssuesFromAll') || 'Showing issues from: All repositories';
 		if (hasAnyFilter) {
 			const parts = [];
@@ -132,8 +123,6 @@
 			githubFilter: hasGithubFilter,
 			gitlabFilter: hasGitlabFilter,
 			platform: platform,
-			codebergUsername: codebergUser,
-			codebergApiBaseUrl: codebergBaseUrl,
 			displayText,
 		};
 	}
@@ -142,23 +131,19 @@
 	function getCacheKey(scope) {
 		const platforms = scope?.platforms ? [...scope.platforms].sort() : ['github'];
 		const accounts = platforms
-			.filter((platform) => platform === 'github' || platform === 'gitlab')
+			.filter((platform) => Object.hasOwn(scope?.accounts ?? {}, platform))
 			.map((platform) => {
 				const account = scope.accounts[platform];
 				return [platform, account.username.toLowerCase(), account.apiBaseUrl, account.fingerprint];
 			});
 		const platformsKey =
 			accounts.length > 0 ? `${platforms.join('_')}_accounts_${JSON.stringify(accounts)}` : platforms.join('_');
-		let accountKey = '';
-		if (scope?.platforms?.includes('codeberg') && (scope.codebergUsername || scope.codebergApiBaseUrl)) {
-			accountKey = `_cb:${scope.codebergUsername || ''}@${scope.codebergApiBaseUrl || ''}`;
-		}
 		if (!scope || scope.type === 'all') {
-			return `${platformsKey}_all${accountKey}`;
+			return `${platformsKey}_all`;
 		}
 		const gh = scope.githubFilter ? `_gh:${[...(scope.githubRepos || [])].sort().join(',')}` : '';
 		const gl = scope.gitlabFilter ? `_gl:${[...(scope.gitlabRepos || [])].sort().join(',')}` : '';
-		return `${platformsKey}_selected${gh}${gl}${accountKey}`;
+		return `${platformsKey}_selected${gh}${gl}`;
 	}
 
 	const maxSavedScopes = 20;
@@ -373,13 +358,6 @@
 		showLoadingState();
 
 		try {
-			const storage = await browser.storage.local.get([
-				'platform',
-				'selectedPlatforms',
-				'githubToken',
-				'gitlabToken',
-				'codebergToken',
-			]);
 			const platforms = scope.platforms;
 			const getPlatformScope = (p) => {
 				if (p === 'github') {
@@ -425,7 +403,7 @@
 				}
 			}
 
-			if (platforms.includes('codeberg') && storage.codebergToken?.trim()) {
+			if (platforms.includes('codeberg') && scope.accounts.codeberg.token.trim()) {
 				const cbHelper = window.PlatformRegistry ? window.PlatformRegistry.get('codeberg') : null;
 				if (cbHelper && typeof cbHelper.fetchAssignedIssues === 'function') {
 					fetchPromises.push(cbHelper.fetchAssignedIssues(getPlatformScope('codeberg')));
