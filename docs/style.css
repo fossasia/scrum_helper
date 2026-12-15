@@ -335,8 +335,14 @@
 	}
 }
 
-/* Standardized spacing scale and footer theming hooks */
+/* Shared FOSSASIA and Scrum Helper brand tokens and spacing scale */
 :root {
+	--brand-primary: #3187c4;
+	--brand-primary-hover: #2563eb;
+	--brand-navy: #181c57;
+	--brand-font-body: "Inter", sans-serif;
+	--brand-font-heading: "Plus Jakarta Sans", sans-serif;
+
 	--space-xs: 0.5rem;
 	--space-sm: 1rem;
 	--space-md: 2rem;
@@ -344,6 +350,10 @@
 	--section-py: var(--space-md);
 	--section-py-compact: var(--space-md);
 	--section-header-mb: var(--space-md);
+}
+
+body {
+	font-family: var(--brand-font-body);
 }
 
 @media (min-width: 640px) {
@@ -367,8 +377,8 @@
 }
 
 #how-it-works {
-	--how-it-works-navy: #0f2345;
-	--how-it-works-blue: #2563eb;
+	--how-it-works-navy: var(--brand-navy);
+	--how-it-works-blue: var(--brand-primary-hover);
 	--how-it-works-blue-strong: #1d4ed8;
 	--how-it-works-blue-soft: #eff6ff;
 	--how-it-works-blue-muted: #93c5fd;
@@ -395,7 +405,7 @@
 	border-radius: 9999px;
 	background: var(--how-it-works-blue-soft);
 	color: var(--how-it-works-blue);
-	font-family: "Plus Jakarta Sans", sans-serif;
+	font-family: var(--brand-font-heading);
 	font-size: 0.85rem;
 	font-weight: 800;
 }
@@ -474,7 +484,7 @@
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	font-family: "Plus Jakarta Sans", sans-serif;
+	font-family: var(--brand-font-heading);
 	font-size: 1.15rem;
 	font-weight: 800;
 }
@@ -575,7 +585,7 @@
 .how-it-works-card h3 {
 	margin: 0 0 0.65rem;
 	color: var(--how-it-works-navy);
-	font-family: "Plus Jakarta Sans", sans-serif;
+	font-family: var(--brand-font-heading);
 	font-size: 1.15rem;
 	font-weight: 800;
 	line-height: 1.35;
@@ -729,7 +739,7 @@
 
 .landing-footer-link:hover,
 .landing-footer-link:focus-visible {
-	color: var(--color-primary, #2563eb);
+	color: var(--color-primary, var(--brand-primary));
 }
 
 .landing-footer-divider {
