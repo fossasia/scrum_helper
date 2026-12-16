@@ -7,6 +7,25 @@
     <meta name="description" content="Scrum Helper simplifies development reports by using your Git activity.">
     <link rel="icon" type="image/png" href="images/icon128x128.png">
     <title>Scrum Helper - Simplify Your Development Reports</title>
+    <script>
+        (() => {
+            let t;
+            try {
+                const s = window.localStorage?.getItem('scrumHelperLandingTheme');
+                if (s === 'light' || s === 'dark') t = s;
+            } catch {}
+            if (!t) {
+                try {
+                    t = window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                } catch {
+                    t = 'light';
+                }
+            }
+            const r = document.documentElement;
+            r.dataset.theme = t;
+        })();
+    </script>
+    <script defer src="theme.js"></script>
     <!-- Google Fonts: Plus Jakarta Sans for Headings, Inter for Body -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,40 +38,63 @@
     <script src="script.js"></script>
 </head>
 
-<body class="bg-white text-slate-800 font-sans antialiased selection:bg-brand-600 selection:text-white relative min-h-screen">
+<body class="landing-body font-sans antialiased selection:bg-brand-600 selection:text-white relative min-h-screen">
 
     <!-- Ambient background gradient -->
-    <div class="absolute top-0 inset-x-0 h-96 bg-gradient-to-b from-brand-50/60 via-slate-50/40 to-transparent -z-10 pointer-events-none"></div>
+    <div class="landing-ambient absolute top-0 inset-x-0 h-96 -z-10 pointer-events-none"></div>
 
     <!-- Navigation -->
-    <nav class="sticky top-0 z-50 backdrop-blur-md bg-white/85 border-b border-slate-200/80 transition-all duration-200">
+    <nav class="landing-nav sticky top-0 z-50 backdrop-blur-md">
         <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
             <a href="#" class="flex items-center gap-3 group">
                 <div class="w-9 h-9 rounded-xl bg-brand-600 p-1 shadow-sm flex items-center justify-center group-hover:scale-105 transition-transform duration-200">
                     <img src="images/icon128x128.png" alt="Scrum Helper logo" class="w-full h-full object-contain">
                 </div>
                 <div class="flex items-center gap-2">
-                    <span class="text-base sm:text-lg font-extrabold font-display tracking-tight text-slate-900 leading-none">Scrum Helper</span>
-                    <span class="text-[9px] font-bold text-slate-500 uppercase tracking-wider hidden sm:inline-block px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200/80">by FOSSASIA</span>
+                    <span class="landing-brand-title text-base sm:text-lg font-extrabold font-display tracking-tight leading-none">Scrum Helper</span>
+                    <span class="landing-nav-badge text-[9px] font-bold uppercase tracking-wider hidden sm:inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded">
+                        <span class="landing-nav-badge-dot w-1.5 h-1.5 rounded-full" aria-hidden="true"></span>
+                        by FOSSASIA
+                    </span>
                 </div>
             </a>
 
-            <div class="hidden md:flex items-center gap-7 font-semibold text-slate-600 text-xs uppercase tracking-wider">
-                <a href="#how-it-works" class="hover:text-brand-600 transition-colors">How it works</a>
-                <a href="#features" class="hover:text-brand-600 transition-colors">Features</a>
-                <a href="#download" class="hover:text-brand-600 transition-colors">Download</a>
-                <a href="#extensions" class="hover:text-brand-600 transition-colors">Extensions</a>
+            <div class="hidden md:flex items-center gap-7 font-semibold text-xs uppercase tracking-wider">
+                <a href="#how-it-works" class="landing-nav-link">How it works</a>
+                <a href="#features" class="landing-nav-link">Features</a>
+                <a href="#download" class="landing-nav-link">Download</a>
+                <a href="#extensions" class="landing-nav-link">Extensions</a>
             </div>
             
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2.5 sm:gap-3">
+                <button id="theme-toggle" type="button"
+                   class="theme-toggle-btn"
+                   aria-label="Dark mode"
+                   aria-pressed="false"
+                   title="Dark mode">
+                    <svg class="theme-toggle-icon theme-icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                    <svg class="theme-toggle-icon theme-icon-sun hidden" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                </button>
                 <a href="https://github.com/fossasia/scrum_helper" target="_blank" rel="noopener noreferrer" 
-                   class="flex items-center justify-center w-8 h-8 rounded-lg bg-slate-900 hover:bg-slate-850 text-slate-400 hover:text-white transition-all duration-200"
+                   class="landing-github-btn flex items-center justify-center w-8 h-8 rounded-lg shrink-0"
                    title="GitHub Repository"
                    aria-label="GitHub Repository">
-                    <i class="fab fa-github text-base"></i>
+                    <i class="fab fa-github text-base" aria-hidden="true"></i>
                     <span class="sr-only">GitHub Repository</span>
                 </a>
-                <a href="#download" class="hidden sm:inline-flex items-center px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs shadow-sm hover:shadow transition-all font-display">
+                <a href="#download" class="landing-btn-primary hidden sm:inline-flex items-center px-4 py-2 rounded-lg font-semibold text-xs shadow-sm hover:shadow font-display">
                     Get Desktop App
                 </a>
             </div>
@@ -74,26 +116,26 @@
                         A FOSSASIA Open Source Project
                     </div>
 
-                    <h1 class="hero-animate hero-animate-delay-1 text-4xl sm:text-5xl lg:text-[46px] xl:text-[50px] font-extrabold font-display text-slate-900 leading-[1.18] tracking-tight">
+                    <h1 class="hero-animate hero-animate-delay-1 text-4xl sm:text-5xl lg:text-[46px] xl:text-[50px] font-extrabold font-display landing-heading leading-[1.18] tracking-tight">
                         Write development reports in <span id="hero-typing-badge" class="inline-block px-3 py-0.5 rounded-lg bg-brand-50 text-brand-600 border border-brand-200/90 font-bold">seconds.</span>
                     </h1>
 
-                    <p class="hero-animate hero-animate-delay-2 text-sm sm:text-base text-slate-600 leading-relaxed max-w-xl mx-auto lg:mx-0">
+                    <p class="hero-animate hero-animate-delay-2 text-sm sm:text-base landing-text-muted leading-relaxed max-w-xl mx-auto lg:mx-0">
                         Scrum Helper is an official FOSSASIA utility that connects securely to your Git activity, pulling commits, pull requests, issues, and code reviews into a structured daily update. Save hours of manual compilation.
                     </p>
 
                     <!-- Benefit checklist -->
-                    <ul class="hero-animate hero-animate-delay-3 flex flex-col items-center lg:items-start gap-2 text-xs sm:text-sm text-slate-600 font-medium max-w-md mx-auto lg:mx-0">
+                    <ul class="hero-animate hero-animate-delay-3 flex flex-col items-center lg:items-start gap-2 text-xs sm:text-sm landing-text-muted font-medium max-w-md mx-auto lg:mx-0">
                         <li class="flex items-center gap-2">
-                            <i class="fa-solid fa-circle-check text-brand-600"></i>
+                            <i class="fa-solid fa-circle-check landing-brand-text"></i>
                             One click pulls from GitHub, GitLab &amp; Codeberg
                         </li>
                         <li class="flex items-center gap-2">
-                            <i class="fa-solid fa-circle-check text-brand-600"></i>
+                            <i class="fa-solid fa-circle-check landing-brand-text"></i>
                             Edit the report inline before you copy or send it
                         </li>
                         <li class="flex items-center gap-2">
-                            <i class="fa-solid fa-circle-check text-brand-600"></i>
+                            <i class="fa-solid fa-circle-check landing-brand-text"></i>
                             Runs locally &mdash; no backend, no tracking
                         </li>
                     </ul>
@@ -108,17 +150,17 @@
                     </div>
 
                     <!-- Developer Trust Metrics -->
-                    <div class="hero-animate hero-animate-delay-5 flex flex-wrap justify-center lg:justify-start gap-x-6 gap-y-2 pt-4 text-xs text-slate-500 font-medium border-t border-slate-200/80 max-w-lg mx-auto lg:mx-0">
+                    <div class="hero-animate hero-animate-delay-5 flex flex-wrap justify-center lg:justify-start gap-x-6 gap-y-2 pt-4 text-xs landing-text-muted font-medium border-t landing-border max-w-lg mx-auto lg:mx-0">
                         <div class="flex items-center gap-1.5">
-                            <i class="fa-solid fa-shield-halved text-brand-600"></i>
+                            <i class="fa-solid fa-shield-halved landing-brand-text"></i>
                             100% Local & Private
                         </div>
                         <div class="flex items-center gap-1.5">
-                            <i class="fa-solid fa-code text-brand-600"></i>
+                            <i class="fa-solid fa-code landing-brand-text"></i>
                             LGPL-2.1 Open Source
                         </div>
                         <div class="flex items-center gap-1.5">
-                            <i class="fa-solid fa-bolt text-brand-600"></i>
+                            <i class="fa-solid fa-bolt landing-brand-text"></i>
                             Built on Rust & Tauri
                         </div>
                     </div>
@@ -147,10 +189,10 @@
     </header>
 
     <!-- Platform Integration Bar -->
-    <section class="landing-section bg-slate-50/70 border-y border-slate-200/70">
+    <section class="landing-section landing-surface-subtle border-y landing-border">
         <div class="max-w-6xl mx-auto px-6">
-            <p class="text-center text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-1">Native Integrations Supported</p>
-            <h2 class="text-center text-lg sm:text-xl font-extrabold font-display text-slate-900 mb-8">Pull your activity straight from where you already work</h2>
+            <p class="text-center text-[11px] font-bold landing-text-muted uppercase tracking-widest mb-1">Native Integrations Supported</p>
+            <h2 class="text-center text-lg sm:text-xl font-extrabold font-display landing-heading mb-8">Pull your activity straight from where you already work</h2>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto">
                 <!-- GitHub -->
                 <div class="integration-card">
@@ -181,10 +223,10 @@
     </section>
 
     <!-- Mail Client Integrations Slider -->
-    <section id="mail-clients" class="landing-section--compact bg-white border-b border-slate-200/70">
+    <section id="mail-clients" class="landing-section--compact landing-surface border-b landing-border">
         <div class="max-w-6xl mx-auto px-6">
-            <p class="text-center text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-1">Insert Your Report Directly Into</p>
-            <h2 class="text-center text-lg sm:text-xl font-extrabold font-display text-slate-900 mb-6">Works inside the mail client you already use</h2>
+            <p class="text-center text-[11px] font-bold landing-text-muted uppercase tracking-widest mb-1">Insert Your Report Directly Into</p>
+            <h2 class="text-center text-lg sm:text-xl font-extrabold font-display landing-heading mb-6">Works inside the mail client you already use</h2>
 
             <div class="mail-slider" role="region" aria-label="Supported email clients">
             <div class="mail-slider-track">
@@ -304,12 +346,12 @@
     </section>
 
     <!-- Features Section -->
-    <section id="features" class="landing-section bg-slate-50/70 border-t border-slate-200/70">
+    <section id="features" class="landing-section landing-surface-subtle border-t landing-border">
         <div class="max-w-6xl mx-auto px-6">
             <div class="landing-section-header text-center max-w-xl mx-auto space-y-2">
-                <span class="text-xs font-bold text-brand-600 uppercase tracking-wider font-display">Built for Developers</span>
-                <h2 class="text-2xl sm:text-3xl font-extrabold font-display text-slate-900">Key Features</h2>
-                <p class="text-slate-600 text-xs sm:text-sm">Designed for individual developers and fast-paced engineering teams.</p>
+                <span class="text-xs font-bold landing-brand-text uppercase tracking-wider font-display">Built for Developers</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold font-display landing-heading">Key Features</h2>
+                <p class="landing-text-muted text-xs sm:text-sm">Designed for individual developers and fast-paced engineering teams.</p>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
@@ -383,12 +425,12 @@
     </section>
 
     <!-- Download Section -->
-    <section id="download" class="landing-section bg-white border-t border-slate-200/70">
+    <section id="download" class="landing-section landing-surface border-t landing-border">
         <div class="max-w-6xl mx-auto px-6">
             <div class="landing-section-header text-center max-w-xl mx-auto space-y-2">
-                <span class="text-xs font-bold text-brand-600 uppercase tracking-wider font-display">Desktop Client</span>
-                <h2 class="text-2xl sm:text-3xl font-extrabold font-display text-slate-900">Download Scrum Helper</h2>
-                <p class="text-slate-600 text-xs sm:text-sm">Get the lightweight desktop client compiled for your specific machine.</p>
+                <span class="text-xs font-bold landing-brand-text uppercase tracking-wider font-display">Desktop Client</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold font-display landing-heading">Download Scrum Helper</h2>
+                <p class="landing-text-muted text-xs sm:text-sm">Get the lightweight desktop client compiled for your specific machine.</p>
             </div>
 
             <div class="max-w-2xl mx-auto modern-card p-6 sm:p-8 text-center space-y-4">
@@ -437,12 +479,12 @@
     </section>
 
     <!-- Browser Extensions Section -->
-    <section id="extensions" class="landing-section bg-slate-50/70 border-t border-slate-200/70">
+    <section id="extensions" class="landing-section landing-surface-subtle border-t landing-border">
         <div class="max-w-6xl mx-auto px-6">
             <div class="landing-section-header text-center max-w-xl mx-auto space-y-2">
-                <span class="text-xs font-bold text-brand-600 uppercase tracking-wider font-display">In-Browser Access</span>
-                <h2 class="text-2xl sm:text-3xl font-extrabold font-display text-slate-900">Browser Extensions</h2>
-                <p class="text-slate-600 text-xs sm:text-sm">Run Scrum Helper directly inside your browser panel.</p>
+                <span class="text-xs font-bold landing-brand-text uppercase tracking-wider font-display">In-Browser Access</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold font-display landing-heading">Browser Extensions</h2>
+                <p class="landing-text-muted text-xs sm:text-sm">Run Scrum Helper directly inside your browser panel.</p>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
@@ -489,12 +531,12 @@
     </section>
 
     <!-- Visual Showcase Section -->
-    <section class="landing-section bg-white border-t border-slate-200/70">
+    <section class="landing-section landing-surface border-t landing-border">
         <div class="max-w-6xl mx-auto px-6">
             <div class="landing-section-header text-center max-w-xl mx-auto space-y-2">
-                <span class="text-xs font-bold text-brand-600 uppercase tracking-wider font-display">User Interface</span>
-                <h2 class="text-2xl sm:text-3xl font-extrabold font-display text-slate-900">See Scrum Helper in Action</h2>
-                <p class="text-slate-600 text-xs sm:text-sm">Optimized UI designed to make your development reporting effortless.</p>
+                <span class="text-xs font-bold landing-brand-text uppercase tracking-wider font-display">User Interface</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold font-display landing-heading">See Scrum Helper in Action</h2>
+                <p class="landing-text-muted text-xs sm:text-sm">Optimized UI designed to make your development reporting effortless.</p>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-8 items-start">
@@ -537,7 +579,7 @@
                     </a>
                     <p class="text-xs leading-relaxed max-w-sm">
                         An open-source utility maintained by the
-                        <a href="https://fossasia.org/" target="_blank" rel="noopener noreferrer" class="text-brand-600 hover:text-brand-700 font-semibold transition-colors">FOSSASIA</a>
+                        <a href="https://fossasia.org/" target="_blank" rel="noopener noreferrer" class="landing-brand-link font-semibold transition-colors">FOSSASIA</a>
                         community that turns your Git activity into structured daily scrum updates.
                     </p>
                 </div>
