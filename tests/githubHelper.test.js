@@ -208,14 +208,37 @@ describe('GitHubHelper', () => {
 			}
 		});
 
+		it('should detect HTTP 403 secondary rate limits with Retry-After', async () => {
+			const originalFetch = global.fetch;
+			global.fetch = vi.fn().mockResolvedValue({
+				ok: false,
+				status: 403,
+				headers: new Headers({
+					'x-ratelimit-remaining': '100',
+					'retry-after': '60',
+				}),
+			});
+
+			try {
+				const result = await window.githubValidateToken('rate-limited-token');
+				expect(result).toMatchObject({
+					valid: true,
+					rateLimited: true,
+				});
+				expect(result.resetAt).toEqual(expect.any(Number));
+			} finally {
+				global.fetch = originalFetch;
+			}
+		});
+
 		it('should detect bad credentials disguised as HTTP 403 and return invalid', async () => {
 			const originalFetch = global.fetch;
 			global.fetch = vi.fn().mockResolvedValue({
 				ok: false,
 				status: 403,
-				headers: {
-					get: () => '100',
-				},
+				headers: new Headers({
+					'x-ratelimit-remaining': '100',
+				}),
 				clone: () => ({
 					json: async () => ({ message: 'Bad credentials' }),
 				}),
@@ -234,9 +257,9 @@ describe('GitHubHelper', () => {
 			global.fetch = vi.fn().mockResolvedValue({
 				ok: false,
 				status: 403,
-				headers: {
-					get: () => '50',
-				},
+				headers: new Headers({
+					'x-ratelimit-remaining': '50',
+				}),
 				clone: () => ({
 					json: async () => ({ message: 'Resource blocked by admin policy' }),
 				}),

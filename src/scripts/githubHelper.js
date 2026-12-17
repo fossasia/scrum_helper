@@ -223,7 +223,7 @@ async function githubValidateToken(token) {
 		}
 		if (res.status === 403) {
 			const remaining = res.headers.get('x-ratelimit-remaining');
-			if (remaining === '0') {
+			if (remaining === '0' || window.rateLimitUtils?.isRateLimitResponse(res)) {
 				const resetAt = window.rateLimitUtils?.extractRateLimitReset(res);
 				return resetAt != null ? { valid: true, rateLimited: true, resetAt } : { valid: true, rateLimited: true };
 			}

@@ -73,6 +73,8 @@
 			const remaining =
 				getHeaderValue(res.headers, 'x-ratelimit-remaining') ?? getHeaderValue(res.headers, 'ratelimit-remaining');
 			if (remaining === '0') return true;
+			const retryAfter = getHeaderValue(res.headers, 'retry-after');
+			if (parseRetryAfter(retryAfter, Date.now()) !== null) return true;
 		}
 		return false;
 	}
