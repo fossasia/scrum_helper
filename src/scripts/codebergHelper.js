@@ -276,6 +276,8 @@ class CodebergHelper {
 			fetching: false,
 			queue: [],
 		};
+		this.calls = 0;
+		this.ownerCall = 0;
 	}
 
 	/* ---------- CACHE ---------- */
@@ -308,6 +310,8 @@ class CodebergHelper {
 	async loadFromStorage() {
 		try {
 			const res = await browser.storage.local.get('codebergCache');
+			// A request that started or finished while storage was being read owns the cache now
+			if (this.cache.fetching || this.cache.data) return;
 			if (res && res.codebergCache) {
 				const cached = res.codebergCache;
 				this.cache.data = cached.data;
@@ -400,8 +404,9 @@ class CodebergHelper {
 
 	async fetchCodebergData(username, startDate, endDate, token = null, showCommits = false) {
 		const cacheKey = `${this.baseUrl}-${username}-${startDate}-${endDate}-${getTokenMarker(token)}-${showCommits ? 'commits' : 'nocommits'}`;
+		const call = ++this.calls;
 
-		if (!this.cache.data) await this.loadFromStorage();
+		if (!this.cache.data && !this.cache.fetching) await this.loadFromStorage();
 
 		const now = Date.now();
 		const ttl = await this.getCacheTTL();
@@ -413,17 +418,26 @@ class CodebergHelper {
 			return this.cache.data;
 		}
 
-		if (!isCacheKeyMatch || !isCacheFresh) {
+		// A call only takes over the cache if it started after the call that owns it
+		const mayTakeCache = call > this.ownerCall;
+		if ((!isCacheKeyMatch || !isCacheFresh) && mayTakeCache) {
 			this.cache.data = null;
 		}
 
-		if (this.cache.fetching) {
+		// Share a request in flight only when it is for this same query
+		if (this.cache.fetching && this.cache.cacheKey === cacheKey) {
 			return new Promise((resolve, reject) => this.cache.queue.push({ resolve, reject }));
 		}
 
-		this.cache.fetching = true;
-		this.cache.cacheKey = cacheKey;
-		this.lastFetchIncomplete = false;
+		// This request stays the current one for as long as this.cache.queue is this array
+		const queue = [];
+		if (mayTakeCache) {
+			this.ownerCall = call;
+			this.cache.fetching = true;
+			this.cache.cacheKey = cacheKey;
+			this.cache.queue = queue;
+			this.lastFetchIncomplete = false;
+		}
 		let hasPartialFailure = false;
 
 		const headers = { Accept: 'application/json' };
@@ -578,27 +592,32 @@ class CodebergHelper {
 				comments: [],
 			};
 
-			this.lastFetchIncomplete = hasPartialFailure;
-			if (!hasPartialFailure) {
-				this.cache.data = result;
-				this.cache.timestamp = Date.now();
-				await this.saveToStorage(result);
-			} else {
-				this.cache.data = null;
-				this.cache.timestamp = 0;
+			// Only cache the result if no newer request has started since and the fetch completed cleanly
+			if (this.cache.queue === queue) {
+				this.lastFetchIncomplete = hasPartialFailure;
+				if (!hasPartialFailure) {
+					this.cache.data = result;
+					this.cache.timestamp = Date.now();
+					await this.saveToStorage(result);
+				} else {
+					this.cache.data = null;
+					this.cache.timestamp = 0;
+				}
 			}
 
-			this.cache.queue.forEach((r) => r.resolve(result));
-			this.cache.queue = [];
+			queue.forEach((r) => r.resolve(result));
 
 			return result;
 		} catch (err) {
 			console.error('[Codeberg] Error:', err);
-			this.cache.queue.forEach((r) => r.reject(err));
-			this.cache.queue = [];
+			queue.forEach((r) => r.reject(err));
 			throw err;
 		} finally {
-			this.cache.fetching = false;
+			// Leave the in flight state alone if a newer request owns it
+			if (this.cache.queue === queue) {
+				this.cache.fetching = false;
+				this.cache.queue = [];
+			}
 		}
 	}
 
