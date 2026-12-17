@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import '../src/scripts/emailClientAdapter.js';
 
 function detectClientFor(hostname) {
@@ -47,5 +47,34 @@ describe('EmailClientAdapter detectClient', () => {
 
 	it('should return null for an unsupported hostname', () => {
 		expect(detectClientFor('example.com')).toBeNull();
+	});
+});
+
+describe('Yahoo Mail report insertion', () => {
+	const originalURL = window.location.href;
+
+	afterEach(() => {
+		window.getSelection().removeAllRanges();
+		document.body.replaceChildren();
+		window.happyDOM.setURL(originalURL);
+		vi.unstubAllGlobals();
+	});
+
+	it.each([true, false])('leaves the caret after the report (caret inside draft: %s)', (insideDraft) => {
+		window.happyDOM.setURL('https://mail.yahoo.com/');
+		vi.stubGlobal('sanitizeHtml', (html) => html);
+		const editor = document.createElement('div');
+		editor.contentEditable = 'true';
+		editor.textContent = 'Existing draft.';
+		document.body.append(editor);
+
+		const selection = window.getSelection();
+		if (insideDraft) selection.collapse(editor.firstChild, 'Existing '.length);
+
+		expect(window.emailClientAdapter.injectContent(editor, '<b>Report</b>', 'input')).toBe(true);
+		expect(editor.textContent).toBe(insideDraft ? 'Existing Reportdraft.' : 'ReportExisting draft.');
+		expect(selection.isCollapsed).toBe(true);
+		expect(selection.anchorNode).toBe(editor);
+		expect(editor.childNodes[selection.anchorOffset - 1]).toBe(editor.querySelector('b'));
 	});
 });
