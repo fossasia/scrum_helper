@@ -129,14 +129,28 @@ describe('rateLimitUtils', () => {
 			).toBe(false);
 		});
 
-		it('ignores invalid Retry-After headers in HTTP 403 responses', () => {
+		it.each(['invalid', '-1', '1/2/2026'])(
+			'ignores invalid Retry-After header %s in HTTP 403 responses',
+			(retryAfter) => {
+				expect(
+					window.rateLimitUtils.isRateLimitResponse({
+						ok: false,
+						status: 403,
+						headers: {
+							'x-ratelimit-remaining': '100',
+							'retry-after': retryAfter,
+						},
+					}),
+				).toBe(false);
+			},
+		);
+		it('does not classify HTTP 403 with Retry-After alone as rate limited', () => {
 			expect(
 				window.rateLimitUtils.isRateLimitResponse({
 					ok: false,
 					status: 403,
 					headers: {
-						'x-ratelimit-remaining': '100',
-						'retry-after': 'invalid',
+						'retry-after': '60',
 					},
 				}),
 			).toBe(false);

@@ -223,17 +223,21 @@ async function githubValidateToken(token) {
 		}
 		if (res.status === 403) {
 			const remaining = res.headers.get('x-ratelimit-remaining');
-			if (remaining === '0' || window.rateLimitUtils?.isRateLimitResponse(res)) {
-				const resetAt = window.rateLimitUtils?.extractRateLimitReset(res);
-				return resetAt != null ? { valid: true, rateLimited: true, resetAt } : { valid: true, rateLimited: true };
-			}
+
 			try {
 				const clone = res.clone();
 				const body = await clone.json();
+
 				if (body?.message?.toLowerCase().includes('bad credentials')) {
 					return { valid: false, status: 401, reason: 'invalid' };
 				}
 			} catch (e) {}
+
+			if (remaining === '0' || window.rateLimitUtils?.isRateLimitResponse(res)) {
+				const resetAt = window.rateLimitUtils?.extractRateLimitReset(res);
+				return resetAt != null ? { valid: true, rateLimited: true, resetAt } : { valid: true, rateLimited: true };
+			}
+
 			return { valid: false, status: 403, reason: 'forbidden' };
 		}
 		if (res.ok) {

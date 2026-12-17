@@ -209,6 +209,7 @@ describe('GitHubHelper', () => {
 		});
 
 		it('should detect HTTP 403 secondary rate limits with Retry-After', async () => {
+			vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
 			const originalFetch = global.fetch;
 			global.fetch = vi.fn().mockResolvedValue({
 				ok: false,
@@ -225,9 +226,10 @@ describe('GitHubHelper', () => {
 					valid: true,
 					rateLimited: true,
 				});
-				expect(result.resetAt).toEqual(expect.any(Number));
+				expect(result.resetAt).toBe(1_700_000_060);
 			} finally {
 				global.fetch = originalFetch;
+				vi.restoreAllMocks();
 			}
 		});
 
@@ -238,6 +240,7 @@ describe('GitHubHelper', () => {
 				status: 403,
 				headers: new Headers({
 					'x-ratelimit-remaining': '100',
+					'retry-after': '60',
 				}),
 				clone: () => ({
 					json: async () => ({ message: 'Bad credentials' }),
