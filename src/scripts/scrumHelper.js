@@ -1878,8 +1878,10 @@ function allIncluded(outputTarget = 'email') {
 			const interval = setInterval(() => {
 				const elements = window.emailClientAdapter?.getEditorElements();
 				if (elements && elements.subject && elements.body && !injected) {
-					elements.subject.value = activeEmailSubject;
-					elements.subject.dispatchEvent(new Event('input', { bubbles: true }));
+					if (window.emailClientAdapter?.isNewConversation?.()) {
+						elements.subject.value = activeEmailSubject;
+						elements.subject.dispatchEvent(new Event('input', { bubbles: true }));
+					}
 					window.emailClientAdapter.injectContent(elements.body, content, elements.eventTypes.contentChange);
 					injected = true;
 					clearInterval(interval);
@@ -3238,7 +3240,7 @@ async function injectIntoEmailEditor(content, subject) {
 			return true;
 		}
 
-		if (subject && currentElements.subject) {
+		if (subject && currentElements.subject && window.emailClientAdapter?.isNewConversation?.()) {
 			currentElements.subject.value = subject;
 			currentElements.subject.dispatchEvent(
 				new Event(currentElements.eventTypes?.subjectChange || 'input', { bubbles: true }),
@@ -3287,6 +3289,7 @@ async function injectIntoEmailEditor(content, subject) {
 		}, 30000);
 	});
 }
+window.injectIntoEmailEditor = injectIntoEmailEditor;
 
 let selectedRepos = [];
 let useRepoFilter = false;
