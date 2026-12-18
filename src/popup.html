@@ -335,6 +335,44 @@
 								</div>
 							</div>
 
+							<div class="my-4 githubOnlySection">
+								<div class="flex items-center gap-2">
+									<input type="checkbox" id="includeUpdatedPRs" checked
+										class="form-checkbox text-blue-600">
+									<label for="includeUpdatedPRs" class="font-medium text-sm"
+										data-i18n="includeUpdatedPRsLabel">
+										Include updated PRs in the report
+									</label>
+									<span class="tooltip-container">
+										<i class="fa fa-question-circle question-icon"></i>
+										<span class="tooltip-bubble" data-i18n="includeUpdatedPRsTooltip">
+											If checked, the report includes PRs opened before the selected date range
+											that had activity inside it. If unchecked, only PRs you opened in the
+											range are listed. Reviewed PRs are controlled separately.
+										</span>
+									</span>
+								</div>
+							</div>
+
+							<div class="my-4 githubOnlySection">
+								<div class="flex items-center gap-2">
+									<input type="checkbox" id="includeUpdatedIssues" checked
+										class="form-checkbox text-blue-600">
+									<label for="includeUpdatedIssues" class="font-medium text-sm"
+										data-i18n="includeUpdatedIssuesLabel">
+										Include updated issues in the report
+									</label>
+									<span class="tooltip-container">
+										<i class="fa fa-question-circle question-icon"></i>
+										<span class="tooltip-bubble" data-i18n="includeUpdatedIssuesTooltip">
+											If checked, the report includes issues opened before the selected date
+											range that had activity inside it. If unchecked, only issues you opened in
+											the range are listed.
+										</span>
+									</span>
+								</div>
+							</div>
+
 							<div class="my-4 githubGitlabCodebergOnlySection">
 								<div class="flex items-center gap-2">
 									<input type="checkbox" id="showCommits" checked class="form-checkbox text-blue-600">

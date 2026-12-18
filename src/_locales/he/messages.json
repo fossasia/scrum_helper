@@ -251,6 +251,18 @@
     "tokenRequiredMergedPRsWarning": {
         "message": "נדרש אסימון GitHub כדי לסנן לפי PRs ממוזגים. אנא הוסף אחד בהגדרות."
     },
+    "includeUpdatedPRsLabel": {
+        "message": "כלול PRs מעודכנים בדוח"
+    },
+    "includeUpdatedPRsTooltip": {
+        "message": "אם מסומן, הדוח כולל PRs שנפתחו לפני טווח התאריכים שנבחר והייתה בהם פעילות במהלכו. אם לא מסומן, מוצגים רק PRs שפתחת בטווח זה. PRs שנבדקו נשלטים בנפרד."
+    },
+    "includeUpdatedIssuesLabel": {
+        "message": "כלול בעיות מעודכנות בדוח"
+    },
+    "includeUpdatedIssuesTooltip": {
+        "message": "אם מסומן, הדוח כולל בעיות שנפתחו לפני טווח התאריכים שנבחר והייתה בהן פעילות במהלכו. אם לא מסומן, מוצגות רק בעיות שפתחת בטווח זה."
+    },
     "usernameRequiredError": {
         "message": "אנא הזן את שם המשתמש שלך כדי ליצור דוח."
     },
