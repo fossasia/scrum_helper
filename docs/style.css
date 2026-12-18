@@ -1,3 +1,32 @@
+/* Scroll-reveal states (progressive enhancement via docs/script.js) */
+.scroll-reveal:not(.is-settled) {
+	will-change: opacity, transform;
+}
+
+/* The hidden pre-reveal state applies only after docs/script.js has set up
+   the observer, so content stays visible when JS is disabled or fails. */
+.js-scroll-reveal .scroll-reveal:not(.is-visible) {
+	opacity: 0;
+	transform: translate3d(0, 16px, 0);
+}
+
+.scroll-reveal.is-visible:not(.is-settled) {
+	opacity: 1;
+	transform: translate3d(0, 0, 0);
+	transition:
+		opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+		transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.scroll-reveal-delay-1.is-visible:not(.is-settled) {
+	transition-delay: 80ms;
+}
+
+.scroll-reveal-delay-2.is-visible:not(.is-settled) {
+	transition-delay: 160ms;
+}
+
+/* Interactive cards */
 /* Theme Design Tokens */
 :root {
 	color-scheme: light;
@@ -217,21 +246,62 @@
 	box-shadow:
 		0 1px 3px 0 rgba(15, 23, 42, 0.04),
 		0 1px 2px -1px rgba(15, 23, 42, 0.04);
-	transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+	transition:
+		transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+		opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+		box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+		border-color 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.modern-card:hover {
+.modern-card:hover,
+.modern-card.is-visible:hover {
 	border-color: rgba(203, 213, 225, 0.9);
 	box-shadow:
 		0 10px 25px -5px rgba(15, 23, 42, 0.06),
 		0 8px 10px -6px rgba(15, 23, 42, 0.04);
-	transform: translateY(-2px);
+	transform: translate3d(0, -2px, 0);
+}
+
+a.modern-card:active,
+a.modern-card.is-visible:active {
+	transform: translate3d(0, 0, 0) scale(0.99);
+}
+
+/* Opt-in hover lift for interactive cards and CTA buttons.
+   Applied only through the explicit .hover-lift class, never by structure. */
+.hover-lift {
+	transition-property: transform, opacity, background-color, border-color, color, box-shadow;
+	transition-duration: 0.22s;
+	transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hover-lift:hover,
+.hover-lift:focus-visible {
+	transform: translate3d(0, -2px, 0);
+	opacity: 0.96;
+}
+
+.hover-lift:active {
+	transform: translate3d(0, 0, 0) scale(0.985);
+	opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
+	.hover-lift:hover,
+	.hover-lift:focus-visible,
+	.hover-lift:active {
+		transform: none;
+	}
+
 	.modern-card,
-	.modern-card:hover {
+	.hover-lift {
 		transition: none;
+	}
+
+	.modern-card:hover,
+	.modern-card.is-visible:hover,
+	a.modern-card:active,
+	a.modern-card.is-visible:active {
 		transform: none;
 	}
 }
@@ -604,8 +674,25 @@
 	border-top: 1px solid var(--border-color, rgba(226, 232, 240, 0.8));
 }
 
+/* Disable all animations and transitions when reduced motion is preferred */
 @media (prefers-reduced-motion: reduce) {
-	.landing-footer-link {
+	html {
+		scroll-behavior: auto;
+	}
+
+	*,
+	*::before,
+	*::after {
+		animation: none;
 		transition: none;
+		transition-delay: 0ms;
+	}
+
+	/* Keep opted-in reveal targets readable even before the script runs */
+	.scroll-reveal,
+	.scroll-reveal:not(.is-visible) {
+		opacity: 1;
+		transform: none;
+		will-change: auto;
 	}
 }
