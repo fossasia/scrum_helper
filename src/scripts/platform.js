@@ -76,14 +76,23 @@
 			if (!localeData) return '';
 			const item = localeData[key];
 			if (!item) return '';
-			let message = item.message;
-			if (substitutions) {
-				const subs = Array.isArray(substitutions) ? substitutions : [substitutions];
-				subs.forEach((sub, index) => {
-					message = message.replace(new RegExp('\\$' + (index + 1), 'g'), sub);
-				});
+			const message = item.message;
+			if (substitutions === undefined || substitutions === null) {
+				return message.replace(/\$\$/g, '$');
 			}
-			return message;
+			const subs = Array.isArray(substitutions) ? substitutions : [substitutions];
+			// Single pass matching Chrome's i18n semantics:
+			//   $$    -> a literal '$'
+			//   $1..$9 -> the matching substitution (left as-is when none was provided)
+			// A replacer function is used so '$' characters inside substitution values
+			// (e.g. "$&", "$1") are inserted literally instead of being interpreted as
+			// String.prototype.replace special patterns. The [1-9] token also prevents
+			// "$1" from matching the leading "$1" of "$10"/"$11".
+			return message.replace(/\$(\$|[1-9])/g, (token, group) => {
+				if (group === '$') return '$';
+				const sub = subs[Number(group) - 1];
+				return sub === undefined || sub === null ? token : String(sub);
+			});
 		},
 	};
 
