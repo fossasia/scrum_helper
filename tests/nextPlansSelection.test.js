@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import '../src/scripts/gitlabHelper.js';
 import '../src/scripts/nextPlansHelper.js';
 
 const githubIssue = { id: 42, number: 1, title: 'GitHub task', repository: 'team/repo', _platform: 'github' };
