@@ -36,6 +36,11 @@
 			}
 			return null;
 		}
+		const httpDatePattern =
+			/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d{2}:\d{2}:\d{2} GMT$/;
+
+		if (!httpDatePattern.test(retryAfterRaw)) return null;
+
 		const parsedDate = Date.parse(retryAfterRaw);
 		if (Number.isFinite(parsedDate) && parsedDate > 0) {
 			return Math.floor(parsedDate / 1000);
@@ -73,6 +78,17 @@
 			const remaining =
 				getHeaderValue(res.headers, 'x-ratelimit-remaining') ?? getHeaderValue(res.headers, 'ratelimit-remaining');
 			if (remaining === '0') return true;
+			const retryAfter = getHeaderValue(res.headers, 'retry-after');
+			const githubRemaining = getHeaderValue(res.headers, 'x-ratelimit-remaining');
+
+			if (
+				githubRemaining !== null &&
+				/^\d+$/.test(githubRemaining) &&
+				Number(githubRemaining) > 0 &&
+				parseRetryAfter(retryAfter, Date.now()) !== null
+			) {
+				return true;
+			}
 		}
 		return false;
 	}

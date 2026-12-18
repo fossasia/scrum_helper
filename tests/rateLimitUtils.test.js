@@ -106,6 +106,56 @@ describe('rateLimitUtils', () => {
 			).toBe(true);
 		});
 
+		it('detects HTTP 403 secondary rate limits with Retry-After', () => {
+			expect(
+				window.rateLimitUtils.isRateLimitResponse({
+					ok: false,
+					status: 403,
+					headers: {
+						'x-ratelimit-remaining': '100',
+						'retry-after': '60',
+					},
+				}),
+			).toBe(true);
+		});
+
+		it('does not classify HTTP 503 with Retry-After as rate limited', () => {
+			expect(
+				window.rateLimitUtils.isRateLimitResponse({
+					ok: false,
+					status: 503,
+					headers: { 'retry-after': '60' },
+				}),
+			).toBe(false);
+		});
+
+		it.each(['invalid', '-1', '1/2/2026'])(
+			'ignores invalid Retry-After header %s in HTTP 403 responses',
+			(retryAfter) => {
+				expect(
+					window.rateLimitUtils.isRateLimitResponse({
+						ok: false,
+						status: 403,
+						headers: {
+							'x-ratelimit-remaining': '100',
+							'retry-after': retryAfter,
+						},
+					}),
+				).toBe(false);
+			},
+		);
+		it('does not classify HTTP 403 with Retry-After alone as rate limited', () => {
+			expect(
+				window.rateLimitUtils.isRateLimitResponse({
+					ok: false,
+					status: 403,
+					headers: {
+						'retry-after': '60',
+					},
+				}),
+			).toBe(false);
+		});
+
 		it('returns false for ok responses or non-rate-limit 403 responses', () => {
 			expect(window.rateLimitUtils.isRateLimitResponse({ ok: true, status: 200, headers: {} })).toBe(false);
 			expect(
