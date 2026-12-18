@@ -250,6 +250,66 @@ if (!window.reportIdentityUtils) {
 			}
 			return true;
 		},
+
+		persistedReportStorageKeys: [
+			'lastScrumReportHtml',
+			'lastScrumReportPlatform',
+			'lastScrumReportCacheKey',
+			'lastScrumReportUsername',
+			'lastScrumReportIdentity',
+			'githubLastScrumReportHtml',
+			'githubLastScrumReportCacheKey',
+			'githubLastScrumReportUsername',
+			'gitlabLastScrumReportHtml',
+			'gitlabLastScrumReportCacheKey',
+			'gitlabLastScrumReportUsername',
+			'codebergLastScrumReportHtml',
+			'codebergLastScrumReportCacheKey',
+			'codebergLastScrumReportUsername',
+		],
+
+		getLocalStorageArea(storageArea = null) {
+			return (
+				storageArea ||
+				(typeof browser !== 'undefined' ? browser?.storage?.local : null) ||
+				(typeof chrome !== 'undefined' ? chrome?.storage?.local : null)
+			);
+		},
+
+		clearPersistedReportState(storageArea = null) {
+			const storage = this.getLocalStorageArea(storageArea);
+			if (!storage || typeof storage.remove !== 'function') {
+				return Promise.resolve();
+			}
+			try {
+				return Promise.resolve(storage.remove(this.persistedReportStorageKeys)).catch((err) => {
+					console.error('Failed to clear persisted report state:', err);
+				});
+			} catch (err) {
+				console.error('Failed to clear persisted report state:', err);
+				return Promise.resolve();
+			}
+		},
+
+		persistPopupReportState({ isIncomplete = false, payload = null, storageArea = null } = {}) {
+			if (isIncomplete || !payload) {
+				this.clearPersistedReportState(storageArea);
+				return false;
+			}
+			const storage = this.getLocalStorageArea(storageArea);
+			if (!storage || typeof storage.set !== 'function') {
+				return false;
+			}
+			try {
+				Promise.resolve(storage.set(payload)).catch((err) => {
+					console.error('Failed to persist popup report state:', err);
+				});
+			} catch (err) {
+				console.error('Failed to persist popup report state:', err);
+				return false;
+			}
+			return true;
+		},
 	};
 }
 
