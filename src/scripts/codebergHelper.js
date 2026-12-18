@@ -98,7 +98,7 @@ function getCodebergIssueRepoName(issue) {
 	return issue.repository.name || '';
 }
 
-async function fetchIssuesFromCodeberg(scope) {
+async function getSavedCodebergAccount() {
 	const storage = await browser.storage.local.get([
 		'platform',
 		'codebergUsername',
@@ -108,7 +108,15 @@ async function fetchIssuesFromCodeberg(scope) {
 	]);
 	const platform = storage.platform || 'codeberg';
 	const username = (storage.codebergUsername || (platform === 'codeberg' ? storage.platformUsername : '') || '').trim();
-	const token = storage.codebergToken;
+	return {
+		username,
+		token: storage.codebergToken,
+		apiBaseUrl: storage.codebergApiBaseUrl || (typeof window !== 'undefined' ? window.codebergApiBaseUrl : undefined),
+	};
+}
+
+async function fetchIssuesFromCodeberg(scope) {
+	const { username, token, apiBaseUrl } = scope?.accounts?.codeberg ?? (await getSavedCodebergAccount());
 
 	if (!username) {
 		codebergShowTokenWarningForNextPlans({ animate: true });
@@ -128,9 +136,7 @@ async function fetchIssuesFromCodeberg(scope) {
 	let allIssues = [];
 	let hasMore = true;
 
-	const baseUrl = normalizeCodebergApiBaseUrl(
-		storage.codebergApiBaseUrl || (typeof window !== 'undefined' ? window.codebergApiBaseUrl : undefined),
-	);
+	const baseUrl = normalizeCodebergApiBaseUrl(apiBaseUrl);
 
 	while (hasMore && page <= 4) {
 		const url = `${baseUrl}/repos/issues/search?state=open&assigned=true&type=issues&page=${page}&limit=50`;

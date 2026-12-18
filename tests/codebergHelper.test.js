@@ -623,6 +623,26 @@ describe('CodebergHelper', () => {
 			browser.storage.local.get.mockReset();
 		});
 
+		it('uses the account captured for the Next Plans request', async () => {
+			const codeberg = { username: 'alice', token: 'captured-token', apiBaseUrl: 'https://example.org/api/v1/' };
+			const issues = ['alice', 'bob'].map((login, index) => ({
+				id: index + 1,
+				number: index + 1,
+				title: `Assigned to ${login}`,
+				html_url: `https://example.org/org/repo/issues/${index + 1}`,
+				assignee: { login },
+			}));
+			global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => issues });
+
+			const assigned = await fetchIssuesFromCodeberg({ accounts: { codeberg } });
+
+			expect(assigned.map((issue) => issue.title)).toEqual(['Assigned to alice']);
+			expect(browser.storage.local.get).not.toHaveBeenCalled();
+			const [url, options] = global.fetch.mock.calls[0];
+			expect(url).toContain('https://example.org/api/v1/repos/issues/search?');
+			expect(options.headers.Authorization).toBe('token captured-token');
+		});
+
 		it('should return only issues assigned to the user (case-insensitive)', async () => {
 			browser.storage.local.get.mockResolvedValue({
 				platform: 'codeberg',
@@ -898,6 +918,91 @@ describe('CodebergHelper', () => {
 			expect(reportIssues[0].platform).toBe('codeberg');
 		});
 
+		it.each(['replacement-token', ''])('isolates issues and selections after a token change to "%s"', async (token) => {
+			const settings = {
+				selectedPlatforms: ['codeberg'],
+				codebergUsername: 'alice',
+				codebergToken: 'initial-token',
+			};
+			browser.storage.local.get.mockResolvedValue(settings);
+			const issue = {
+				id: 42,
+				number: 1,
+				html_url: 'https://codeberg.org/org/repo/issues/1',
+				assignee: { login: 'alice' },
+			};
+			global.fetch = vi
+				.fn()
+				.mockResolvedValueOnce({ ok: true, json: async () => [{ ...issue, title: 'First result' }] })
+				.mockResolvedValueOnce({ ok: true, json: async () => [{ ...issue, title: 'Updated result' }] });
+
+			await window.loadAssignedIssues();
+			document.querySelector('.issue-item-checkbox').click();
+			expect(await window.getNextPlansForReport()).toHaveLength(1);
+
+			settings.codebergToken = token;
+			await window.loadAssignedIssues();
+			expect(await window.getNextPlansForReport()).toEqual([]);
+			if (token) {
+				expect(global.fetch).toHaveBeenCalledTimes(2);
+				expect(global.fetch.mock.calls[1][1].headers.Authorization).toBe('token replacement-token');
+				expect(document.querySelector('.issue-checkbox-label').textContent).toContain('Updated result');
+				expect(document.querySelector('.issue-item-checkbox').checked).toBe(false);
+			} else {
+				expect(global.fetch).toHaveBeenCalledTimes(1);
+				expect(document.getElementById('assignedIssuesSelector').style.display).toBe('none');
+			}
+			for (const key of ['nextPlansCache', 'selectedIssues']) {
+				expect(localStorage.getItem(key)).not.toMatch(/initial-token|replacement-token/);
+			}
+		});
+
+		it.each(['replacement-token', ''])('omits plans if the token changes to "%s" during report generation', async (token) => {
+			const settings = { selectedPlatforms: ['codeberg'], codebergUsername: 'alice', codebergToken: 'first-token' };
+			browser.storage.local.get.mockResolvedValue(settings);
+			const issue = {
+				id: 1,
+				number: 1,
+				title: 'Previously selected',
+				html_url: 'https://codeberg.org/org/repo/issues/1',
+				assignee: { login: 'alice' },
+			};
+			global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => [issue] });
+			await window.loadAssignedIssues();
+			document.querySelector('.issue-item-checkbox').click();
+			expect(await window.getNextPlansForReport()).toHaveLength(1);
+
+			// The report starts with the old snapshot. Settings change before that read completes.
+			browser.storage.local.get.mockImplementationOnce(async () => {
+				const snapshot = { ...settings };
+				settings.codebergToken = token;
+				return snapshot;
+			});
+			expect(await window.getNextPlansForReport()).toEqual([]);
+		});
+
+		it('discards an in-flight Codeberg response if the token is cleared', async () => {
+			const settings = { selectedPlatforms: ['codeberg'], codebergUsername: 'alice', codebergToken: 'first-token' };
+			browser.storage.local.get.mockImplementation(async () => ({ ...settings }));
+			global.fetch = vi.fn(async () => {
+				settings.codebergToken = '';
+				const issue = {
+					id: 1,
+					number: 1,
+					title: 'Outdated result',
+					html_url: 'https://codeberg.org/org/repo/issues/1',
+					assignee: { login: 'alice' },
+				};
+				return { ok: true, json: async () => [issue] };
+			});
+
+			await window.loadAssignedIssues();
+
+			expect(global.fetch).toHaveBeenCalledTimes(1);
+			expect(document.querySelector('.issue-item-checkbox')).toBeNull();
+			expect(localStorage.getItem('nextPlansCache')).toBeNull();
+		});
+
 		it('resolves legacy bare issue IDs when unambiguous', async () => {
 			browser.storage.local.get.mockResolvedValue({
 				selectedPlatforms: ['codeberg'],
@@ -922,8 +1027,9 @@ describe('CodebergHelper', () => {
 				json: async () => mockIssues,
 			});
 
-			// Seed legacy selection with bare ID
-			const scopeKey = 'codeberg_all_cb:testuser@';
+			// Seed a legacy bare ID within the active account's cache namespace.
+			await window.loadAssignedIssues();
+			const [scopeKey] = Object.keys(JSON.parse(localStorage.getItem('nextPlansCache')));
 			localStorage.setItem('selectedIssues', JSON.stringify({ [scopeKey]: ['202'] }));
 
 			await window.loadAssignedIssues();
