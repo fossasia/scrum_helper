@@ -676,8 +676,7 @@ a.modern-card.is-visible:active {
 
 /* Disable all animations and transitions when reduced motion is preferred */
 @media (prefers-reduced-motion: reduce) {
-	html,
-	.scroll-smooth[lang] {
+	html {
 		scroll-behavior: auto;
 	}
 
