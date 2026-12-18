@@ -294,45 +294,72 @@
     <section id="how-it-works" class="py-16 sm:py-20 landing-surface">
         <div class="max-w-6xl mx-auto px-6">
             <div class="text-center max-w-2xl mx-auto mb-12 space-y-2">
-                <span class="text-xs font-bold landing-brand-text uppercase tracking-wider font-display">Simple 3-Step Process</span>
+                <span class="text-xs font-bold landing-brand-text uppercase tracking-wider font-display">Simple 4-Step Workflow</span>
                 <h2 class="text-2xl sm:text-3xl font-extrabold font-display landing-heading">How It Works</h2>
-                <p class="landing-text-muted text-xs sm:text-sm leading-relaxed">Set up once, automate daily. Your scrum update is three clicks away.</p>
+                <p class="landing-text-muted text-sm sm:text-base leading-relaxed">From installation to your first Scrum report in four simple steps.</p>
             </div>
 
-            <div class="grid md:grid-cols-3 gap-6">
+            <ol role="list" class="workflow-timeline">
                 <!-- Step 1 -->
-                <div class="modern-card p-6 space-y-3">
-                    <div class="w-9 h-9 rounded-xl bg-brand-50 border border-brand-200/80 text-brand-600 font-extrabold flex items-center justify-center font-display text-sm">1</div>
-                    <div class="space-y-1.5 pt-1">
-                        <h3 class="text-base font-bold text-slate-900 font-display">Connect Git Accounts</h3>
-                        <p class="text-xs text-slate-500 leading-relaxed">
-                            Log in with your username or access tokens. Token configurations are saved securely on your local device.
+                <li class="workflow-step">
+                    <div class="workflow-marker-row" aria-hidden="true">
+                        <span class="workflow-node">01</span>
+                    </div>
+                    <div class="workflow-step-content">
+                        <h3 class="workflow-step-title landing-heading">
+                            <i class="fa-solid fa-download workflow-step-icon landing-brand-text" aria-hidden="true"></i>Install Scrum Helper
+                        </h3>
+                        <p class="workflow-step-desc landing-text-muted">
+                            Add the browser extension or download the desktop app.
                         </p>
                     </div>
-                </div>
+                </li>
 
                 <!-- Step 2 -->
-                <div class="modern-card p-6 space-y-3">
-                    <div class="w-9 h-9 rounded-xl bg-brand-50 border border-brand-200/80 text-brand-600 font-extrabold flex items-center justify-center font-display text-sm">2</div>
-                    <div class="space-y-1.5 pt-1">
-                        <h3 class="text-base font-bold text-slate-900 font-display">Select Timeframe</h3>
-                        <p class="text-xs text-slate-500 leading-relaxed">
-                            Pick a date range or toggle ready presets like daily updates, weekly digests, or custom sprint intervals.
+                <li class="workflow-step">
+                    <div class="workflow-marker-row" aria-hidden="true">
+                        <span class="workflow-node">02</span>
+                    </div>
+                    <div class="workflow-step-content">
+                        <h3 class="workflow-step-title landing-heading">
+                            <i class="fa-solid fa-link workflow-step-icon landing-brand-text" aria-hidden="true"></i>Connect Accounts
+                        </h3>
+                        <p class="workflow-step-desc landing-text-muted">
+                            Select your platforms, enter your usernames, and add access tokens in Settings if required.
                         </p>
                     </div>
-                </div>
+                </li>
 
                 <!-- Step 3 -->
-                <div class="modern-card p-6 space-y-3">
-                    <div class="w-9 h-9 rounded-xl bg-brand-50 border border-brand-200/80 text-brand-600 font-extrabold flex items-center justify-center font-display text-sm">3</div>
-                    <div class="space-y-1.5 pt-1">
-                        <h3 class="text-base font-bold text-slate-900 font-display">Generate and Send</h3>
-                        <p class="text-xs text-slate-500 leading-relaxed">
-                            Scrum Helper aggregates your data, lets you add custom remarks, and instantly copies or mails the report.
+                <li class="workflow-step">
+                    <div class="workflow-marker-row" aria-hidden="true">
+                        <span class="workflow-node">03</span>
+                    </div>
+                    <div class="workflow-step-content">
+                        <h3 class="workflow-step-title landing-heading">
+                            <i class="fa-solid fa-calendar-days workflow-step-icon landing-brand-text" aria-hidden="true"></i>Choose a Timeframe
+                        </h3>
+                        <p class="workflow-step-desc landing-text-muted">
+                            Select a daily, weekly or custom reporting period.
                         </p>
                     </div>
-                </div>
-            </div>
+                </li>
+
+                <!-- Step 4 -->
+                <li class="workflow-step">
+                    <div class="workflow-marker-row" aria-hidden="true">
+                        <span class="workflow-node">04</span>
+                    </div>
+                    <div class="workflow-step-content">
+                        <h3 class="workflow-step-title landing-heading">
+                            <i class="fa-solid fa-paper-plane workflow-step-icon landing-brand-text" aria-hidden="true"></i>Generate &amp; Share
+                        </h3>
+                        <p class="workflow-step-desc landing-text-muted">
+                            Review, customize and share your Scrum report.
+                        </p>
+                    </div>
+                </li>
+            </ol>
         </div>
     </section>
 
