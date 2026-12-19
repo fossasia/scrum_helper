@@ -564,8 +564,8 @@ describe('GitHubHelper', () => {
 				expect(issues[0]).toEqual({
 					id: 101,
 					number: 10,
-					title: 'Fix issue title',
-					html_url: 'https://github.com/fossasia/scrum_helper/issues/10',
+					title: '<script>alert(1)</script>Fix issue title',
+					html_url: 'https://github.com/fossasia/scrum_helper/issues/10<img src=x onerror=alert(1)>',
 					repository: 'fossasia/scrum_helper',
 					state: 'open',
 					_platform: 'github',
