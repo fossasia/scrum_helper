@@ -18,7 +18,7 @@ describe('logRedaction', () => {
 	});
 
 	it('redacts the stored SMTP password', () => {
-		const items = { smtpPassword: 'hunter2', smtpUsername: 'alice@example.com' };
+		const items = { smtpPassword: 'example-password', smtpUsername: 'alice@example.com' };
 		expect(window.logRedaction(items)).toEqual({
 			smtpPassword: '[REDACTED]',
 			smtpUsername: 'alice@example.com',
@@ -47,9 +47,9 @@ describe('logRedaction', () => {
 	});
 
 	it('does not mutate the input', () => {
-		const items = { smtpPassword: 'hunter2', nested: { githubToken: 'ghp_example' } };
+		const items = { smtpPassword: 'example-password', nested: { githubToken: 'ghp_example' } };
 		window.logRedaction(items);
-		expect(items).toEqual({ smtpPassword: 'hunter2', nested: { githubToken: 'ghp_example' } });
+		expect(items).toEqual({ smtpPassword: 'example-password', nested: { githubToken: 'ghp_example' } });
 	});
 
 	it('passes through non-object values', () => {
