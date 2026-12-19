@@ -230,19 +230,30 @@ function normalizePrState(item, platform) {
  * @param {Object} items - Storage data that may contain sensitive keys
  * @returns {Object} Safe copy with sensitive values redacted
  */
-function logRedaction(items) {
+function logRedaction(items, seen = new WeakSet()) {
 	if (items == null || typeof items !== 'object') {
 		return items;
 	}
-	const spreadItems = { ...items };
-	const sensitiveKeys = ['githubToken', 'gitlabToken', 'codebergToken'];
-	sensitiveKeys.forEach((key) => {
-		if (key in spreadItems) {
-			spreadItems[key] = '[REDACTED]';
-		}
-	});
-	return spreadItems;
+	if (seen.has(items)) {
+		return '[Circular]';
+	}
+	seen.add(items);
+
+	// Any key naming a credential is sensitive, not just the platform
+	// tokens: smtpPassword is stored too, and storage change events log
+	// { oldValue, newValue } pairs, so nested values must be walked.
+	const sensitiveKey = /token|password|secret/i;
+	if (Array.isArray(items)) {
+		return items.map((item) => logRedaction(item, seen));
+	}
+	const redactedItems = {};
+	for (const [key, value] of Object.entries(items)) {
+		redactedItems[key] = sensitiveKey.test(key) ? '[REDACTED]' : logRedaction(value, seen);
+	}
+	return redactedItems;
 }
+
+window.logRedaction = logRedaction;
 
 let refreshButton_Placed = false;
 window.hasInjectedContent = false;
