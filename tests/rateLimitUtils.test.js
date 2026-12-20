@@ -62,6 +62,65 @@ describe('rateLimitUtils', () => {
 			const res = { headers: new Headers({ 'Retry-After': target }) };
 			expect(window.rateLimitUtils.extractRateLimitReset(res)).toBe(Math.floor(Date.parse(target) / 1000));
 		});
+			it.each([
+			'Wed, 01 Jan 2025 00:00:00 GMT',
+			'Wednesday, 01-Jan-25 00:00:00 GMT',
+			'Wed Jan  1 00:00:00 2025',
+		])('extracts HTTP-date Retry-After format %s for HTTP 429', (retryAfter) => {
+			const nowMs = Date.UTC(2024, 11, 31);
+			const res = {
+				ok: false,
+				status: 429,
+				headers: new Headers({ 'Retry-After': retryAfter }),
+			};
+
+			expect(window.rateLimitUtils.extractRateLimitReset(res, nowMs)).toBe(1735689600);
+		});
+
+		it.each([
+			'Wed, 01 Jan 2025 00:00:00 GMT',
+			'Wednesday, 01-Jan-25 00:00:00 GMT',
+			'Wed Jan  1 00:00:00 2025',
+		])('recognizes HTTP 403 secondary rate limits with HTTP-date %s', (retryAfter) => {
+			const nowMs = Date.UTC(2024, 11, 31);
+			vi.spyOn(Date, 'now').mockReturnValue(nowMs);
+
+			const res = {
+				ok: false,
+				status: 403,
+				headers: new Headers({
+					'x-ratelimit-remaining': '100',
+					'retry-after': retryAfter,
+				}),
+			};
+
+			expect(window.rateLimitUtils.isRateLimitResponse(res)).toBe(true);
+			expect(window.rateLimitUtils.extractRateLimitReset(res, nowMs)).toBe(1735689600);
+		});
+
+		it.each([
+			['Friday, 06-Nov-76 08:49:37 GMT', Date.UTC(2076, 10, 6, 8, 49, 37)],
+			['Sunday, 06-Nov-77 08:49:37 GMT', Date.UTC(1977, 10, 6, 8, 49, 37)],
+			['Friday, 01-Jan-10 00:00:00 GMT', Date.UTC(2010, 0, 1)],
+		])('interprets RFC 850 two-digit year in %s', (retryAfter, expectedMs) => {
+			const nowMs = Date.UTC(2026, 11, 20);
+			const res = {
+				headers: new Headers({ 'Retry-After': retryAfter }),
+			};
+
+			expect(window.rateLimitUtils.extractRateLimitReset(res, nowMs)).toBe(expectedMs / 1000);
+		});
+
+		it('handles RFC 850 years across century boundaries', () => {
+			const nowMs = Date.UTC(2080, 0, 1);
+			const res = {
+				headers: new Headers({
+					'Retry-After': 'Wednesday, 01-Jan-02 00:00:00 GMT',
+				}),
+			};
+
+			expect(window.rateLimitUtils.extractRateLimitReset(res, nowMs)).toBe(Date.UTC(2102, 0, 1) / 1000);
+		});
 
 		it('prefers Retry-After for secondary rate limits when remaining quota is non-zero', () => {
 			const nowMs = 1_700_000_000_000;
@@ -165,6 +224,69 @@ describe('rateLimitUtils', () => {
 					headers: { 'x-ratelimit-remaining': '42' },
 				}),
 			).toBe(false);
+		});
+	});
+	describe('getLatestRateLimitReset', () => {
+		const nowMs = 1_700_000_000_000;
+
+		function secondaryLimit(seconds) {
+			return {
+				ok: false,
+				status: 403,
+				headers: new Headers({
+					'x-ratelimit-remaining': '100',
+					'retry-after': String(seconds),
+				}),
+			};
+		}
+
+		it('ignores permission errors when calculating the cooldown', () => {
+			const permissionError = {
+				ok: false,
+				status: 403,
+				headers: new Headers({
+					'x-ratelimit-remaining': '99',
+					'x-ratelimit-reset': '1700003600',
+				}),
+			};
+
+			expect(
+				window.rateLimitUtils.getLatestRateLimitReset(
+					[secondaryLimit(60), permissionError],
+					null,
+					nowMs,
+				),
+			).toBe(1700000060);
+		});
+
+		it('selects the longer cooldown from two rate-limited responses', () => {
+			expect(
+				window.rateLimitUtils.getLatestRateLimitReset(
+					[secondaryLimit(60), secondaryLimit(120)],
+					null,
+					nowMs,
+				),
+			).toBe(1700000120);
+		});
+
+		it('selects the longer cooldown regardless of response order', () => {
+			expect(
+				window.rateLimitUtils.getLatestRateLimitReset(
+					[secondaryLimit(120), secondaryLimit(60)],
+					null,
+					nowMs,
+				),
+			).toBe(1700000120);
+		});
+
+		it('preserves a longer existing cooldown', () => {
+			expect(
+				window.rateLimitUtils.getLatestRateLimitReset(
+					[secondaryLimit(60)],
+					1700000180,
+					nowMs,
+				),
+			).toBe(1700000180);
 		});
 	});
 

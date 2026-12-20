@@ -1292,15 +1292,13 @@ function allIncluded(outputTarget = 'email') {
 
 			if (isRateLimitResponse(issuesRes) || isRateLimitResponse(prRes)) {
 				window.githubRateLimitExceeded = true;
-				const previousReset = window.rateLimitResetByPlatform?.GitHub ?? 0;
+				const previousReset = window.rateLimitResetByPlatform?.GitHub ?? null;
 
-				const issuesReset = isRateLimitResponse(issuesRes) ? recordRateLimitReset(issuesRes, 'GitHub') : null;
-
-				const prReset = isRateLimitResponse(prRes) ? recordRateLimitReset(prRes, 'GitHub') : null;
-
-				const resetAt = Math.max(previousReset, issuesReset ?? 0, prReset ?? 0) || null;
+				const resetAt =
+					window.rateLimitUtils?.getLatestRateLimitReset?.([issuesRes, prRes], previousReset) ?? previousReset;
 
 				if (resetAt !== null) {
+					window.rateLimitResetByPlatform ??= {};
 					window.rateLimitResetByPlatform.GitHub = resetAt;
 				}
 
