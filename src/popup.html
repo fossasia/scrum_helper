@@ -344,11 +344,15 @@
 										Include updated PRs in the report
 									</label>
 									<span class="tooltip-container">
-										<i class="fa fa-question-circle question-icon"></i>
-										<span class="tooltip-bubble" data-i18n="includeUpdatedPRsTooltip">
-											If checked, the report includes PRs opened before the selected date range
-											that had activity inside it. If unchecked, only PRs you opened in the
-											range are listed. Reviewed PRs are controlled separately.
+										<button type="button" class="tooltip-icon-btn" aria-label="Include updated PRs help"
+											aria-describedby="includeUpdatedPRsTooltipBubble">
+											<i class="fa fa-question-circle question-icon" aria-hidden="true"></i>
+										</button>
+										<span id="includeUpdatedPRsTooltipBubble" class="tooltip-bubble" data-i18n="includeUpdatedPRsTooltip">
+											If checked, the report includes eligible PRs opened before the selected
+											date range (closed/merged in range, or with commits in range). If
+											unchecked, only PRs you opened in the range are listed. Reviewed PRs are
+											controlled separately.
 										</span>
 									</span>
 								</div>
@@ -363,8 +367,11 @@
 										Include updated issues in the report
 									</label>
 									<span class="tooltip-container">
-										<i class="fa fa-question-circle question-icon"></i>
-										<span class="tooltip-bubble" data-i18n="includeUpdatedIssuesTooltip">
+										<button type="button" class="tooltip-icon-btn" aria-label="Include updated issues help"
+											aria-describedby="includeUpdatedIssuesTooltipBubble">
+											<i class="fa fa-question-circle question-icon" aria-hidden="true"></i>
+										</button>
+										<span id="includeUpdatedIssuesTooltipBubble" class="tooltip-bubble" data-i18n="includeUpdatedIssuesTooltip">
 											If checked, the report includes issues opened before the selected date
 											range that had activity inside it. If unchecked, only issues you opened in
 											the range are listed.
