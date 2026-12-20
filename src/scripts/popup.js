@@ -3101,9 +3101,15 @@ browser.storage.local.get(['selectedPlatforms', 'platform']).then((result) => {
 });
 
 // Tooltip bubble
+const popupRoot = document.getElementById('popupRoot');
 document.querySelectorAll('.tooltip-container').forEach((container) => {
 	const bubble = container.querySelector('.tooltip-bubble');
 	if (!bubble) return;
+
+	function clearTooltipPosition() {
+		bubble.style.left = '';
+		bubble.style.top = '';
+	}
 
 	function positionTooltip() {
 		const icon = container.querySelector('.question-icon') || container;
@@ -3130,14 +3136,9 @@ document.querySelectorAll('.tooltip-container').forEach((container) => {
 	container.addEventListener('mouseenter', positionTooltip);
 	container.addEventListener('focusin', positionTooltip);
 	container.addEventListener('mousemove', positionTooltip);
-	container.addEventListener('mouseleave', () => {
-		bubble.style.left = '';
-		bubble.style.top = '';
-	});
-	container.addEventListener('focusout', () => {
-		bubble.style.left = '';
-		bubble.style.top = '';
-	});
+	container.addEventListener('mouseleave', clearTooltipPosition);
+	container.addEventListener('focusout', clearTooltipPosition);
+	popupRoot?.addEventListener('scroll', clearTooltipPosition, { passive: true });
 });
 
 // Radio button click handlers with toggle functionality
