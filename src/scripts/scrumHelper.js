@@ -144,6 +144,20 @@ function resolveCacheTtlMs(cacheInput) {
 
 window.resolveCacheTtlMs = resolveCacheTtlMs;
 
+// Hashed marker for the token a GitHub report was fetched with, matching
+// the GitLab/Codeberg cache keys. The raw token is never stored in a key.
+function getGithubTokenMarker(token) {
+	if (!token) return 'noauth';
+	let hash = 0;
+	for (let i = 0; i < token.length; i++) {
+		hash = (hash << 5) - hash + token.charCodeAt(i);
+		hash |= 0;
+	}
+	return `auth-${Math.abs(hash).toString(16)}`;
+}
+
+window.getGithubTokenMarker = getGithubTokenMarker;
+
 /**
  * Resolves the project name from the report item.
  * Returns the full repository name (org/repo).
@@ -1096,7 +1110,10 @@ function allIncluded(outputTarget = 'email') {
 			.filter((s) => s && s !== 'all')
 			.sort()
 			.join(',');
-		const cacheKey = `${platformUsernameLocal}-${startDateForCache}-${endDateForCache}-${normalizedOrg || 'all'}-${commitMarker}-${repoMarker}`;
+		// The token marker keeps one account's cached report (which can
+		// include private repositories) from being served after the token
+		// is switched or removed, as the GitLab/Codeberg keys already do.
+		const cacheKey = `${platformUsernameLocal}-${startDateForCache}-${endDateForCache}-${normalizedOrg || 'all'}-${commitMarker}-${repoMarker}-${getGithubTokenMarker(githubToken)}`;
 
 		log('Fetching Github data:', {
 			username: platformUsernameLocal,
@@ -2177,7 +2194,14 @@ function allIncluded(outputTarget = 'email') {
 								weeklyContribution,
 								startingDate,
 								endingDate,
+								projectName,
+								showOpenLabel,
 							},
+							githubToken: storageItems?.githubToken,
+							gitlabToken: storageItems?.gitlabToken,
+							codebergToken: storageItems?.codebergToken,
+							gitlabBaseUrl: storageItems?.gitlabBaseUrl,
+							codebergApiBaseUrl: storageItems?.codebergApiBaseUrl,
 							cacheKeys: platformCacheKeys,
 						}) ?? null;
 
