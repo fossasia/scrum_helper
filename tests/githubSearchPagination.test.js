@@ -118,14 +118,29 @@ describe('GitHub activity search pagination', () => {
 			const second = parsed.searchParams.get('page') === '2';
 			return response(
 				window,
-				second ? [issue(101, reviewed)] : Array.from({ length: 100 }, (_, i) => issue(i + 1, reviewed)),
+				second ? [issue(100, reviewed), issue(101, reviewed)] : Array.from({ length: 100 }, (_, i) => issue(i + 1, reviewed)),
 				second ? {} : { Link: `<${url}&page=2>; rel="next"` },
 			);
 		});
 		setupReport(window, fetch, reviewed);
 		await vi.waitFor(() => expect(window.document.getElementById('scrumReport').textContent).toContain('Task 1'));
 		await vi.waitFor(() => expect(window.document.getElementById('scrumReport').textContent).toContain('Task 101'));
+		expect(window.document.getElementById('scrumReport').textContent.match(/Task 100\b/g)).toHaveLength(1);
 		expect(fetch.mock.calls.filter(([url]) => new URL(url).searchParams.get('page') === '2')).toHaveLength(1);
+	});
+
+	it('deduplicates search results across pages by id, preserving the first occurrence', async () => {
+		const window = createWindow();
+		window.fetch = vi
+			.fn()
+			.mockImplementationOnce(async (url) =>
+				response(window, [issue(1), issue(2)], { Link: `<${url}&page=2>; rel="next"` }),
+			)
+			.mockResolvedValueOnce(response(window, [{ ...issue(2), title: 'Updated task' }, issue(3)]));
+		loadScript(window, 'githubHelper');
+		const result = await window.githubFetchIssues('alice', 'test', '2026-10-01', '2026-10-12');
+		expect((await result.json()).items).toEqual([issue(1), issue(2), issue(3)]);
+		expect(window.fetch).toHaveBeenCalledTimes(2);
 	});
 
 	it('keeps clone/body/status and final rate-limit headers valid when aggregating', async () => {

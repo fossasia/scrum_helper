@@ -987,6 +987,7 @@ async function githubFetchSearchPages(url, headers) {
 	query.delete('page');
 	query.sort();
 	const items = [];
+	const seenIds = new Set();
 	let metadata;
 	let response;
 	let page = 1;
@@ -1000,7 +1001,13 @@ async function githubFetchSearchPages(url, headers) {
 			);
 		}
 		metadata = metadata || data;
-		items.push(...data.items);
+		for (const item of data.items) {
+			if (item.id != null) {
+				if (seenIds.has(item.id)) continue;
+				seenIds.add(item.id);
+			}
+			items.push(item);
+		}
 		const link = response.headers.get('Link') || '';
 		const next = link.match(/<([^>]+)>;\s*rel="next"/);
 		if (!next) {
