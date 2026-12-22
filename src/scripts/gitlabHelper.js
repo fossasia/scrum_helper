@@ -225,8 +225,12 @@ async function ensureGitLabAccess(apiBaseUrl) {
 async function requestGitLab(apiBaseUrl, url, headers) {
 	if (isGitLabContentScript()) {
 		const accountKey = await getGitLabAccountKey({ apiBaseUrl, token: headers['PRIVATE-TOKEN'] });
-		const { status, statusText, body } = await sendGitLabBackgroundRequest({ apiBaseUrl, url, accountKey });
-		const response = new Response(body || null, { status, statusText });
+		const { status, statusText, body, responseHeaders } = await sendGitLabBackgroundRequest({
+			apiBaseUrl,
+			url,
+			accountKey,
+		});
+		const response = new Response(body || null, { status, statusText, headers: responseHeaders });
 		throwIfGitLabRateLimited(response);
 		return response;
 	}
@@ -273,7 +277,18 @@ async function handleGitLabBackgroundRequest({ apiBaseUrl, url, accountKey }) {
 	}
 	const headers = account.token ? { 'PRIVATE-TOKEN': account.token } : {};
 	const response = await requestGitLab(account.apiBaseUrl, url, headers);
-	return { status: response.status, statusText: response.statusText, body: await response.text() };
+	const responseHeaders = {};
+	for (const name of [
+		'retry-after',
+		'ratelimit-remaining',
+		'ratelimit-reset',
+		'x-ratelimit-remaining',
+		'x-ratelimit-reset',
+	]) {
+		const value = response.headers.get(name);
+		if (value) responseHeaders[name] = value;
+	}
+	return { status: response.status, statusText: response.statusText, body: await response.text(), responseHeaders };
 }
 
 if (typeof window !== 'undefined') {

@@ -53,6 +53,25 @@ describe('GitLab requests from an email content script', () => {
 		expect(JSON.parse(result.body)).toEqual({ username: 'alice' });
 	});
 
+		it('preserves rate-limit headers through the background bridge', async () => {
+			fetch = vi.fn(async () => new Response('{"message":"rate limited"}', {
+				status: 429,
+				headers: {
+					'Retry-After': '120',
+					'RateLimit-Remaining': '0',
+					'RateLimit-Reset': '1730000000',
+				},
+			}));
+			worker.fetch = fetch;
+			const result = await dispatch({ url: apiUrl, accountKey });
+			expect(result.status).toBe(429);
+			expect(result.responseHeaders).toEqual({
+				'retry-after': '120',
+				'ratelimit-remaining': '0',
+				'ratelimit-reset': '1730000000',
+			});
+		});
+
 	it.each([
 		'https://outside.example.net/user',
 		'https://gitlab.example.net/team/unrelated',
