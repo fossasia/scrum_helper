@@ -71,7 +71,7 @@ describe('Next Plans scope text', () => {
 		expect(all).not.toContain('Showing issues from');
 
 		const filtered = await renderScope(githubFilter);
-		expect(filtered).toContain('2 GitHub');
+		expect(filtered).toBe(loadMessages(locale).showingIssuesFromSelected.message.replace('$1', '2 GitHub'));
 		expect(filtered).not.toContain('Showing issues from');
 	});
 });
