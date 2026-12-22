@@ -251,6 +251,18 @@
     "tokenRequiredMergedPRsWarning": {
         "message": "Cần có mã thông báo GitHub để lọc theo các PR đã hợp nhất. Vui lòng thêm một mã trong cài đặt."
     },
+    "includeUpdatedPRsLabel": {
+        "message": "Bao gồm các PR đã cập nhật trong báo cáo"
+    },
+    "includeUpdatedPRsTooltip": {
+        "message": "Nếu được chọn, báo cáo sẽ bao gồm các PR được mở trước khoảng ngày đã chọn nhưng có hoạt động trong khoảng đó. Nếu bỏ chọn, chỉ liệt kê các PR bạn đã mở trong khoảng ngày này. Các PR đã đánh giá được kiểm soát riêng."
+    },
+    "includeUpdatedIssuesLabel": {
+        "message": "Bao gồm các vấn đề đã cập nhật trong báo cáo"
+    },
+    "includeUpdatedIssuesTooltip": {
+        "message": "Nếu được chọn, báo cáo sẽ bao gồm các vấn đề được mở trước khoảng ngày đã chọn nhưng có hoạt động trong khoảng đó. Nếu bỏ chọn, chỉ liệt kê các vấn đề bạn đã mở trong khoảng ngày này."
+    },
     "usernameRequiredError": {
         "message": "Vui lòng nhập tên người dùng để tạo báo cáo."
     },

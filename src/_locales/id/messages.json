@@ -251,6 +251,18 @@
     "tokenRequiredMergedPRsWarning": {
         "message": "Token GitHub diperlukan untuk memfilter berdasarkan PR yang telah digabungkan. Silakan tambahkan di pengaturan."
     },
+    "includeUpdatedPRsLabel": {
+        "message": "Sertakan PR yang diperbarui dalam laporan"
+    },
+    "includeUpdatedPRsTooltip": {
+        "message": "Jika dicentang, laporan menyertakan PR yang dibuka sebelum rentang tanggal yang dipilih yang memiliki aktivitas di dalamnya. Jika tidak dicentang, hanya PR yang Anda buka dalam rentang tersebut yang dicantumkan. PR yang ditinjau dikontrol secara terpisah."
+    },
+    "includeUpdatedIssuesLabel": {
+        "message": "Sertakan masalah yang diperbarui dalam laporan"
+    },
+    "includeUpdatedIssuesTooltip": {
+        "message": "Jika dicentang, laporan menyertakan masalah yang dibuka sebelum rentang tanggal yang dipilih yang memiliki aktivitas di dalamnya. Jika tidak dicentang, hanya masalah yang Anda buka dalam rentang tersebut yang dicantumkan."
+    },
     "usernameRequiredError": {
         "message": "Silakan masukkan nama pengguna Anda untuk membuat laporan."
     },
