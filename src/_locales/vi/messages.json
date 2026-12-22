@@ -542,6 +542,18 @@
         "message": "Không tìm thấy issue mở nào được chỉ định",
         "description": "Empty state message for assigned issues."
     },
+    "showingIssuesFromAll": {
+        "message": "Đang hiển thị issue từ: Tất cả kho lưu trữ",
+        "description": "Scope line above the assigned issues list when no repository filter is active."
+    },
+    "showingIssuesFromSelected": {
+        "message": "Đang hiển thị issue từ các kho lưu trữ: $1",
+        "description": "Scope line above the assigned issues list when a repository filter is active. $1 is a comma-separated list such as '2 GitHub, 1 GitLab'."
+    },
+    "allReposOnPlatform": {
+        "message": "tất cả $1",
+        "description": "Entry in the scope list for a platform that has no repository filter. $1 is the platform name."
+    },
     "githubTokenRequiredNextPlans": {
         "message": "Cần có token GitHub để lấy các issue được chỉ định. Thêm trong cài đặt.",
         "description": "Error message when no token is present."

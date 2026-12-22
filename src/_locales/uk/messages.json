@@ -542,6 +542,18 @@
         "message": "Призначених відкритих задач не знайдено",
         "description": "Empty state message for assigned issues."
     },
+    "showingIssuesFromAll": {
+        "message": "Показано задачі з: Усі репозиторії",
+        "description": "Scope line above the assigned issues list when no repository filter is active."
+    },
+    "showingIssuesFromSelected": {
+        "message": "Показано задачі з репозиторіїв: $1",
+        "description": "Scope line above the assigned issues list when a repository filter is active. $1 is a comma-separated list such as '2 GitHub, 1 GitLab'."
+    },
+    "allReposOnPlatform": {
+        "message": "усі $1",
+        "description": "Entry in the scope list for a platform that has no repository filter. $1 is the platform name."
+    },
     "githubTokenRequiredNextPlans": {
         "message": "Для отримання призначених задач потрібен токен GitHub. Додайте його в налаштуваннях.",
         "description": "Error message when no token is present."
