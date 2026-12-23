@@ -18,6 +18,9 @@ describe('Next Plans account changes', () => {
 			githubToken: 'test-token',
 			gitlabUsername: 'alice',
 			gitlabToken: 'test-token',
+			codebergUsername: 'alice',
+			codebergToken: 'test-token',
+			codebergApiBaseUrl: 'https://codeberg.org/api/v1',
 		};
 		vi.spyOn(browser.storage.local, 'get').mockImplementation(async (keys) =>
 			Object.fromEntries(keys.filter((key) => key in settings).map((key) => [key, settings[key]])),
@@ -106,14 +109,56 @@ describe('Next Plans account changes', () => {
 		await window.loadAssignedIssues();
 		expect(fetchAssignedIssues).toHaveBeenCalledTimes(1);
 	});
-	it('invalidates cached issues when the token changes without storing either token', async () => {
+	it.each([
+		['github', 'githubToken'],
+		['gitlab', 'gitlabToken'],
+		['codeberg', 'codebergToken'],
+	])('invalidates cached %s issues and selections when the token changes without storing either token', async (platform, tokenKey) => {
+		settings.selectedPlatforms = [platform];
+		settings.platform = platform;
 		await window.loadAssignedIssues();
-		settings.githubToken = 'replacement-token';
+		const checkbox = document.querySelector('.issue-item-checkbox');
+		checkbox.checked = true;
+		checkbox.dispatchEvent(new Event('change'));
+		expect(await window.getNextPlansForReport()).toHaveLength(1);
+
+		settings[tokenKey] = 'replacement-token';
 		await window.loadAssignedIssues();
+
 		expect(fetchAssignedIssues).toHaveBeenCalledTimes(2);
+		expect(document.querySelector('.issue-item-checkbox').checked).toBe(false);
+		expect(await window.getNextPlansForReport()).toEqual([]);
 		const cache = localStorage.getItem('nextPlansCache');
+		const selections = localStorage.getItem('selectedIssues');
 		expect(cache).not.toContain('test-token');
 		expect(cache).not.toContain('replacement-token');
+		expect(selections).not.toContain('test-token');
+		expect(selections).not.toContain('replacement-token');
+	});
+
+	it('hides and clears the Codeberg-only picker and drops stale selections when the Codeberg token is cleared', async () => {
+		settings.selectedPlatforms = ['codeberg'];
+		settings.platform = 'codeberg';
+		await window.loadAssignedIssues();
+
+		const selector = document.getElementById('assignedIssuesSelector');
+		const checkbox = document.querySelector('.issue-item-checkbox');
+		expect(selector.style.display).toBe('block');
+		expect(checkbox).not.toBeNull();
+		checkbox.checked = true;
+		checkbox.dispatchEvent(new Event('change'));
+		expect(await window.getNextPlansForReport()).toHaveLength(1);
+
+		settings.codebergToken = '';
+		expect(await window.getNextPlansForReport()).toEqual([]);
+
+		await window.loadAssignedIssues();
+		expect(fetchAssignedIssues).toHaveBeenCalledTimes(1);
+		expect(selector.style.display).toBe('none');
+		expect(selector.classList.contains('hidden')).toBe(true);
+		expect(selector.textContent).toBe('');
+		expect(document.querySelectorAll('.issue-item-checkbox')).toHaveLength(0);
+		expect(await window.getNextPlansForReport()).toEqual([]);
 	});
 
 	it('separates equal GitLab usernames on different API servers', async () => {
@@ -121,6 +166,15 @@ describe('Next Plans account changes', () => {
 		settings.selectedPlatforms = ['gitlab'];
 		await window.loadAssignedIssues();
 		settings.gitlabBaseUrl = 'https://gitlab.example.net/api/v4/';
+		await window.loadAssignedIssues();
+		expect(fetchAssignedIssues).toHaveBeenCalledTimes(2);
+	});
+
+	it('separates equal Codeberg usernames on different API servers', async () => {
+		settings.platform = 'codeberg';
+		settings.selectedPlatforms = ['codeberg'];
+		await window.loadAssignedIssues();
+		settings.codebergApiBaseUrl = 'https://git.example.net/api/v1/';
 		await window.loadAssignedIssues();
 		expect(fetchAssignedIssues).toHaveBeenCalledTimes(2);
 	});
@@ -275,17 +329,23 @@ describe('Next Plans account changes', () => {
 		expect(document.querySelector('.issue-checkbox-label').textContent).toContain('bob');
 	});
 
-	it.each(['github', 'gitlab'])('uses captured %s query settings in the real helper', async (platform) => {
+	it.each(['github', 'gitlab', 'codeberg'])('uses captured %s query settings in the real helper', async (platform) => {
 		const helpers = {};
 		window.PlatformRegistry.register = (name, helper) => {
 			helpers[name] = helper;
 		};
 		await import('../src/scripts/githubHelper.js');
 		await import('../src/scripts/gitlabHelper.js');
+		await import('../src/scripts/codebergHelper.js');
 		settings[`${platform}Username`] = 'bob';
 		settings[`${platform}Token`] = 'new-token';
 		settings.gitlabBaseUrl = 'https://new.example.net/api/v4';
-		const account = { username: 'alice', token: 'captured-token', apiBaseUrl: 'https://old.example.net/api/v4' };
+		settings.codebergApiBaseUrl = 'https://new.example.net/api/v1';
+		const account = {
+			username: 'alice',
+			token: 'captured-token',
+			apiBaseUrl: platform === 'codeberg' ? 'https://old.example.net/api/v1' : 'https://old.example.net/api/v4',
+		};
 		vi.stubGlobal(
 			'fetch',
 			vi.fn(async () => ({ ok: true, json: async () => (platform === 'github' ? { items: [] } : []) })),
@@ -296,19 +356,23 @@ describe('Next Plans account changes', () => {
 		if (platform === 'github') {
 			expect(query.get('q')).toContain('assignee:alice');
 			expect(options.headers.Authorization).toBe('token captured-token');
-		} else {
+		} else if (platform === 'gitlab') {
 			expect(url).toContain('https://old.example.net/api/v4/issues');
 			expect(query.get('assignee_username')).toBe('alice');
 			expect(options.headers['PRIVATE-TOKEN']).toBe('captured-token');
+		} else {
+			expect(url).toContain('https://old.example.net/api/v1/repos/issues/search');
+			expect(options.headers.Authorization).toBe('token captured-token');
 		}
 	});
-	it.each(['github', 'gitlab'])('uses saved %s settings when called without a scope', async (platform) => {
+	it.each(['github', 'gitlab', 'codeberg'])('uses saved %s settings when called without a scope', async (platform) => {
 		const helpers = {};
 		window.PlatformRegistry.register = (name, helper) => {
 			helpers[name] = helper;
 		};
 		await import(`../src/scripts/${platform}Helper.js`);
 		settings.gitlabBaseUrl = 'https://gitlab.example.net/api/v4';
+		settings.codebergApiBaseUrl = 'https://codeberg.example.net/api/v1';
 		vi.stubGlobal(
 			'fetch',
 			vi.fn(async () => ({ ok: true, json: async () => (platform === 'github' ? { items: [] } : []) })),
@@ -321,10 +385,13 @@ describe('Next Plans account changes', () => {
 		if (platform === 'github') {
 			expect(query.get('q')).toContain('assignee:alice');
 			expect(options.headers.Authorization).toBe('token test-token');
-		} else {
+		} else if (platform === 'gitlab') {
 			expect(url).toContain('https://gitlab.example.net/api/v4/issues');
 			expect(query.get('assignee_username')).toBe('alice');
 			expect(options.headers['PRIVATE-TOKEN']).toBe('test-token');
+		} else {
+			expect(url).toContain('https://codeberg.example.net/api/v1/repos/issues/search');
+			expect(options.headers.Authorization).toBe('token test-token');
 		}
 	});
 

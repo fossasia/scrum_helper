@@ -32,19 +32,26 @@
 			'gitlabUsername',
 			'gitlabToken',
 			'gitlabBaseUrl',
+			'codebergUsername',
+			'codebergToken',
+			'codebergApiBaseUrl',
 		]);
 		const accounts = {};
-		for (const platform of scope.platforms.filter((provider) => provider === 'github' || provider === 'gitlab')) {
+		for (const platform of scope.platforms.filter(
+			(provider) => provider === 'github' || provider === 'gitlab' || provider === 'codeberg',
+		)) {
 			const username =
 				settings[`${platform}Username`] ||
 				(platform === (settings.platform || 'github') ? settings.platformUsername : '') ||
 				'';
 			const token = settings[`${platform}Token`] || '';
-			const fingerprint = await getAccountFingerprint(token);
+			const fingerprint = await getAccountFingerprint(token.trim());
 			const apiBaseUrl =
 				platform === 'gitlab'
 					? (settings.gitlabBaseUrl?.trim() || 'https://gitlab.com/api/v4').replace(/\/+$/, '')
-					: 'https://api.github.com';
+					: platform === 'codeberg'
+						? (settings.codebergApiBaseUrl?.trim() || 'https://codeberg.org/api/v1').replace(/\/+$/, '')
+						: 'https://api.github.com';
 			accounts[platform] = { username: username.trim(), token, fingerprint, apiBaseUrl };
 		}
 		return { ...scope, accounts };
@@ -142,23 +149,22 @@
 	function getCacheKey(scope) {
 		const platforms = scope?.platforms ? [...scope.platforms].sort() : ['github'];
 		const accounts = platforms
-			.filter((platform) => platform === 'github' || platform === 'gitlab')
+			.filter((platform) => platform === 'github' || platform === 'gitlab' || platform === 'codeberg')
 			.map((platform) => {
-				const account = scope.accounts[platform];
+				const account = scope?.accounts?.[platform];
+				if (!account) {
+					return [platform, '', '', 'noauth'];
+				}
 				return [platform, account.username.toLowerCase(), account.apiBaseUrl, account.fingerprint];
 			});
 		const platformsKey =
 			accounts.length > 0 ? `${platforms.join('_')}_accounts_${JSON.stringify(accounts)}` : platforms.join('_');
-		let accountKey = '';
-		if (scope?.platforms?.includes('codeberg') && (scope.codebergUsername || scope.codebergApiBaseUrl)) {
-			accountKey = `_cb:${scope.codebergUsername || ''}@${scope.codebergApiBaseUrl || ''}`;
-		}
 		if (!scope || scope.type === 'all') {
-			return `${platformsKey}_all${accountKey}`;
+			return `${platformsKey}_all`;
 		}
 		const gh = scope.githubFilter ? `_gh:${[...(scope.githubRepos || [])].sort().join(',')}` : '';
 		const gl = scope.gitlabFilter ? `_gl:${[...(scope.gitlabRepos || [])].sort().join(',')}` : '';
-		return `${platformsKey}_selected${gh}${gl}${accountKey}`;
+		return `${platformsKey}_selected${gh}${gl}`;
 	}
 
 	const maxSavedScopes = 20;
@@ -227,6 +233,15 @@
 	}
 
 	// 6. UI Render Helpers
+	function hideAssignedIssuesSelector() {
+		const container = document.getElementById('assignedIssuesSelector');
+		if (!container) return;
+
+		container.textContent = '';
+		container.style.display = 'none';
+		container.classList.add('hidden');
+	}
+
 	function showLoadingState() {
 		const container = document.getElementById('assignedIssuesSelector');
 		if (!container) return;
@@ -352,11 +367,7 @@
 		const load = ++latestLoad;
 		const includeNextPlansCheckbox = document.getElementById('includeNextPlans');
 		if (!includeNextPlansCheckbox || !includeNextPlansCheckbox.checked) {
-			const container = document.getElementById('assignedIssuesSelector');
-			if (container) {
-				container.style.display = 'none';
-				container.classList.add('hidden');
-			}
+			hideAssignedIssuesSelector();
 			return;
 		}
 
@@ -370,17 +381,18 @@
 			return;
 		}
 
+		const platforms = scope.platforms;
+		const hasActiveToken = platforms.some(
+			(p) => (p === 'github' || p === 'gitlab' || p === 'codeberg') && scope.accounts[p]?.token?.trim(),
+		);
+		if (!hasActiveToken) {
+			hideAssignedIssuesSelector();
+			return;
+		}
+
 		showLoadingState();
 
 		try {
-			const storage = await browser.storage.local.get([
-				'platform',
-				'selectedPlatforms',
-				'githubToken',
-				'gitlabToken',
-				'codebergToken',
-			]);
-			const platforms = scope.platforms;
 			const getPlatformScope = (p) => {
 				if (p === 'github') {
 					return {
@@ -411,21 +423,21 @@
 
 			const fetchPromises = [];
 
-			if (platforms.includes('github') && scope.accounts.github.token.trim()) {
+			if (platforms.includes('github') && scope.accounts.github?.token?.trim()) {
 				const ghHelper = window.PlatformRegistry ? window.PlatformRegistry.get('github') : null;
 				if (ghHelper && typeof ghHelper.fetchAssignedIssues === 'function') {
 					fetchPromises.push(ghHelper.fetchAssignedIssues(getPlatformScope('github')));
 				}
 			}
 
-			if (platforms.includes('gitlab') && scope.accounts.gitlab.token.trim()) {
+			if (platforms.includes('gitlab') && scope.accounts.gitlab?.token?.trim()) {
 				const glHelper = window.PlatformRegistry ? window.PlatformRegistry.get('gitlab') : null;
 				if (glHelper && typeof glHelper.fetchAssignedIssues === 'function') {
 					fetchPromises.push(glHelper.fetchAssignedIssues(getPlatformScope('gitlab')));
 				}
 			}
 
-			if (platforms.includes('codeberg') && storage.codebergToken?.trim()) {
+			if (platforms.includes('codeberg') && scope.accounts.codeberg?.token?.trim()) {
 				const cbHelper = window.PlatformRegistry ? window.PlatformRegistry.get('codeberg') : null;
 				if (cbHelper && typeof cbHelper.fetchAssignedIssues === 'function') {
 					fetchPromises.push(cbHelper.fetchAssignedIssues(getPlatformScope('codeberg')));
@@ -433,11 +445,7 @@
 			}
 
 			if (fetchPromises.length === 0) {
-				const container = document.getElementById('assignedIssuesSelector');
-				if (container) {
-					container.style.display = 'none';
-					container.classList.add('hidden');
-				}
+				hideAssignedIssuesSelector();
 				return;
 			}
 
@@ -462,11 +470,7 @@
 			if (getCacheKey(currentScope) !== getCacheKey(scope)) return loadAssignedIssues();
 			console.error('[NextPlans] Failed to load issues:', error);
 			if (error.message.includes('username is required') || error.message.includes('token is required')) {
-				const container = document.getElementById('assignedIssuesSelector');
-				if (container) {
-					container.style.display = 'none';
-					container.classList.add('hidden');
-				}
+				hideAssignedIssuesSelector();
 				return;
 			}
 			let userMsg = chrome.i18n.getMessage('failedToFetchIssues') || 'Failed to fetch assigned issues.';
@@ -478,6 +482,15 @@
 	// 8. Report integration helper
 	async function getNextPlansForReport() {
 		const scope = await getRepositoryScope();
+		const activeTokenPlatforms = new Set(
+			Object.entries(scope.accounts || {})
+				.filter(([, account]) => account?.token?.trim())
+				.map(([platform]) => platform),
+		);
+		if (activeTokenPlatforms.size === 0) {
+			return [];
+		}
+
 		const selectedIds = getSavedIssueSelections(scope);
 		if (!selectedIds || selectedIds.length === 0) {
 			return [];
