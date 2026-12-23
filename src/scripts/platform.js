@@ -75,15 +75,21 @@
 		getMessage: function (key, substitutions) {
 			if (!localeData) return '';
 			const item = localeData[key];
-			if (!item) return '';
-			let message = item.message;
-			if (substitutions) {
-				const subs = Array.isArray(substitutions) ? substitutions : [substitutions];
-				subs.forEach((sub, index) => {
-					message = message.replace(new RegExp('\\$' + (index + 1), 'g'), sub);
-				});
-			}
-			return message;
+			if (!item || typeof item.message !== 'string') return '';
+			const subs =
+				substitutions === undefined || substitutions === null
+					? []
+					: Array.isArray(substitutions)
+						? substitutions
+						: [substitutions];
+			return item.message.replace(/\$\$|\$([1-9])(?!\d)/g, (match, group) => {
+				if (match === '$$') return '$';
+				const index = Number(group) - 1;
+				if (index >= subs.length || subs[index] === undefined || subs[index] === null) {
+					return '';
+				}
+				return String(subs[index]);
+			});
 		},
 	};
 
