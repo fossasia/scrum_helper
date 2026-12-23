@@ -225,6 +225,28 @@ function normalizePrState(item, platform) {
 }
 
 /**
+ * Resolves merge status for a closed GitHub pull request using lookup results,
+ * falling back to `item.pull_request.merged_at` when lookup status is not a boolean (e.g. null).
+ * @param {Object} item - The PR item
+ * @param {string|null} prCacheKey - Key in mergedStatusResults (`owner/repo#number`)
+ * @param {Object} mergedStatusResults - Map of PR keys to boolean | null | undefined
+ * @returns {{ hasMergeInfo: boolean, isMerged: boolean }}
+ */
+function resolveGithubPrMergeInfo(item, prCacheKey, mergedStatusResults) {
+	if (prCacheKey && mergedStatusResults && typeof mergedStatusResults[prCacheKey] === 'boolean') {
+		return { hasMergeInfo: true, isMerged: mergedStatusResults[prCacheKey] };
+	}
+	if (item?.pull_request && Object.prototype.hasOwnProperty.call(item.pull_request, 'merged_at')) {
+		return { hasMergeInfo: true, isMerged: !!item.pull_request.merged_at };
+	}
+	return { hasMergeInfo: false, isMerged: false };
+}
+
+if (typeof window !== 'undefined') {
+	window.resolveGithubPrMergeInfo = resolveGithubPrMergeInfo;
+}
+
+/**
  * Redact sensitive storage data for safe logging
  * Prevents exposure of authentication tokens and credentials in console logs
  * @param {Object} items - Storage data that may contain sensitive keys
@@ -2725,12 +2747,8 @@ function allIncluded(outputTarget = 'email') {
 					} else if (itemPlatform === 'codeberg') {
 						hasMergeInfo = true;
 						isMerged = !!(item.pull_request && item.pull_request.merged);
-					} else if (prCacheKey && prCacheKey in mergedStatusResults) {
-						hasMergeInfo = true;
-						isMerged = !!mergedStatusResults[prCacheKey];
-					} else if (item.pull_request && Object.prototype.hasOwnProperty.call(item.pull_request, 'merged_at')) {
-						hasMergeInfo = true;
-						isMerged = !!item.pull_request.merged_at;
+					} else {
+						({ hasMergeInfo, isMerged } = resolveGithubPrMergeInfo(item, prCacheKey, mergedStatusResults));
 					}
 
 					if (!hasMergeInfo) {
@@ -2871,9 +2889,9 @@ function allIncluded(outputTarget = 'email') {
 							const repoParts = repository_url.split('/');
 							const owner = repoParts[repoParts.length - 2];
 							const repo = repoParts[repoParts.length - 1];
-							merged = mergedStatusResults[`${owner}/${repo}#${number}`];
-						}
-						if (merged === null && item.pull_request?.merged_at) {
+							const mergeInfo = resolveGithubPrMergeInfo(item, `${owner}/${repo}#${number}`, mergedStatusResults);
+							merged = mergeInfo.hasMergeInfo ? mergeInfo.isMerged : null;
+						} else if (item.pull_request?.merged_at) {
 							merged = true;
 						}
 						statusButton = ' ' + (merged === true ? pr_merged_button : pr_closed_button);
