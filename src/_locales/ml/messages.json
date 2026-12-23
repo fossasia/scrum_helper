@@ -302,6 +302,14 @@
     "displayModeNotice": {
         "message": "അടുത്ത സമാരംഭത്തിൽ എക്സ്റ്റെൻഷൻ $1 മോഡിൽ തുറക്കും."
     },
+    "displayModeSidePanel": {
+        "message": "സൈഡ് പാനൽ",
+        "description": "Display mode option, also used as the mode label in displayModeNotice."
+    },
+    "displayModePopup": {
+        "message": "പോപ്പ്അപ്പ്",
+        "description": "Display mode option, also used as the mode label in displayModeNotice."
+    },
     "repoFilteringGithubOnly": {
         "message": "റിപ്പോസിറ്ററി ഫിൽറ്ററിംഗ് GitHub-ന് മാത്രമേ ലഭ്യമാകൂ."
     },

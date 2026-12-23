@@ -302,6 +302,14 @@
     "displayModeNotice": {
         "message": "Tiện ích sẽ mở ở chế độ $1 trong lần khởi động tiếp theo."
     },
+    "displayModeSidePanel": {
+        "message": "Bảng điều khiển bên",
+        "description": "Display mode option, also used as the mode label in displayModeNotice."
+    },
+    "displayModePopup": {
+        "message": "Cửa sổ bật lên",
+        "description": "Display mode option, also used as the mode label in displayModeNotice."
+    },
     "repoFilteringGithubOnly": {
         "message": "Chỉ có thể lọc kho lưu trữ trên GitHub."
     },

@@ -302,6 +302,14 @@
     "displayModeNotice": {
         "message": "A extensão será aberta no modo $1 no próximo lançamento."
     },
+    "displayModeSidePanel": {
+        "message": "Painel lateral",
+        "description": "Display mode option, also used as the mode label in displayModeNotice."
+    },
+    "displayModePopup": {
+        "message": "Popup",
+        "description": "Display mode option, also used as the mode label in displayModeNotice."
+    },
     "repoFilteringGithubOnly": {
         "message": "Filtragem de repositórios disponível apenas para o GitHub."
     },
