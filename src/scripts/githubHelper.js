@@ -783,8 +783,8 @@ async function fetchUserRepositories(username, token, org = '') {
 		console.log('Search URLs:', { issuesUrl, commentsUrl });
 
 		const [issuesRes, commentsRes] = await Promise.all([
-			fetch(issuesUrl, { headers }).catch(() => ({ ok: false, status: 0, json: () => ({ items: [] }) })),
-			fetch(commentsUrl, { headers }).catch(() => ({ ok: false, status: 0, json: () => ({ items: [] }) })),
+			fetch(issuesUrl, { headers }),
+			fetch(commentsUrl, { headers }),
 		]);
 
 		if (token && (issuesRes.status === 401 || commentsRes.status === 401)) {
@@ -795,6 +795,10 @@ async function fetchUserRepositories(username, token, org = '') {
 			err.status = 401;
 			err.isInvalidToken = true;
 			throw err;
+		}
+
+		if (!issuesRes.ok || !commentsRes.ok) {
+			throw new Error(`GitHub repository search failed: ${!issuesRes.ok ? issuesRes.status : commentsRes.status}`);
 		}
 
 		const repoSet = new Set();
@@ -810,17 +814,12 @@ async function fetchUserRepositories(username, token, org = '') {
 			});
 		};
 
-		if (issuesRes.ok) {
-			const issuesData = await issuesRes.json();
-			processRepoItems(issuesData.items);
-			console.log(`Found ${issuesData.items?.length || 0} issues/PRs authored by user in date range`);
+		const [issuesData, commentsData] = await Promise.all([issuesRes.json(), commentsRes.json()]);
+		if (!Array.isArray(issuesData.items) || !Array.isArray(commentsData.items)) {
+			throw new Error('Invalid GitHub repository search response');
 		}
-
-		if (commentsRes.ok) {
-			const commentsData = await commentsRes.json();
-			processRepoItems(commentsData.items);
-			console.log(`Found ${commentsData.items?.length || 0} issues/PRs with user comments in date range`);
-		}
+		processRepoItems(issuesData.items);
+		processRepoItems(commentsData.items);
 
 		const repoNames = Array.from(repoSet);
 		console.log(`Found ${repoNames.length} unique repositories with contributions in the selected date range`);
@@ -860,62 +859,52 @@ async function fetchUserRepositories(username, token, org = '') {
 
 		const query = `query { ${repoQueries} }`;
 
-		try {
-			const res = await fetch('https://api.github.com/graphql', {
-				method: 'POST',
-				headers: {
-					...headers,
-					'Content-Type': 'application/json',
-				},
-				body: JSON.stringify({ query }),
-			});
+		const res = await fetch('https://api.github.com/graphql', {
+			method: 'POST',
+			headers: {
+				...headers,
+				'Content-Type': 'application/json',
+			},
+			body: JSON.stringify({ query }),
+		});
 
-			if (res.status === 401) {
-				const invalidMsg =
-					chrome?.i18n.getMessage('invalidTokenError') ||
-					'Invalid or expired GitHub token. Please check your token in the Scrum Helper settings and try again.';
-				const err = new Error(invalidMsg);
-				err.status = 401;
-				err.isInvalidToken = true;
-				throw err;
-			}
-
-			if (!res.ok) {
-				throw new Error(`GraphQL request for repos failed: ${res.status}`);
-			}
-
-			const graphQLData = await res.json();
-
-			if (graphQLData.errors) {
-				console.error('GraphQL errors fetching repos:', graphQLData.errors);
-				return [];
-			}
-
-			const repos = Object.values(graphQLData.data)
-				.filter((repo) => repo !== null)
-				.map((repo) => ({
-					name: repo.name,
-					fullName: repo.nameWithOwner,
-					description: repo.description,
-					language: repo.primaryLanguage ? repo.primaryLanguage.name : null,
-					updatedAt: repo.pushedAt,
-					stars: repo.stargazerCount,
-				}));
-
-			return repos.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
-		} catch (err) {
-			if (err.status === 401 || err.isInvalidToken) {
-				throw err;
-			}
-			console.error('Failed to fetch repositories from GitHub GraphQL API:', err);
-			return [];
+		if (res.status === 401) {
+			const invalidMsg =
+				chrome?.i18n.getMessage('invalidTokenError') ||
+				'Invalid or expired GitHub token. Please check your token in the Scrum Helper settings and try again.';
+			const err = new Error(invalidMsg);
+			err.status = 401;
+			err.isInvalidToken = true;
+			throw err;
 		}
+
+		if (!res.ok) {
+			throw new Error(`GraphQL request for repos failed: ${res.status}`);
+		}
+
+		const graphQLData = await res.json();
+
+		if (graphQLData.errors?.length) {
+			throw new Error('GitHub repository query returned errors');
+		}
+
+		const repos = Object.values(graphQLData.data)
+			.filter((repo) => repo !== null)
+			.map((repo) => ({
+				name: repo.name,
+				fullName: repo.nameWithOwner,
+				description: repo.description,
+				language: repo.primaryLanguage ? repo.primaryLanguage.name : null,
+				updatedAt: repo.pushedAt,
+				stars: repo.stargazerCount,
+			}));
+
+		return repos.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
 	} catch (err) {
 		if (err.status === 401 || err.isInvalidToken) {
 			throw err;
 		}
-		console.error('Failed to fetch user repositories:', err);
-		return [];
+		throw new Error(browser.i18n.getMessage('repoLoadFailed') || 'Failed to load repositories.', { cause: err });
 	}
 }
 
