@@ -542,6 +542,18 @@
         "message": "Nenhuma issue aberta atribuída encontrada",
         "description": "Empty state message for assigned issues."
     },
+    "showingIssuesFromAll": {
+        "message": "Mostrando issues de: Todos os repositórios",
+        "description": "Scope line above the assigned issues list when no repository filter is active."
+    },
+    "showingIssuesFromSelected": {
+        "message": "Mostrando issues dos repositórios: $1",
+        "description": "Scope line above the assigned issues list when a repository filter is active. $1 is a comma-separated list such as '2 GitHub, 1 GitLab'."
+    },
+    "allReposOnPlatform": {
+        "message": "todos os de $1",
+        "description": "Entry in the scope list for a platform that has no repository filter. $1 is the platform name."
+    },
     "githubTokenRequiredNextPlans": {
         "message": "Um token do GitHub é necessário para buscar issues atribuídas. Adicione um nas configurações.",
         "description": "Error message when no token is present."
