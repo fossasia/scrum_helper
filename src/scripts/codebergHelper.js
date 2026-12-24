@@ -532,6 +532,11 @@ class CodebergHelper {
 				}
 
 				for (const item of allMatchedIssues) {
+					// Assigned/mentioned searches also return other people's
+					// items; the report labels everything here as opened/made
+					// by the user, so keep only items they authored.
+					const author = item.user?.username || item.user?.login;
+					if (author?.toLowerCase() !== username.toLowerCase()) continue;
 					const updated = new Date(item.updated_at || item.created_at);
 					if (updated >= start && updated <= end) {
 						issues.push(item);
@@ -560,11 +565,7 @@ class CodebergHelper {
 								const updated = new Date(issue.updated_at || issue.created_at);
 								if (updated >= start && updated <= end) {
 									const issueUser = issue.user?.username || issue.user?.login;
-									const isAssignee =
-										issue.assignees?.some((a) => (a.username || a.login)?.toLowerCase() === username.toLowerCase()) ||
-										(issue.assignee?.username || issue.assignee?.login)?.toLowerCase() === username.toLowerCase();
-
-									if (issueUser?.toLowerCase() === username.toLowerCase() || isAssignee) {
+									if (issueUser?.toLowerCase() === username.toLowerCase()) {
 										issues.push(issue);
 										if (issue.pull_request) {
 											mergeRequests.push(issue);
