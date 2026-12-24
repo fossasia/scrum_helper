@@ -718,8 +718,14 @@ ${prs
 		if (!res.ok) return results;
 		const data = await res.json();
 		prs.forEach((pr, i) => {
-			const merged = data.data[`repo${i}`]?.[`pr${i}`]?.merged;
-			results[`${pr.owner}/${pr.repo}#${pr.number}`] = merged;
+			const merged = data.data?.[`repo${i}`]?.[`pr${i}`]?.merged;
+			// A partial GraphQL response (deleted/private repo, missing PR)
+			// leaves merged undefined. Only record a status we actually
+			// know: the report code treats a present key as merge info, so
+			// recording undefined would read as "not merged" and drop the PR.
+			if (typeof merged === 'boolean') {
+				results[`${pr.owner}/${pr.repo}#${pr.number}`] = merged;
+			}
 		});
 		return results;
 	} catch (e) {
