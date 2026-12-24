@@ -553,6 +553,9 @@ document.addEventListener('DOMContentLoaded', () => {
 			typeof logRedaction === 'function' ? logRedaction(changes) : changes,
 			namespace,
 		);
+		if (changes.orgName && !changes.startingDate && !changes.endingDate) {
+			window.PlatformRegistry.get('github')?.triggerRepoFetchIfEnabled();
+		}
 		if (changes.startingDate || changes.endingDate) {
 			console.log('[POPUP-DEBUG] Date changed in storage, triggering repo fetch.', {
 				startingDate: changes.startingDate?.newValue,
@@ -1949,6 +1952,7 @@ document.addEventListener('DOMContentLoaded', () => {
 			hideDropdown: () => hideDropdown(),
 			setAvailableRepos: (repos) => {
 				availableRepos = repos;
+				if (platform === 'github' && !repos.length) dropdown.replaceChildren();
 			},
 			getAvailableRepos: () => availableRepos,
 		};
@@ -2078,6 +2082,7 @@ document.addEventListener('DOMContentLoaded', () => {
 							chrome?.i18n.getMessage('loadingReposAutomatically') || 'Loading repos automatically...';
 					}
 
+					let repoCacheKey;
 					try {
 						const cacheData = await browser.storage.local.get(
 							platform === 'gitlab' ? [storageCacheKey, 'repoCache'] : [storageCacheKey],
@@ -2104,7 +2109,8 @@ document.addEventListener('DOMContentLoaded', () => {
 						}
 
 						const org = platform === 'gitlab' ? items.gitlabGroupName || '' : items.orgName || '';
-						const repoCacheKey = makeRepoCacheKey(username, org, platform, items);
+						repoCacheKey = makeRepoCacheKey(username, org, platform, items);
+						helper?.setRepoScope?.(context, repoCacheKey);
 
 						const now = Date.now();
 						const cacheAge = cached?.timestamp ? now - cached.timestamp : Number.POSITIVE_INFINITY;
@@ -2124,6 +2130,7 @@ document.addEventListener('DOMContentLoaded', () => {
 						if (helper && helper.fetchUserRepositories) {
 							const token = platform === 'gitlab' ? items.gitlabToken : items.githubToken;
 							const repos = await helper.fetchUserRepositories(username, token, org);
+							if (helper.setRepoScope && context.repoCacheKey !== repoCacheKey) return;
 							availableRepos = repos;
 							if (statusLabel) {
 								statusLabel.textContent = browser.i18n.getMessage('repoLoaded', [repos.length]);
@@ -2140,6 +2147,7 @@ document.addEventListener('DOMContentLoaded', () => {
 							}
 						}
 					} catch (err) {
+						if (helper?.setRepoScope && repoCacheKey && context.repoCacheKey !== repoCacheKey) return;
 						console.error(`Auto load ${platform} repos failed`, err);
 						const is401 =
 							err.status === 401 ||

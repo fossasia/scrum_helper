@@ -14,6 +14,9 @@ describe('GitHub repository filter cache', () => {
 		let repos = [];
 		vi.stubGlobal('githubRepoFilterContext', {
 			repoStatus,
+			useRepoFilter: { checked: true },
+			hideDropdown: vi.fn(),
+			filterAndDisplayRepos: vi.fn(),
 			repoSearch: document.createElement('input'),
 			setAvailableRepos: (items) => {
 				repos = items;
@@ -24,10 +27,36 @@ describe('GitHub repository filter cache', () => {
 	});
 
 	afterEach(() => {
+		vi.restoreAllMocks();
 		vi.unstubAllGlobals();
 		browser.storage.local.get.mockReset().mockResolvedValue({});
 		browser.storage.local.set.mockReset().mockResolvedValue({});
 	});
+
+	it.each(['performRepoFetch', 'triggerRepoFetchIfEnabled'])(
+		'%s clears old options when a new organization fails to load',
+		async (method) => {
+			const picker = window.githubRepoFilterContext;
+			const load = window.githubHelper[method];
+			storage.orgName = 'alpha';
+			const lookup = vi.spyOn(window, 'fetchUserRepositories')
+				.mockResolvedValueOnce([{ fullName: 'alpha/example' }])
+				.mockRejectedValueOnce(new Error('offline'))
+				.mockResolvedValueOnce([{ fullName: 'beta/example' }]);
+
+			await load();
+			expect(picker.getAvailableRepos()).toEqual([{ fullName: 'alpha/example' }]);
+			picker.hideDropdown.mockClear();
+			storage.orgName = 'beta';
+			await load();
+			expect(picker.getAvailableRepos()).toEqual([]);
+			expect(picker.hideDropdown).toHaveBeenCalled();
+
+			await load();
+			expect(picker.getAvailableRepos()).toEqual([{ fullName: 'beta/example' }]);
+			expect(lookup).toHaveBeenCalledTimes(3);
+		},
+	);
 
 	it('retries after a failed search but caches a successful empty result', async () => {
 		fetch.mockResolvedValueOnce(Response.json({ items: [] }, { status: 503 }));

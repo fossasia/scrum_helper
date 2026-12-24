@@ -314,6 +314,13 @@ function makeRepoCacheKey(username, orgName, platform, storageItems) {
 	return `repos-${platform}-${username}-${org}`;
 }
 
+function setGithubRepoScope(context, key) {
+	if (context.repoCacheKey === key) return;
+	context.repoCacheKey = key;
+	context.setAvailableRepos([]);
+	context.hideDropdown();
+}
+
 // Trigger repo fetch when repo filtering is enabled (moved from popup.js)
 async function githubTriggerRepoFetchIfEnabled() {
 	const context = getGithubRepoFilterContext();
@@ -344,8 +351,8 @@ async function githubTriggerRepoFetchIfEnabled() {
 		repoStatus.textContent = browser.i18n.getMessage('repoRefetching');
 	}
 
+	let repoCacheKey;
 	try {
-		const cacheData = await browser.storage.local.get(['repoCache']);
 		const items = await browser.storage.local.get([
 			'platform',
 			'githubUsername',
@@ -358,6 +365,8 @@ async function githubTriggerRepoFetchIfEnabled() {
 		const platformUsernameKey = `${platform2}Username`;
 		const username = items[platformUsernameKey];
 
+		repoCacheKey = makeRepoCacheKey(username, items.orgName || '', 'github', items);
+		setGithubRepoScope(context, repoCacheKey);
 		if (!username) {
 			if (repoStatus) {
 				repoStatus.textContent = chrome?.i18n.getMessage('usernameMissingError') || 'Username required';
@@ -367,13 +376,13 @@ async function githubTriggerRepoFetchIfEnabled() {
 
 		if (window.fetchUserRepositories) {
 			const repos = await window.fetchUserRepositories(username, items.githubToken, items.orgName || '');
-			setAvailableRepos?.(repos);
+			if (context.repoCacheKey !== repoCacheKey) return;
+			setAvailableRepos(repos);
 
 			if (repoStatus) {
 				repoStatus.textContent = browser.i18n.getMessage('repoLoaded', [repos.length]);
 			}
 
-			const repoCacheKey = makeRepoCacheKey(username, items.orgName || '', 'github', items);
 			browser.storage.local.set({
 				repoCache: {
 					data: repos,
@@ -391,6 +400,7 @@ async function githubTriggerRepoFetchIfEnabled() {
 			}
 		}
 	} catch (err) {
+		if (repoCacheKey && context.repoCacheKey !== repoCacheKey) return;
 		if (
 			err.status === 401 ||
 			err.isInvalidToken ||
@@ -520,6 +530,7 @@ async function performRepoFetch() {
 	repoStatus.textContent = browser.i18n.getMessage('repoLoading');
 	repoSearch.classList.add('repository-search-loading');
 
+	let repoCacheKey;
 	try {
 		const cacheData = await browser.storage.local.get(['repoCache']);
 		const storageItems = await browser.storage.local.get([
@@ -532,7 +543,8 @@ async function performRepoFetch() {
 		const platform = storageItems.platform || 'github';
 		const platformUsernameKey = `${platform}Username`;
 		const username = storageItems[platformUsernameKey];
-		const repoCacheKey = makeRepoCacheKey(username, storageItems.orgName || '', 'github', storageItems);
+		repoCacheKey = makeRepoCacheKey(username, storageItems.orgName || '', 'github', storageItems);
+		setGithubRepoScope(context, repoCacheKey);
 		const now = Date.now();
 		const cacheAge = cacheData.repoCache?.timestamp ? now - cacheData.repoCache.timestamp : Number.POSITIVE_INFINITY;
 		const cacheTTL = 10 * 60 * 1000; // 10 minutes
@@ -562,6 +574,7 @@ async function performRepoFetch() {
 			storageItems.githubToken,
 			storageItems.orgName || '',
 		);
+		if (context.repoCacheKey !== repoCacheKey) return;
 		setAvailableRepos(fetchedRepos);
 		const availableRepos = getAvailableRepos();
 		repoStatus.textContent = browser.i18n.getMessage('repoLoaded', [availableRepos.length]);
@@ -579,6 +592,7 @@ async function performRepoFetch() {
 			filterAndDisplayRepos(repoSearch.value.toLowerCase());
 		}
 	} catch (err) {
+		if (repoCacheKey && context.repoCacheKey !== repoCacheKey) return;
 		console.error(`Failed to load repos:`, err);
 
 		if (
@@ -1247,6 +1261,7 @@ if (window.PlatformRegistry) {
 		checkTokenForFilter,
 		checkTokenForShowCommits,
 		checkTokenForMergedPRs,
+		setRepoScope: setGithubRepoScope,
 		triggerRepoFetchIfEnabled: githubTriggerRepoFetchIfEnabled,
 		checkTokenForNextPlans,
 		debugRepoFetch,
