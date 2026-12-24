@@ -314,6 +314,13 @@ function makeRepoCacheKey(username, orgName, platform, storageItems) {
 	return `repos-${platform}-${username}-${org}`;
 }
 
+function setGithubRepoScope(context, key) {
+	if (context.repoCacheKey === key) return;
+	context.repoCacheKey = key;
+	context.setAvailableRepos([]);
+	context.hideDropdown();
+}
+
 // Trigger repo fetch when repo filtering is enabled (moved from popup.js)
 async function githubTriggerRepoFetchIfEnabled() {
 	const context = getGithubRepoFilterContext();
@@ -344,8 +351,8 @@ async function githubTriggerRepoFetchIfEnabled() {
 		repoStatus.textContent = browser.i18n.getMessage('repoRefetching');
 	}
 
+	let repoCacheKey;
 	try {
-		const cacheData = await browser.storage.local.get(['repoCache']);
 		const items = await browser.storage.local.get([
 			'platform',
 			'githubUsername',
@@ -358,6 +365,8 @@ async function githubTriggerRepoFetchIfEnabled() {
 		const platformUsernameKey = `${platform2}Username`;
 		const username = items[platformUsernameKey];
 
+		repoCacheKey = makeRepoCacheKey(username, items.orgName || '', 'github', items);
+		setGithubRepoScope(context, repoCacheKey);
 		if (!username) {
 			if (repoStatus) {
 				repoStatus.textContent = chrome?.i18n.getMessage('usernameMissingError') || 'Username required';
@@ -367,13 +376,13 @@ async function githubTriggerRepoFetchIfEnabled() {
 
 		if (window.fetchUserRepositories) {
 			const repos = await window.fetchUserRepositories(username, items.githubToken, items.orgName || '');
-			setAvailableRepos?.(repos);
+			if (context.repoCacheKey !== repoCacheKey) return;
+			setAvailableRepos(repos);
 
 			if (repoStatus) {
 				repoStatus.textContent = browser.i18n.getMessage('repoLoaded', [repos.length]);
 			}
 
-			const repoCacheKey = makeRepoCacheKey(username, items.orgName || '', 'github', items);
 			browser.storage.local.set({
 				repoCache: {
 					data: repos,
@@ -391,6 +400,7 @@ async function githubTriggerRepoFetchIfEnabled() {
 			}
 		}
 	} catch (err) {
+		if (repoCacheKey && context.repoCacheKey !== repoCacheKey) return;
 		if (
 			err.status === 401 ||
 			err.isInvalidToken ||
@@ -520,6 +530,7 @@ async function performRepoFetch() {
 	repoStatus.textContent = browser.i18n.getMessage('repoLoading');
 	repoSearch.classList.add('repository-search-loading');
 
+	let repoCacheKey;
 	try {
 		const cacheData = await browser.storage.local.get(['repoCache']);
 		const storageItems = await browser.storage.local.get([
@@ -532,7 +543,8 @@ async function performRepoFetch() {
 		const platform = storageItems.platform || 'github';
 		const platformUsernameKey = `${platform}Username`;
 		const username = storageItems[platformUsernameKey];
-		const repoCacheKey = makeRepoCacheKey(username, storageItems.orgName || '', 'github', storageItems);
+		repoCacheKey = makeRepoCacheKey(username, storageItems.orgName || '', 'github', storageItems);
+		setGithubRepoScope(context, repoCacheKey);
 		const now = Date.now();
 		const cacheAge = cacheData.repoCache?.timestamp ? now - cacheData.repoCache.timestamp : Number.POSITIVE_INFINITY;
 		const cacheTTL = 10 * 60 * 1000; // 10 minutes
@@ -562,6 +574,7 @@ async function performRepoFetch() {
 			storageItems.githubToken,
 			storageItems.orgName || '',
 		);
+		if (context.repoCacheKey !== repoCacheKey) return;
 		setAvailableRepos(fetchedRepos);
 		const availableRepos = getAvailableRepos();
 		repoStatus.textContent = browser.i18n.getMessage('repoLoaded', [availableRepos.length]);
@@ -579,6 +592,7 @@ async function performRepoFetch() {
 			filterAndDisplayRepos(repoSearch.value.toLowerCase());
 		}
 	} catch (err) {
+		if (repoCacheKey && context.repoCacheKey !== repoCacheKey) return;
 		console.error(`Failed to load repos:`, err);
 
 		if (
@@ -782,12 +796,10 @@ async function fetchUserRepositories(username, token, org = '') {
 
 		console.log('Search URLs:', { issuesUrl, commentsUrl });
 
-		const [issuesRes, commentsRes] = await Promise.all([
-			fetch(issuesUrl, { headers }).catch(() => ({ ok: false, status: 0, json: () => ({ items: [] }) })),
-			fetch(commentsUrl, { headers }).catch(() => ({ ok: false, status: 0, json: () => ({ items: [] }) })),
-		]);
+		const searches = await Promise.allSettled([fetch(issuesUrl, { headers }), fetch(commentsUrl, { headers })]);
 
-		if (token && (issuesRes.status === 401 || commentsRes.status === 401)) {
+		// A network failure in one search must not hide a 401 from the other.
+		if (token && searches.some((result) => result.status === 'fulfilled' && result.value.status === 401)) {
 			const invalidMsg =
 				chrome?.i18n.getMessage('invalidTokenError') ||
 				'Invalid or expired GitHub token. Please check your token in the Scrum Helper settings and try again.';
@@ -795,6 +807,14 @@ async function fetchUserRepositories(username, token, org = '') {
 			err.status = 401;
 			err.isInvalidToken = true;
 			throw err;
+		}
+
+		const [issuesRes, commentsRes] = searches.map((result) => {
+			if (result.status === 'rejected') throw result.reason;
+			return result.value;
+		});
+		if (!issuesRes.ok || !commentsRes.ok) {
+			throw new Error(`GitHub repository search failed: ${!issuesRes.ok ? issuesRes.status : commentsRes.status}`);
 		}
 
 		const repoSet = new Set();
@@ -810,17 +830,15 @@ async function fetchUserRepositories(username, token, org = '') {
 			});
 		};
 
-		if (issuesRes.ok) {
-			const issuesData = await issuesRes.json();
-			processRepoItems(issuesData.items);
-			console.log(`Found ${issuesData.items?.length || 0} issues/PRs authored by user in date range`);
+		const [issuesData, commentsData] = await Promise.all([issuesRes.json(), commentsRes.json()]);
+		if (issuesData.incomplete_results || commentsData.incomplete_results) {
+			throw new Error('Incomplete GitHub repository search results');
 		}
-
-		if (commentsRes.ok) {
-			const commentsData = await commentsRes.json();
-			processRepoItems(commentsData.items);
-			console.log(`Found ${commentsData.items?.length || 0} issues/PRs with user comments in date range`);
+		if (!Array.isArray(issuesData.items) || !Array.isArray(commentsData.items)) {
+			throw new Error('Invalid GitHub repository search response');
 		}
+		processRepoItems(issuesData.items);
+		processRepoItems(commentsData.items);
 
 		const repoNames = Array.from(repoSet);
 		console.log(`Found ${repoNames.length} unique repositories with contributions in the selected date range`);
@@ -860,62 +878,52 @@ async function fetchUserRepositories(username, token, org = '') {
 
 		const query = `query { ${repoQueries} }`;
 
-		try {
-			const res = await fetch('https://api.github.com/graphql', {
-				method: 'POST',
-				headers: {
-					...headers,
-					'Content-Type': 'application/json',
-				},
-				body: JSON.stringify({ query }),
-			});
+		const res = await fetch('https://api.github.com/graphql', {
+			method: 'POST',
+			headers: {
+				...headers,
+				'Content-Type': 'application/json',
+			},
+			body: JSON.stringify({ query }),
+		});
 
-			if (res.status === 401) {
-				const invalidMsg =
-					chrome?.i18n.getMessage('invalidTokenError') ||
-					'Invalid or expired GitHub token. Please check your token in the Scrum Helper settings and try again.';
-				const err = new Error(invalidMsg);
-				err.status = 401;
-				err.isInvalidToken = true;
-				throw err;
-			}
-
-			if (!res.ok) {
-				throw new Error(`GraphQL request for repos failed: ${res.status}`);
-			}
-
-			const graphQLData = await res.json();
-
-			if (graphQLData.errors) {
-				console.error('GraphQL errors fetching repos:', graphQLData.errors);
-				return [];
-			}
-
-			const repos = Object.values(graphQLData.data)
-				.filter((repo) => repo !== null)
-				.map((repo) => ({
-					name: repo.name,
-					fullName: repo.nameWithOwner,
-					description: repo.description,
-					language: repo.primaryLanguage ? repo.primaryLanguage.name : null,
-					updatedAt: repo.pushedAt,
-					stars: repo.stargazerCount,
-				}));
-
-			return repos.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
-		} catch (err) {
-			if (err.status === 401 || err.isInvalidToken) {
-				throw err;
-			}
-			console.error('Failed to fetch repositories from GitHub GraphQL API:', err);
-			return [];
+		if (res.status === 401) {
+			const invalidMsg =
+				chrome?.i18n.getMessage('invalidTokenError') ||
+				'Invalid or expired GitHub token. Please check your token in the Scrum Helper settings and try again.';
+			const err = new Error(invalidMsg);
+			err.status = 401;
+			err.isInvalidToken = true;
+			throw err;
 		}
+
+		if (!res.ok) {
+			throw new Error(`GraphQL request for repos failed: ${res.status}`);
+		}
+
+		const graphQLData = await res.json();
+
+		if (graphQLData.errors?.length) {
+			throw new Error('GitHub repository query returned errors');
+		}
+
+		const repos = Object.values(graphQLData.data)
+			.filter((repo) => repo !== null)
+			.map((repo) => ({
+				name: repo.name,
+				fullName: repo.nameWithOwner,
+				description: repo.description,
+				language: repo.primaryLanguage ? repo.primaryLanguage.name : null,
+				updatedAt: repo.pushedAt,
+				stars: repo.stargazerCount,
+			}));
+
+		return repos.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
 	} catch (err) {
 		if (err.status === 401 || err.isInvalidToken) {
 			throw err;
 		}
-		console.error('Failed to fetch user repositories:', err);
-		return [];
+		throw new Error(browser.i18n.getMessage('repoLoadFailed') || 'Failed to load repositories.', { cause: err });
 	}
 }
 
@@ -1253,6 +1261,7 @@ if (window.PlatformRegistry) {
 		checkTokenForFilter,
 		checkTokenForShowCommits,
 		checkTokenForMergedPRs,
+		setRepoScope: setGithubRepoScope,
 		triggerRepoFetchIfEnabled: githubTriggerRepoFetchIfEnabled,
 		checkTokenForNextPlans,
 		debugRepoFetch,

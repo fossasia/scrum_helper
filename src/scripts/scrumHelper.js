@@ -1564,8 +1564,10 @@ function allIncluded(outputTarget = 'email') {
 			});
 		}
 
+		// A failed refresh must not leave stale repositories available to the report filter.
+		githubCache.repoData = null;
+		githubCache.repoTimeStamp = 0;
 		githubCache.repoFetching = true;
-		githubCache.repoCacheKey = repoCacheKey;
 
 		try {
 			log('Fetching repos automatically');
@@ -1580,6 +1582,7 @@ function allIncluded(outputTarget = 'email') {
 				repos = [];
 			}
 
+			githubCache.repoCacheKey = repoCacheKey;
 			githubCache.repoData = repos;
 			githubCache.repoTimeStamp = now;
 
