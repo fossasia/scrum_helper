@@ -385,6 +385,15 @@ hr,
     color: #3b82f6;
 }
 
+.tooltip-icon-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+    line-height: 0;
+    cursor: help;
+}
+
 .tooltip-bubble {
     position: fixed !important;
     z-index: 999;
