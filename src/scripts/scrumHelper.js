@@ -1794,9 +1794,9 @@ function allIncluded(outputTarget = 'email') {
 						for (const [repo, repoIssues] of Object.entries(plansByRepo)) {
 							let repoLi = `<li style="margin-bottom: 10px !important;">`;
 							if (repoIssues.length > 1) {
-								repoLi += `<span style="font-weight: 600;"><i>(${repo})</i> - Work on Issues - </span><ul style="margin-top: 4px; margin-bottom: 4px;">`;
+								repoLi += `<span style="font-weight: 600;"><i>(${escapeHtml(repo)})</i> - Work on Issues - </span><ul style="margin-top: 4px; margin-bottom: 4px;">`;
 								for (const issue of repoIssues) {
-									let issueText = `<li><a href='${issue.html_url}' target='_blank' rel='noopener noreferrer' contenteditable='false'>#${issue.number}</a> (${issue.title})`;
+									let issueText = `<li><a href='${escapeHtml(issue.html_url)}' target='_blank' rel='noopener noreferrer' contenteditable='false'>#${issue.number}</a> (${escapeHtml(issue.title)})`;
 									if (showOpenLabel) {
 										issueText += ` ${issue.state === 'closed' ? issue_closed_button : issue_opened_button}`;
 									}
@@ -1806,8 +1806,8 @@ function allIncluded(outputTarget = 'email') {
 								repoLi += '</ul>';
 							} else {
 								const issue = repoIssues[0];
-								repoLi += `<span style="font-weight: 600;"><i>(${repo})</i> - Work on Issue - </span>`;
-								repoLi += `<a href='${issue.html_url}' target='_blank' rel='noopener noreferrer' contenteditable='false'>#${issue.number}</a> (${issue.title})`;
+								repoLi += `<span style="font-weight: 600;"><i>(${escapeHtml(repo)})</i> - Work on Issue - </span>`;
+								repoLi += `<a href='${escapeHtml(issue.html_url)}' target='_blank' rel='noopener noreferrer' contenteditable='false'>#${issue.number}</a> (${escapeHtml(issue.title)})`;
 								if (showOpenLabel) {
 									repoLi += ` ${issue.state === 'closed' ? issue_closed_button : issue_opened_button}`;
 								}
@@ -1823,9 +1823,9 @@ function allIncluded(outputTarget = 'email') {
 							for (const [repo, repoIssues] of Object.entries(pRepos)) {
 								let repoLi = `<li style="margin-bottom: 10px !important;">`;
 								if (repoIssues.length > 1) {
-									repoLi += `<span style="font-weight: 600;"><i>(${repo})</i> - Work on Issues - </span><ul style="margin-top: 4px; margin-bottom: 4px;">`;
+									repoLi += `<span style="font-weight: 600;"><i>(${escapeHtml(repo)})</i> - Work on Issues - </span><ul style="margin-top: 4px; margin-bottom: 4px;">`;
 									for (const issue of repoIssues) {
-										let issueText = `<li><a href='${issue.html_url}' target='_blank' rel='noopener noreferrer' contenteditable='false'>#${issue.number}</a> (${issue.title})`;
+										let issueText = `<li><a href='${escapeHtml(issue.html_url)}' target='_blank' rel='noopener noreferrer' contenteditable='false'>#${issue.number}</a> (${escapeHtml(issue.title)})`;
 										if (showOpenLabel) {
 											issueText += ` ${issue.state === 'closed' ? issue_closed_button : issue_opened_button}`;
 										}
@@ -1835,8 +1835,8 @@ function allIncluded(outputTarget = 'email') {
 									repoLi += '</ul>';
 								} else {
 									const issue = repoIssues[0];
-									repoLi += `<span style="font-weight: 600;"><i>(${repo})</i> - Work on Issue - </span>`;
-									repoLi += `<a href='${issue.html_url}' target='_blank' rel='noopener noreferrer' contenteditable='false'>#${issue.number}</a> (${issue.title})`;
+									repoLi += `<span style="font-weight: 600;"><i>(${escapeHtml(repo)})</i> - Work on Issue - </span>`;
+									repoLi += `<a href='${escapeHtml(issue.html_url)}' target='_blank' rel='noopener noreferrer' contenteditable='false'>#${issue.number}</a> (${escapeHtml(issue.title)})`;
 									if (showOpenLabel) {
 										repoLi += ` ${issue.state === 'closed' ? issue_closed_button : issue_opened_button}`;
 									}
@@ -2492,7 +2492,7 @@ function allIncluded(outputTarget = 'email') {
 
 			let repoLi = `<li style="margin-bottom: 10px !important;">`;
 			if (repoPrs.length > 1) {
-				repoLi += `<span style="font-weight: 600;"><i>(${repo})</i> - Reviewed PRs - </span><ul style="margin-top: 4px; margin-bottom: 4px;">`;
+				repoLi += `<span style="font-weight: 600;"><i>(${escapeHtml(repo)})</i> - Reviewed PRs - </span><ul style="margin-top: 4px; margin-bottom: 4px;">`;
 				for (const pr_arr1 of repoPrs) {
 					let statusBtn = '';
 					if (showOpenLabel) {
@@ -2500,19 +2500,19 @@ function allIncluded(outputTarget = 'email') {
 						else if (pr_arr1.state === 'merged') statusBtn = ' ' + pr_merged_button;
 						else if (pr_arr1.state === 'closed') statusBtn = ' ' + pr_closed_button;
 					}
-					repoLi += `<li><a href='${pr_arr1.html_url}' target='_blank' rel='noopener noreferrer' contenteditable='false'>#${pr_arr1.number}</a> (${pr_arr1.title})${statusBtn}&nbsp;&nbsp;</li>`;
+					repoLi += `<li><a href='${escapeHtml(pr_arr1.html_url)}' target='_blank' rel='noopener noreferrer' contenteditable='false'>#${pr_arr1.number}</a> (${escapeHtml(pr_arr1.title)})${statusBtn}&nbsp;&nbsp;</li>`;
 				}
 				repoLi += '</ul>';
 			} else {
 				const pr_arr = repoPrs[0];
-				repoLi += `<span style="font-weight: 600;"><i>(${repo})</i> - Reviewed PR - </span>`;
+				repoLi += `<span style="font-weight: 600;"><i>(${escapeHtml(repo)})</i> - Reviewed PR - </span>`;
 				let statusBtn = '';
 				if (showOpenLabel) {
 					if (pr_arr.state === 'open') statusBtn = ' ' + pr_open_button;
 					else if (pr_arr.state === 'merged') statusBtn = ' ' + pr_merged_button;
 					else if (pr_arr.state === 'closed') statusBtn = ' ' + pr_closed_button;
 				}
-				repoLi += `<a href='${pr_arr.html_url}' target='_blank' rel='noopener noreferrer' contenteditable='false'>#${pr_arr.number}</a> (${pr_arr.title})${statusBtn}&nbsp;&nbsp;`;
+				repoLi += `<a href='${escapeHtml(pr_arr.html_url)}' target='_blank' rel='noopener noreferrer' contenteditable='false'>#${pr_arr.number}</a> (${escapeHtml(pr_arr.title)})${statusBtn}&nbsp;&nbsp;`;
 			}
 			repoLi += '</li>';
 			reviewedPrsArray.push(repoLi);
@@ -2525,7 +2525,7 @@ function allIncluded(outputTarget = 'email') {
 
 				let pRepoLi = `<li style="margin-bottom: 10px !important;">`;
 				if (pPrs.length > 1) {
-					pRepoLi += `<span style="font-weight: 600;"><i>(${repo})</i> - ${pluralLabel} - </span><ul style="margin-top: 4px; margin-bottom: 4px;">`;
+					pRepoLi += `<span style="font-weight: 600;"><i>(${escapeHtml(repo)})</i> - ${pluralLabel} - </span><ul style="margin-top: 4px; margin-bottom: 4px;">`;
 					for (const pr_arr1 of pPrs) {
 						let statusBtn = '';
 						if (showOpenLabel) {
@@ -2533,19 +2533,19 @@ function allIncluded(outputTarget = 'email') {
 							else if (pr_arr1.state === 'merged') statusBtn = ' ' + pr_merged_button;
 							else if (pr_arr1.state === 'closed') statusBtn = ' ' + pr_closed_button;
 						}
-						pRepoLi += `<li><a href='${pr_arr1.html_url}' target='_blank' rel='noopener noreferrer' contenteditable='false'>#${pr_arr1.number}</a> (${pr_arr1.title})${statusBtn}&nbsp;&nbsp;</li>`;
+						pRepoLi += `<li><a href='${escapeHtml(pr_arr1.html_url)}' target='_blank' rel='noopener noreferrer' contenteditable='false'>#${pr_arr1.number}</a> (${escapeHtml(pr_arr1.title)})${statusBtn}&nbsp;&nbsp;</li>`;
 					}
 					pRepoLi += '</ul>';
 				} else {
 					const pr_arr = pPrs[0];
-					pRepoLi += `<span style="font-weight: 600;"><i>(${repo})</i> - ${singularLabel} - </span>`;
+					pRepoLi += `<span style="font-weight: 600;"><i>(${escapeHtml(repo)})</i> - ${singularLabel} - </span>`;
 					let statusBtn = '';
 					if (showOpenLabel) {
 						if (pr_arr.state === 'open') statusBtn = ' ' + pr_open_button;
 						else if (pr_arr.state === 'merged') statusBtn = ' ' + pr_merged_button;
 						else if (pr_arr.state === 'closed') statusBtn = ' ' + pr_closed_button;
 					}
-					pRepoLi += `<a href='${pr_arr.html_url}' target='_blank' rel='noopener noreferrer' contenteditable='false'>#${pr_arr.number}</a> (${pr_arr.title})${statusBtn}&nbsp;&nbsp;`;
+					pRepoLi += `<a href='${escapeHtml(pr_arr.html_url)}' target='_blank' rel='noopener noreferrer' contenteditable='false'>#${pr_arr.number}</a> (${escapeHtml(pr_arr.title)})${statusBtn}&nbsp;&nbsp;`;
 				}
 				pRepoLi += '</li>';
 				reviewedPrsByPlatform[p].push(pRepoLi);
@@ -2885,7 +2885,7 @@ function allIncluded(outputTarget = 'email') {
 					log(`[PR DEBUG] Rendering commits for PR #${number}:`, item._allCommits);
 					commitsHtml += '<ul>';
 					item._allCommits.forEach((commit) => {
-						commitsHtml += `<li style="list-style: disc; color: #666;"><span style="color:#2563eb;">${commit.messageHeadline}</span><span style="color:#666; font-size: 11px;"> (${new Date(commit.committedDate).toLocaleString()})</span></li>`;
+						commitsHtml += `<li style="list-style: disc; color: #666;"><span style="color:#2563eb;">${escapeHtml(commit.messageHeadline)}</span><span style="color:#666; font-size: 11px;"> (${new Date(commit.committedDate).toLocaleString()})</span></li>`;
 					});
 					commitsHtml += '</ul>';
 				}
@@ -2998,9 +2998,9 @@ function allIncluded(outputTarget = 'email') {
 				repoIssuesByPlat[issuePlat].push(issue);
 			}
 
-			let repoLi = `<li style="margin-bottom: 10px !important;"><span style="font-weight: 600;"><i>(${repo})</i></span><ul style="margin-top: 4px; margin-bottom: 4px;">`;
+			let repoLi = `<li style="margin-bottom: 10px !important;"><span style="font-weight: 600;"><i>(${escapeHtml(repo)})</i></span><ul style="margin-top: 4px; margin-bottom: 4px;">`;
 			for (const issue of repoIssues) {
-				let issueText = `<li>${issue.issueActionText}(#${issue.number}) - <a href='${issue.html_url}'>${issue.title}</a>${issue.statusButton}</li>`;
+				let issueText = `<li>${issue.issueActionText}(#${issue.number}) - <a href='${escapeHtml(issue.html_url)}'>${escapeHtml(issue.title)}</a>${issue.statusButton}</li>`;
 				repoLi += issueText;
 			}
 			repoLi += '</ul></li>';
@@ -3008,9 +3008,9 @@ function allIncluded(outputTarget = 'email') {
 
 			for (const [p, pIssues] of Object.entries(repoIssuesByPlat)) {
 				issuesByPlatform[p] = issuesByPlatform[p] || [];
-				let pRepoLi = `<li style="margin-bottom: 10px !important;"><span style="font-weight: 600;"><i>(${repo})</i></span><ul style="margin-top: 4px; margin-bottom: 4px;">`;
+				let pRepoLi = `<li style="margin-bottom: 10px !important;"><span style="font-weight: 600;"><i>(${escapeHtml(repo)})</i></span><ul style="margin-top: 4px; margin-bottom: 4px;">`;
 				for (const issue of pIssues) {
-					let issueText = `<li>${issue.issueActionText}(#${issue.number}) - <a href='${issue.html_url}'>${issue.title}</a>${issue.statusButton}</li>`;
+					let issueText = `<li>${issue.issueActionText}(#${issue.number}) - <a href='${escapeHtml(issue.html_url)}'>${escapeHtml(issue.title)}</a>${issue.statusButton}</li>`;
 					pRepoLi += issueText;
 				}
 				pRepoLi += '</ul></li>';
@@ -3031,9 +3031,9 @@ function allIncluded(outputTarget = 'email') {
 				repoPrsByPlat[prPlat].push(pr);
 			}
 
-			let repoLi = `<li style="margin-bottom: 10px !important;"><span style="font-weight: 600;"><i>(${repo})</i></span><ul style="margin-top: 4px; margin-bottom: 4px;">`;
+			let repoLi = `<li style="margin-bottom: 10px !important;"><span style="font-weight: 600;"><i>(${escapeHtml(repo)})</i></span><ul style="margin-top: 4px; margin-bottom: 4px;">`;
 			for (const pr of repoPrs) {
-				let prText = `<li>${pr.prAction} - <a href='${pr.html_url}' target='_blank' rel='noopener noreferrer' contenteditable='false'>#${pr.number}</a> (${pr.title})${pr.statusButton}&nbsp;&nbsp;`;
+				let prText = `<li>${pr.prAction} - <a href='${escapeHtml(pr.html_url)}' target='_blank' rel='noopener noreferrer' contenteditable='false'>#${pr.number}</a> (${escapeHtml(pr.title)})${pr.statusButton}&nbsp;&nbsp;`;
 				if (pr.commitsHtml) {
 					prText += pr.commitsHtml;
 				}
@@ -3045,9 +3045,9 @@ function allIncluded(outputTarget = 'email') {
 
 			for (const [p, pPrs] of Object.entries(repoPrsByPlat)) {
 				prsByPlatform[p] = prsByPlatform[p] || [];
-				let pRepoLi = `<li style="margin-bottom: 10px !important;"><span style="font-weight: 600;"><i>(${repo})</i></span><ul style="margin-top: 4px; margin-bottom: 4px;">`;
+				let pRepoLi = `<li style="margin-bottom: 10px !important;"><span style="font-weight: 600;"><i>(${escapeHtml(repo)})</i></span><ul style="margin-top: 4px; margin-bottom: 4px;">`;
 				for (const pr of pPrs) {
-					let prText = `<li>${pr.prAction} - <a href='${pr.html_url}' target='_blank' rel='noopener noreferrer' contenteditable='false'>#${pr.number}</a> (${pr.title})${pr.statusButton}&nbsp;&nbsp;`;
+					let prText = `<li>${pr.prAction} - <a href='${escapeHtml(pr.html_url)}' target='_blank' rel='noopener noreferrer' contenteditable='false'>#${pr.number}</a> (${escapeHtml(pr.title)})${pr.statusButton}&nbsp;&nbsp;`;
 					if (pr.commitsHtml) {
 						prText += pr.commitsHtml;
 					}
