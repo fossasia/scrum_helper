@@ -997,3 +997,65 @@ describe('CodebergHelper', () => {
 		});
 	});
 });
+
+describe('Codeberg report authorship (#1048)', () => {
+	const item = (id, author, extra = {}) => ({
+		id,
+		number: id,
+		title: `Item ${id}`,
+		html_url: `https://codeberg.org/org/repo/issues/${id}`,
+		state: 'open',
+		created_at: '2026-09-10T10:00:00Z',
+		updated_at: '2026-09-10T10:00:00Z',
+		user: { login: author },
+		...extra,
+	});
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it('keeps only authored items from the token search, not assigned or mentioned ones', async () => {
+		vi.spyOn(browser.storage.local, 'get').mockResolvedValue({});
+		vi.spyOn(browser.storage.local, 'set').mockResolvedValue(undefined);
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url) => {
+				let data = [];
+				if (url.endsWith('/users/alex')) data = { login: 'alex' };
+				else if (url.includes('created=true')) data = [item(1, 'Alex')];
+				else if (url.includes('assigned=true'))
+					data = [item(2, 'bob', { assignees: [{ login: 'alex' }] }), item(3, 'alex', { pull_request: {} })];
+				else if (url.includes('mentioned=true')) data = [item(4, 'carol', { pull_request: {} })];
+				return { ok: true, status: 200, headers: { get: () => null }, json: async () => data };
+			}),
+		);
+
+		const helper = new CodebergHelper();
+		const report = await helper.fetchCodebergData('alex', '2026-09-01', '2026-09-20', 'token');
+
+		expect(report.issues.map((i) => i.id)).toEqual([1, 3]);
+	});
+
+	it('keeps only authored items in the unauthenticated repo fallback', async () => {
+		vi.spyOn(browser.storage.local, 'get').mockResolvedValue({});
+		vi.spyOn(browser.storage.local, 'set').mockResolvedValue(undefined);
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url) => {
+				let data = [];
+				if (url.endsWith('/users/alex')) data = { login: 'alex' };
+				else if (url.includes('/users/alex/repos')) data = [{ name: 'repo', owner: { login: 'org' } }];
+				else if (url.includes('/repos/org/repo/issues'))
+					data = [item(1, 'alex'), item(2, 'bob', { assignees: [{ login: 'alex' }] })];
+				return { ok: true, status: 200, headers: { get: () => null }, json: async () => data };
+			}),
+		);
+
+		const helper = new CodebergHelper();
+		const report = await helper.fetchCodebergData('alex', '2026-09-01', '2026-09-20');
+
+		expect(report.issues.map((i) => i.id)).toEqual([1]);
+		expect(report.mergeRequests).toEqual([]);
+	});
+});
