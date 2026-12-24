@@ -162,6 +162,62 @@
     "message": "<b>Why is it recommended to add a GitHub token?</b><br>Scrum Helper works without a GitHub token, but adding a personal access token (classic) is recommended for a better experience. It raises your API limits, allows access to private repos (if permitted), and improves accuracy and speed. Tokens are stored locally and never sent to us and used only to fetch your git data.<br><br><b>How to obtain:</b><br>1. Go to <a href=\"https://github.com/settings/tokens\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub Developer Settings</a>.<br>2. Click \"Generate new token\", select classic token, select repo scope for private repos<br>3. Paste it here.<br><i>Keep your token secret!</i>",
     "description": "Tooltip for GitHub token explaining why it's needed."
   },
+  "gitlabApiBaseLabel": {
+    "message": "GitLab API base URL",
+    "description": "Label for the GitLab API base URL input."
+  },
+  "gitlabApiBaseApply": {
+    "message": "Apply",
+    "description": "Button that applies the GitLab API base URL."
+  },
+  "gitlabApiBaseHelp": {
+    "message": "Leave blank for GitLab.com. Apply before entering a token for this instance.",
+    "description": "Help text for configuring the GitLab API base URL."
+  },
+  "gitlabApiBaseInvalid": {
+    "message": "Enter an HTTPS GitLab URL ending in /api/v4. Use a DNS hostname.",
+    "description": "Validation error for an invalid GitLab API base URL."
+  },
+  "gitlabApiBasePermissionDenied": {
+    "message": "Allow access to the GitLab instance using Apply in GitLab settings.",
+    "description": "Message shown when browser access to the GitLab instance is denied."
+  },
+  "gitlabApiBaseApplied": {
+    "message": "GitLab instance applied.",
+    "description": "Status shown after the GitLab instance is saved."
+  },
+  "gitlabApiBaseSaveFailed": {
+    "message": "Could not save the GitLab settings. Try again.",
+    "description": "Error shown when GitLab settings cannot be saved."
+  },
+  "gitlabApiBaseConfigure": {
+    "message": "Configure GitLab instance",
+    "description": "Link that opens the GitLab instance configuration."
+  },
+  "gitlabApiBaseChecking": {
+    "message": "Checking the GitLab API…",
+    "description": "Status shown while checking a GitLab API base URL."
+  },
+  "gitlabApiBaseUnreachable": {
+    "message": "Could not reach the GitLab API. Check the URL, network or VPN connection and try again.",
+    "description": "Error shown when the GitLab API cannot be reached."
+  },
+  "gitlabRequestTimedOut": {
+    "message": "GitLab request timed out. Check your network or VPN connection and try again."
+  },
+  "gitlabRequestConnectionFailed": {
+    "message": "Could not connect to GitLab. Check your network or VPN connection and try again."
+  },
+  "gitlabRequestAccountChanged": {
+    "message": "GitLab settings changed. Try again using the current instance and token."
+  },
+  "gitlabRequestOutsideBase": {
+    "message": "GitLab request is outside the configured API base URL."
+  },
+  "gitlabGroupLookupFailed": {
+    "message": "Could not look up the GitLab group (HTTP $1).",
+    "description": "Error shown when a GitLab group lookup fails. $1=status code"
+  },
   "gitlabTokenLabel": {
     "message": "Your GitLab token",
     "description": "Label for the GitLab token input."
