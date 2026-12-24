@@ -782,12 +782,10 @@ async function fetchUserRepositories(username, token, org = '') {
 
 		console.log('Search URLs:', { issuesUrl, commentsUrl });
 
-		const [issuesRes, commentsRes] = await Promise.all([
-			fetch(issuesUrl, { headers }),
-			fetch(commentsUrl, { headers }),
-		]);
+		const searches = await Promise.allSettled([fetch(issuesUrl, { headers }), fetch(commentsUrl, { headers })]);
 
-		if (token && (issuesRes.status === 401 || commentsRes.status === 401)) {
+		// A network failure in one search must not hide a 401 from the other.
+		if (token && searches.some((result) => result.status === 'fulfilled' && result.value.status === 401)) {
 			const invalidMsg =
 				chrome?.i18n.getMessage('invalidTokenError') ||
 				'Invalid or expired GitHub token. Please check your token in the Scrum Helper settings and try again.';
@@ -797,6 +795,10 @@ async function fetchUserRepositories(username, token, org = '') {
 			throw err;
 		}
 
+		const [issuesRes, commentsRes] = searches.map((result) => {
+			if (result.status === 'rejected') throw result.reason;
+			return result.value;
+		});
 		if (!issuesRes.ok || !commentsRes.ok) {
 			throw new Error(`GitHub repository search failed: ${!issuesRes.ok ? issuesRes.status : commentsRes.status}`);
 		}
@@ -815,6 +817,9 @@ async function fetchUserRepositories(username, token, org = '') {
 		};
 
 		const [issuesData, commentsData] = await Promise.all([issuesRes.json(), commentsRes.json()]);
+		if (issuesData.incomplete_results || commentsData.incomplete_results) {
+			throw new Error('Incomplete GitHub repository search results');
+		}
 		if (!Array.isArray(issuesData.items) || !Array.isArray(commentsData.items)) {
 			throw new Error('Invalid GitHub repository search response');
 		}

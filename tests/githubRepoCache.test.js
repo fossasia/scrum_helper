@@ -30,7 +30,7 @@ describe('GitHub repository filter cache', () => {
 	});
 
 	it('retries after a failed search but caches a successful empty result', async () => {
-		fetch.mockResolvedValueOnce(new Response(null, { status: 503 }));
+		fetch.mockResolvedValueOnce(Response.json({ items: [] }, { status: 503 }));
 		await window.githubHelper.performRepoFetch();
 		expect(storage.repoCache).toBeUndefined();
 		expect(repoStatus.textContent).toContain('repoLoadFailed');
@@ -55,6 +55,15 @@ describe('GitHub repository filter cache', () => {
 		expect(storage.repoCache).toBeUndefined();
 	});
 
+	it.each(['author', 'commenter'])('does not cache an incomplete %s search', async (scope) => {
+		fetch.mockImplementation(async (url) =>
+			Response.json({ items: [], incomplete_results: url.includes(`q=${scope}:`) }),
+		);
+		await window.githubHelper.performRepoFetch();
+		expect(repoStatus.textContent).toContain('repoLoadFailed');
+		expect(storage.repoCache).toBeUndefined();
+	});
+
 	it('does not cache a failed GraphQL repository lookup', async () => {
 		const item = { repository_url: 'https://api.github.com/repos/octocat/example' };
 		fetch
@@ -63,6 +72,16 @@ describe('GitHub repository filter cache', () => {
 			.mockResolvedValueOnce(Response.json({ errors: [{ message: 'Query failed' }] }));
 		await window.githubHelper.performRepoFetch();
 		expect(fetch).toHaveBeenCalledTimes(3);
+		expect(storage.repoCache).toBeUndefined();
+	});
+
+	it.each(['author', 'commenter'])('prioritizes HTTP 401 from the %s search when the other rejects', async (scope) => {
+		fetch.mockImplementation(async (url) => {
+			if (url.includes(`q=${scope}:`)) return new Response(null, { status: 401 });
+			throw new TypeError('Failed to fetch');
+		});
+		await window.githubHelper.performRepoFetch();
+		expect(repoStatus.textContent).toBe('invalidTokenError');
 		expect(storage.repoCache).toBeUndefined();
 	});
 
