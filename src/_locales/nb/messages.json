@@ -302,6 +302,14 @@
     "displayModeNotice": {
         "message": "Utvidelsen åpnes i $1-modus ved neste oppstart."
     },
+    "displayModeSidePanel": {
+        "message": "Sidepanel",
+        "description": "Display mode option, also used as the mode label in displayModeNotice."
+    },
+    "displayModePopup": {
+        "message": "Popup",
+        "description": "Display mode option, also used as the mode label in displayModeNotice."
+    },
     "repoFilteringGithubOnly": {
         "message": "Repositoriefiltrering er kun tilgjengelig for GitHub."
     },

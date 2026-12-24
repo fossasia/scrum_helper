@@ -356,6 +356,14 @@
   "displayModeNotice": {
     "message": "ایکسٹینشن اگلی بار کھلنے پر $1 موڈ میں کھلے گی۔"
   },
+  "displayModeSidePanel": {
+    "message": "سائیڈ پینل",
+    "description": "Display mode option, also used as the mode label in displayModeNotice."
+  },
+  "displayModePopup": {
+    "message": "پاپ اپ",
+    "description": "Display mode option, also used as the mode label in displayModeNotice."
+  },
   "repoFilteringGithubOnly": {
     "message": "ریپوزٹری فلٹرنگ صرف گٹ ہب کے لیے دستیاب ہے۔"
   },

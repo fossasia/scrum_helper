@@ -302,6 +302,14 @@
     "displayModeNotice": {
         "message": "Расширение откроется в режиме $1 при следующем запуске."
     },
+    "displayModeSidePanel": {
+        "message": "Боковая панель",
+        "description": "Display mode option, also used as the mode label in displayModeNotice."
+    },
+    "displayModePopup": {
+        "message": "Всплывающее окно",
+        "description": "Display mode option, also used as the mode label in displayModeNotice."
+    },
     "repoFilteringGithubOnly": {
         "message": "Фильтрация репозиториев доступна только для GitHub."
     },

@@ -302,6 +302,14 @@
     "displayModeNotice": {
         "message": "Die Erweiterung wird beim nächsten Start im $1-Modus geöffnet."
     },
+    "displayModeSidePanel": {
+        "message": "Seitenleiste",
+        "description": "Display mode option, also used as the mode label in displayModeNotice."
+    },
+    "displayModePopup": {
+        "message": "Popup",
+        "description": "Display mode option, also used as the mode label in displayModeNotice."
+    },
     "repoFilteringGithubOnly": {
         "message": "Repository-Filterung ist nur für GitHub verfügbar."
     },
