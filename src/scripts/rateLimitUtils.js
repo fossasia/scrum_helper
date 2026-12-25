@@ -36,7 +36,42 @@
 			}
 			return null;
 		}
-		const parsedDate = Date.parse(retryAfterRaw);
+		const imfFixdatePattern =
+			/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d{2}:\d{2}:\d{2} GMT$/;
+
+		const rfc850Pattern =
+			/^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), \d{2}-(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-\d{2} \d{2}:\d{2}:\d{2} GMT$/;
+
+		const asctimePattern =
+			/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (?: \d|\d{2}) \d{2}:\d{2}:\d{2} \d{4}$/;
+
+		const isAsctime = asctimePattern.test(retryAfterRaw);
+
+		if (!imfFixdatePattern.test(retryAfterRaw) && !rfc850Pattern.test(retryAfterRaw) && !isAsctime) {
+			return null;
+		}
+
+		let normalizedDate = isAsctime ? `${retryAfterRaw} GMT` : retryAfterRaw;
+
+		if (rfc850Pattern.test(retryAfterRaw)) {
+			const currentDate = new Date(nowMs);
+			const currentYear = currentDate.getUTCFullYear();
+			const shortYear = Number(retryAfterRaw.match(/-(\d{2}) /)[1]);
+
+			let fullYear = Math.floor((currentYear + 50) / 100) * 100 + shortYear;
+
+			const futureLimit = new Date(nowMs);
+			futureLimit.setUTCFullYear(currentYear + 50);
+
+			normalizedDate = retryAfterRaw.replace(/-\d{2} /, `-${fullYear} `);
+
+			if (Date.parse(normalizedDate) > futureLimit.getTime()) {
+				fullYear -= 100;
+				normalizedDate = retryAfterRaw.replace(/-\d{2} /, `-${fullYear} `);
+			}
+		}
+
+		const parsedDate = Date.parse(normalizedDate);
 		if (Number.isFinite(parsedDate) && parsedDate > 0) {
 			return Math.floor(parsedDate / 1000);
 		}
@@ -73,6 +108,17 @@
 			const remaining =
 				getHeaderValue(res.headers, 'x-ratelimit-remaining') ?? getHeaderValue(res.headers, 'ratelimit-remaining');
 			if (remaining === '0') return true;
+			const retryAfter = getHeaderValue(res.headers, 'retry-after');
+			const githubRemaining = getHeaderValue(res.headers, 'x-ratelimit-remaining');
+
+			if (
+				githubRemaining !== null &&
+				/^\d+$/.test(githubRemaining) &&
+				Number(githubRemaining) > 0 &&
+				parseRetryAfter(retryAfter, Date.now()) !== null
+			) {
+				return true;
+			}
 		}
 		return false;
 	}
@@ -149,10 +195,24 @@
 		return resetText ? `${baseMsg} ${resetText}.` : baseMsg;
 	}
 
+	function getLatestRateLimitReset(responses, previousReset = null, nowMs = Date.now()) {
+		let latestReset = previousReset ?? 0;
+
+		for (const res of responses) {
+			if (!isRateLimitResponse(res)) continue;
+
+			const resetAt = extractRateLimitReset(res, nowMs);
+			latestReset = Math.max(latestReset, resetAt ?? 0);
+		}
+
+		return latestReset || null;
+	}
+
 	const api = {
 		getHeaderValue,
 		extractRateLimitReset,
 		isRateLimitResponse,
+		getLatestRateLimitReset,
 		formatRateLimitReset,
 		buildRateLimitMessage,
 	};
