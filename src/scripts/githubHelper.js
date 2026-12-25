@@ -888,7 +888,11 @@ async function fetchUserRepositories(username, token, org = '') {
 
 			if (graphQLData.errors) {
 				console.error('GraphQL errors fetching repos:', graphQLData.errors);
-				return [];
+				// A repo that is gone or off limits comes back as null, and the others are still usable
+				const onlyUnreadableRepos = graphQLData.errors.every(
+					(error) => error.type === 'NOT_FOUND' || error.type === 'FORBIDDEN',
+				);
+				if (!graphQLData.data || !onlyUnreadableRepos) return [];
 			}
 
 			const repos = Object.values(graphQLData.data)
