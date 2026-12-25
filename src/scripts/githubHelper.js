@@ -1064,15 +1064,22 @@ async function githubFetchCommits(prs, githubToken, startDate, endDate) {
 	if (!prs.length) return {};
 	const since = new Date(startDate + 'T00:00:00Z').toISOString();
 	const until = new Date(endDate + 'T23:59:59Z').toISOString();
-	const queries = prs
-		.map((pr, idx) => {
-			const repoParts = pr.repository_url.split('/');
-			const owner = repoParts[repoParts.length - 2];
-			const repo = repoParts[repoParts.length - 1];
-			return `
+
+	const buildQuery = (pending) =>
+		`query { ${pending
+			.map(({ pr, idx, cursor }) => {
+				const repoParts = pr.repository_url.split('/');
+				const owner = repoParts[repoParts.length - 2];
+				const repo = repoParts[repoParts.length - 1];
+				const after = cursor ? `, after: ${JSON.stringify(cursor)}` : '';
+				return `
 		pr${idx}: repository(owner: "${owner}", name: "${repo}") {
 			pullRequest(number: ${pr.number}) {
-				commits(first: 100) {
+				commits(first: 100${after}) {
+					pageInfo {
+						hasNextPage
+						endCursor
+					}
 					nodes {
 						commit {
 							messageHeadline
@@ -1087,39 +1094,54 @@ async function githubFetchCommits(prs, githubToken, startDate, endDate) {
 				}
 			}
 		}`;
-		})
-		.join('\n');
-	const query = `query { ${queries} }`;
-	log('GraphQL query for commits:', query);
-	const res = await fetch('https://api.github.com/graphql', {
-		method: 'POST',
-		headers: {
-			'Content-Type': 'application/json',
-			...(githubToken ? { Authorization: `bearer ${githubToken}` } : {}),
-		},
-		body: JSON.stringify({ query }),
-	});
-	log('githubFetchCommits response status:', res.status);
-	const data = await res.json();
-	log('githubFetchCommits response data:', data);
+			})
+			.join('\n')} }`;
+
+	// A PR can carry more than 100 commits; keep following the cursor so
+	// in-range commits past the first page are not silently dropped.
+	const commitsByIndex = prs.map(() => []);
+	let pending = prs.map((pr, idx) => ({ pr, idx, cursor: null }));
+	while (pending.length > 0) {
+		const query = buildQuery(pending);
+		log('GraphQL query for commits:', query);
+		const res = await fetch('https://api.github.com/graphql', {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+				...(githubToken ? { Authorization: `bearer ${githubToken}` } : {}),
+			},
+			body: JSON.stringify({ query }),
+		});
+		log('githubFetchCommits response status:', res.status);
+		const data = await res.json();
+		log('githubFetchCommits response data:', data);
+
+		const nextPending = [];
+		for (const entry of pending) {
+			const prData = data.data && data.data[`pr${entry.idx}`] && data.data[`pr${entry.idx}`].pullRequest;
+			if (!prData || !prData.commits || !prData.commits.nodes) continue;
+			commitsByIndex[entry.idx].push(...prData.commits.nodes.map((n) => n.commit));
+			const pageInfo = prData.commits.pageInfo;
+			// A repeated cursor would page forever; stop instead of looping.
+			if (pageInfo?.hasNextPage && pageInfo.endCursor && pageInfo.endCursor !== entry.cursor) {
+				nextPending.push({ ...entry, cursor: pageInfo.endCursor });
+			}
+		}
+		pending = nextPending;
+	}
+
 	const commitMap = {};
 	prs.forEach((pr, idx) => {
-		const prData = data.data && data.data[`pr${idx}`] && data.data[`pr${idx}`].pullRequest;
-		if (prData && prData.commits && prData.commits.nodes) {
-			const allCommits = prData.commits.nodes.map((n) => n.commit);
-			log(`PR #${pr.number} allCommits:`, allCommits);
-			const filteredCommits = allCommits.filter((commit) => {
-				const commitDate = new Date(commit.committedDate);
-				const sinceDate = new Date(since);
-				const untilDate = new Date(until);
-				const isInRange = commitDate >= sinceDate && commitDate <= untilDate;
-				log(`PR #${pr.number} commit "${commit.messageHeadline}" (${commit.committedDate}) - in range: ${isInRange}`);
-				return isInRange;
-			});
-			commitMap[pr.number] = filteredCommits;
-		} else {
-			commitMap[pr.number] = [];
-		}
+		const allCommits = commitsByIndex[idx];
+		log(`PR #${pr.number} allCommits:`, allCommits);
+		commitMap[pr.number] = allCommits.filter((commit) => {
+			const commitDate = new Date(commit.committedDate);
+			const sinceDate = new Date(since);
+			const untilDate = new Date(until);
+			const isInRange = commitDate >= sinceDate && commitDate <= untilDate;
+			log(`PR #${pr.number} commit "${commit.messageHeadline}" (${commit.committedDate}) - in range: ${isInRange}`);
+			return isInRange;
+		});
 	});
 	return commitMap;
 }
