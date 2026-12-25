@@ -59,6 +59,13 @@ describe('GitHub repository picker with unreadable repositories', () => {
 
 	it.each([
 		['a different error comes with partial data', { data: readableData, errors: [{ message: 'Something went wrong' }] }],
+		[
+			'an unreadable repository comes with a different error',
+			{
+				data: readableData,
+				errors: [{ type: 'NOT_FOUND', path: ['repo1'], message: 'Unreadable' }, { message: 'Something went wrong' }],
+			},
+		],
 		['the whole query fails', { errors: [{ type: 'FORBIDDEN', message: 'No access' }] }],
 	])('still returns nothing when %s', async (_, body) => {
 		mockGithub(body);
