@@ -40,10 +40,13 @@
 		for (const platform of scope.platforms.filter(
 			(provider) => provider === 'github' || provider === 'gitlab' || provider === 'codeberg',
 		)) {
-			const username =
-				settings[`${platform}Username`] ||
-				(platform === (settings.platform || 'github') ? settings.platformUsername : '') ||
-				'';
+			const legacyUsername =
+				platform === settings.platform ||
+				(!settings.platform && scope.platforms.length === 1 && scope.platforms[0] === platform) ||
+				(!settings.platform && platform === 'github')
+					? settings.platformUsername
+					: '';
+			const username = settings[`${platform}Username`] || legacyUsername || '';
 			const token = settings[`${platform}Token`] || '';
 			const fingerprint = await getAccountFingerprint(token.trim());
 			const apiBaseUrl =
@@ -114,7 +117,9 @@
 
 		const codebergUser = (
 			result.codebergUsername ||
-			(result.platform === 'codeberg' ? result.platformUsername : '') ||
+			(result.platform === 'codeberg' || (!result.platform && platforms.length === 1 && isCodeberg)
+				? result.platformUsername
+				: '') ||
 			''
 		)
 			.trim()
@@ -167,6 +172,145 @@
 		return `${platformsKey}_selected${gh}${gl}`;
 	}
 
+	function getLegacyCacheKey(scope) {
+		if (!scope?.platforms?.includes('codeberg')) return null;
+		const codebergUser = (scope.codebergUsername || '').trim().toLowerCase();
+		const codebergBaseUrl = (scope.codebergApiBaseUrl || '').trim().toLowerCase().replace(/\/+$/, '');
+		if (!codebergUser && !codebergBaseUrl) return null;
+
+		const platforms = scope?.platforms ? [...scope.platforms].sort() : ['github'];
+		const accounts = platforms
+			.filter((platform) => platform === 'github' || platform === 'gitlab')
+			.map((platform) => {
+				const account = scope?.accounts?.[platform];
+				if (!account) {
+					return [platform, '', '', 'noauth'];
+				}
+				return [platform, account.username.toLowerCase(), account.apiBaseUrl, account.fingerprint];
+			});
+		const platformsKey =
+			accounts.length > 0 ? `${platforms.join('_')}_accounts_${JSON.stringify(accounts)}` : platforms.join('_');
+		const accountKey = `_cb:${codebergUser}@${codebergBaseUrl}`;
+		if (!scope || scope.type === 'all') {
+			return `${platformsKey}_all${accountKey}`;
+		}
+		const gh = scope.githubFilter ? `_gh:${[...(scope.githubRepos || [])].sort().join(',')}` : '';
+		const gl = scope.gitlabFilter ? `_gl:${[...(scope.gitlabRepos || [])].sort().join(',')}` : '';
+		return `${platformsKey}_selected${gh}${gl}${accountKey}`;
+	}
+
+	function getProviderSelectionKey(scope, platform) {
+		const account = scope?.accounts?.[platform];
+		const accountTuple = account
+			? [platform, account.username.toLowerCase(), account.apiBaseUrl, account.fingerprint]
+			: [platform, '', '', 'noauth'];
+		const base = `provider_${platform}_${JSON.stringify(accountTuple)}`;
+		if (platform === 'github' && scope?.githubFilter) {
+			return `${base}_gh:${[...(scope.githubRepos || [])].sort().join(',')}`;
+		}
+		if (platform === 'gitlab' && scope?.gitlabFilter) {
+			return `${base}_gl:${[...(scope.gitlabRepos || [])].sort().join(',')}`;
+		}
+		return `${base}_all`;
+	}
+
+	function getIssuePlatformFromSelectionId(id) {
+		const value = String(id);
+		for (const platform of ['github', 'gitlab', 'codeberg']) {
+			if (value.startsWith(`${platform}:`)) return platform;
+		}
+		return null;
+	}
+
+	function extractAccountTuples(key) {
+		if (key.startsWith('provider_')) {
+			const match = key.match(/^provider_(?:github|gitlab|codeberg)_(\[.*\])_(?:all|gh:|gl:)/);
+			if (!match) return [];
+			try {
+				const tuple = JSON.parse(match[1]);
+				return Array.isArray(tuple) && tuple.length === 4 ? [tuple] : [];
+			} catch {
+				return [];
+			}
+		}
+		const start = key.indexOf('_accounts_');
+		if (start === -1) return [];
+		const afterAccounts = key.slice(start + '_accounts_'.length);
+		const endMatch = afterAccounts.match(/\]_(?:all|selected)(?:$|_)/);
+		if (!endMatch) return [];
+		try {
+			const parsed = JSON.parse(afterAccounts.slice(0, endMatch.index + 1));
+			return Array.isArray(parsed) ? parsed.filter((item) => Array.isArray(item) && item.length === 4) : [];
+		} catch {
+			return [];
+		}
+	}
+
+	function hasStaleCredential(key, scope) {
+		if (!scope?.accounts) return false;
+		const tuples = extractAccountTuples(key);
+		for (const [platform, username, apiBaseUrl, fingerprint] of tuples) {
+			const account = scope.accounts[platform];
+			if (!account) continue;
+			if (
+				username === account.username.toLowerCase() &&
+				apiBaseUrl === account.apiBaseUrl &&
+				fingerprint !== account.fingerprint
+			) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	function isStaleLegacyCodebergKey(key, scope) {
+		if (!scope?.accounts?.codeberg || scope.accounts.codeberg.fingerprint !== 'noauth') return false;
+		const cbIndex = key.indexOf('_cb:');
+		if (cbIndex === -1) return false;
+		const cbPart = key.slice(cbIndex + '_cb:'.length);
+		const atIndex = cbPart.indexOf('@');
+		if (atIndex === -1) return false;
+		const legacyUser = cbPart.slice(0, atIndex).trim().toLowerCase();
+		const legacyBase = cbPart
+			.slice(atIndex + 1)
+			.trim()
+			.toLowerCase()
+			.replace(/\/+$/, '');
+		const currentUser = scope.accounts.codeberg.username.toLowerCase();
+		const currentBase = (scope.codebergApiBaseUrl || '').trim().toLowerCase().replace(/\/+$/, '');
+		const userMatches = !legacyUser || legacyUser === currentUser;
+		const baseMatches = !legacyBase || legacyBase === currentBase;
+		return userMatches && baseMatches;
+	}
+
+	function pruneRecord(name, fallbackMap, shouldRemove) {
+		for (const key of Array.from(fallbackMap.keys())) {
+			if (shouldRemove(key)) fallbackMap.delete(key);
+		}
+		const stored = readStoredRecord(name);
+		const keys = Object.keys(stored);
+		if (keys.length === 0) return;
+		const kept = {};
+		let changed = false;
+		for (const key of keys) {
+			if (shouldRemove(key)) {
+				changed = true;
+			} else {
+				kept[key] = stored[key];
+			}
+		}
+		if (!changed) return;
+		try {
+			localStorage.setItem(name, JSON.stringify(kept));
+		} catch {}
+	}
+
+	function pruneStaleCredentialState(scope) {
+		const shouldRemove = (key) => hasStaleCredential(key, scope) || isStaleLegacyCodebergKey(key, scope);
+		pruneRecord('nextPlansCache', fallbackIssues, shouldRemove);
+		pruneRecord('selectedIssues', fallbackSelections, shouldRemove);
+	}
+
 	const maxSavedScopes = 20;
 	const fallbackIssues = new Map();
 	const fallbackSelections = new Map();
@@ -216,20 +360,92 @@
 	// 4. Selection persistence
 	function saveSelectedIssues(scope, selectedIds) {
 		const key = getCacheKey(scope);
-		const previous = Object.entries(readStoredRecord('selectedIssues')).filter(([oldKey]) => oldKey !== key);
-		const selections = Object.fromEntries([[key, selectedIds], ...previous.slice(0, maxSavedScopes - 1)]);
+		const legacyKey = getLegacyCacheKey(scope);
+		const activePlatforms = (scope?.platforms || []).filter(
+			(provider) => provider === 'github' || provider === 'gitlab' || provider === 'codeberg',
+		);
+		const updates = [[key, selectedIds]];
+		const updatedKeys = new Set([key]);
+		if (legacyKey) updatedKeys.add(legacyKey);
+		for (const platform of activePlatforms) {
+			const providerKey = getProviderSelectionKey(scope, platform);
+			const providerIds = selectedIds.filter((id) => getIssuePlatformFromSelectionId(id) === platform);
+			updates.push([providerKey, providerIds]);
+			updatedKeys.add(providerKey);
+		}
+		const previous = Object.entries(readStoredRecord('selectedIssues')).filter(([oldKey]) => !updatedKeys.has(oldKey));
+		const maxSelectionEntries = maxSavedScopes * 4;
+		const selections = Object.fromEntries([
+			...updates,
+			...previous.slice(0, Math.max(0, maxSelectionEntries - updates.length)),
+		]);
 		try {
 			localStorage.setItem('selectedIssues', JSON.stringify(selections));
-			fallbackSelections.delete(key);
+			for (const [updatedKey] of updates) {
+				fallbackSelections.delete(updatedKey);
+			}
+			if (legacyKey) fallbackSelections.delete(legacyKey);
 		} catch {
-			rememberFallback(fallbackSelections, key, selectedIds);
+			for (const [updatedKey, value] of updates) {
+				rememberFallback(fallbackSelections, updatedKey, value);
+			}
+			if (legacyKey) fallbackSelections.delete(legacyKey);
 		}
 	}
 
 	function getSavedIssueSelections(scope) {
 		const key = getCacheKey(scope);
-		const selections = fallbackSelections.get(key) || readStoredRecord('selectedIssues')[key];
-		return Array.isArray(selections) ? selections : [];
+		const legacyKey = getLegacyCacheKey(scope);
+		const stored = readStoredRecord('selectedIssues');
+		const activePlatforms = (scope?.platforms || []).filter(
+			(provider) => provider === 'github' || provider === 'gitlab' || provider === 'codeberg',
+		);
+
+		const readEntry = (entryKey) => {
+			if (!entryKey) return undefined;
+			if (fallbackSelections.has(entryKey)) return fallbackSelections.get(entryKey);
+			if (Object.hasOwn(stored, entryKey)) return stored[entryKey];
+			return undefined;
+		};
+
+		const merged = [];
+		const seen = new Set();
+		const pushUnique = (id) => {
+			const str = String(id);
+			if (!seen.has(str)) {
+				seen.add(str);
+				merged.push(id);
+			}
+		};
+
+		const providersWithSavedState = new Set();
+		for (const platform of activePlatforms) {
+			const providerValue = readEntry(getProviderSelectionKey(scope, platform));
+			if (Array.isArray(providerValue)) {
+				providersWithSavedState.add(platform);
+				for (const id of providerValue) pushUnique(id);
+			}
+		}
+
+		const scopeSelections = readEntry(key);
+		if (Array.isArray(scopeSelections)) {
+			for (const id of scopeSelections) {
+				const platform = getIssuePlatformFromSelectionId(id);
+				if (!platform || !providersWithSavedState.has(platform)) {
+					pushUnique(id);
+				}
+			}
+		}
+
+		if (merged.length === 0 && !Array.isArray(scopeSelections) && providersWithSavedState.size === 0 && legacyKey) {
+			const legacySelections = readEntry(legacyKey);
+			if (Array.isArray(legacySelections)) {
+				saveSelectedIssues(scope, legacySelections);
+				return legacySelections;
+			}
+		}
+
+		return merged;
 	}
 
 	// 6. UI Render Helpers
@@ -373,6 +589,7 @@
 
 		const scope = await getRepositoryScope();
 		if (load !== latestLoad) return;
+		pruneStaleCredentialState(scope);
 		const cached = getCachedIssues(scope);
 
 		if (cached) {
@@ -482,6 +699,7 @@
 	// 8. Report integration helper
 	async function getNextPlansForReport() {
 		const scope = await getRepositoryScope();
+		pruneStaleCredentialState(scope);
 		const activeTokenPlatforms = new Set(
 			Object.entries(scope.accounts || {})
 				.filter(([, account]) => account?.token?.trim())

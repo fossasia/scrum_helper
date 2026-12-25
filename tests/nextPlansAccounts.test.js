@@ -409,4 +409,72 @@ describe('Next Plans account changes', () => {
 		await window.loadAssignedIssues();
 		expect(fetchAssignedIssues).toHaveBeenCalledTimes(4);
 	});
+
+	it('keeps GitHub selections intact when only the Codeberg token is replaced or cleared', async () => {
+		settings.selectedPlatforms = ['github', 'codeberg'];
+		fetchAssignedIssues.mockImplementation(async (platform) => [
+			{
+				id: platform === 'github' ? 1 : 2,
+				number: platform === 'github' ? 1 : 2,
+				platform,
+				title: `${platform} issue`,
+				repository: 'team/project',
+			},
+		]);
+
+		await window.loadAssignedIssues();
+		const checkboxes = Array.from(document.querySelectorAll('.issue-item-checkbox'));
+		expect(checkboxes).toHaveLength(2);
+		for (const cb of checkboxes) {
+			cb.checked = true;
+		}
+		checkboxes[0].dispatchEvent(new Event('change'));
+		expect(await window.getNextPlansForReport()).toHaveLength(2);
+
+		settings.codebergToken = 'replacement-codeberg-token';
+		await window.loadAssignedIssues();
+		const ghAfterReplace = document.querySelector('.issue-item-checkbox[data-issue-id="github:1"]');
+		const cbAfterReplace = document.querySelector('.issue-item-checkbox[data-issue-id="codeberg:2"]');
+		expect(ghAfterReplace.checked).toBe(true);
+		expect(cbAfterReplace.checked).toBe(false);
+		expect((await window.getNextPlansForReport()).map((issue) => issue.platform)).toEqual(['github']);
+
+		settings.codebergToken = '';
+		await window.loadAssignedIssues();
+		const ghAfterClear = document.querySelector('.issue-item-checkbox[data-issue-id="github:1"]');
+		expect(ghAfterClear.checked).toBe(true);
+		expect((await window.getNextPlansForReport()).map((issue) => issue.platform)).toEqual(['github']);
+	});
+
+	it('does not resurrect pruned selections when a replaced or cleared token is restored', async () => {
+		settings.selectedPlatforms = ['codeberg'];
+		settings.platform = 'codeberg';
+		await window.loadAssignedIssues();
+		const checkbox = document.querySelector('.issue-item-checkbox');
+		checkbox.checked = true;
+		checkbox.dispatchEvent(new Event('change'));
+		expect(await window.getNextPlansForReport()).toHaveLength(1);
+
+		settings.codebergToken = 'replacement-token';
+		await window.loadAssignedIssues();
+		expect(document.querySelector('.issue-item-checkbox').checked).toBe(false);
+
+		settings.codebergToken = 'test-token';
+		await window.loadAssignedIssues();
+		expect(document.querySelector('.issue-item-checkbox').checked).toBe(false);
+		expect(await window.getNextPlansForReport()).toEqual([]);
+
+		// Re-select and then clear token; restoring the token must not resurrect it.
+		document.querySelector('.issue-item-checkbox').checked = true;
+		document.querySelector('.issue-item-checkbox').dispatchEvent(new Event('change'));
+		expect(await window.getNextPlansForReport()).toHaveLength(1);
+
+		settings.codebergToken = '';
+		expect(await window.getNextPlansForReport()).toEqual([]);
+
+		settings.codebergToken = 'test-token';
+		await window.loadAssignedIssues();
+		expect(document.querySelector('.issue-item-checkbox').checked).toBe(false);
+		expect(await window.getNextPlansForReport()).toEqual([]);
+	});
 });

@@ -1104,5 +1104,72 @@ describe('CodebergHelper', () => {
 			const itemSpan = document.querySelector('.issue-checkbox-label span');
 			expect(itemSpan.textContent).toContain('UserB Issue');
 		});
+
+		it('falls back to legacy platformUsername when platform and codebergUsername are absent for Codeberg-only scope', async () => {
+			browser.storage.local.get.mockResolvedValue({
+				selectedPlatforms: ['codeberg'],
+				platformUsername: 'legacyUser',
+				codebergToken: 'valid-token',
+				codebergApiBaseUrl: 'https://codeberg.org/api/v1',
+			});
+
+			global.fetch = vi.fn().mockResolvedValue({
+				ok: true,
+				json: async () => [
+					{
+						id: 77,
+						number: 77,
+						title: 'Legacy User Issue',
+						html_url: 'https://codeberg.org/org/repo/issues/77',
+						state: 'open',
+						assignee: { login: 'legacyUser' },
+						repository: { full_name: 'org/repo' },
+					},
+				],
+			});
+
+			await window.loadAssignedIssues();
+			const checkbox = document.querySelector('.issue-item-checkbox');
+			expect(checkbox).not.toBeNull();
+			expect(checkbox.dataset.issueId).toBe('codeberg:77');
+			expect(document.querySelector('.issue-checkbox-label span').textContent).toContain('Legacy User Issue');
+		});
+
+		it('migrates legacy _cb: selection keys when upgrading to fingerprint-scoped keys', async () => {
+			const legacyKey = 'codeberg_all_cb:usera@https://codeberg.org/api/v1';
+			localStorage.setItem('selectedIssues', JSON.stringify({ [legacyKey]: ['codeberg:42'] }));
+
+			browser.storage.local.get.mockResolvedValue({
+				selectedPlatforms: ['codeberg'],
+				codebergUsername: 'userA',
+				codebergToken: 'valid-token',
+				codebergApiBaseUrl: 'https://codeberg.org/api/v1',
+			});
+
+			global.fetch = vi.fn().mockResolvedValue({
+				ok: true,
+				json: async () => [
+					{
+						id: 42,
+						number: 42,
+						title: 'Upgraded Selection Issue',
+						html_url: 'https://codeberg.org/org/repo/issues/42',
+						state: 'open',
+						assignee: { login: 'userA' },
+						repository: { full_name: 'org/repo' },
+					},
+				],
+			});
+
+			await window.loadAssignedIssues();
+
+			const checkbox = document.querySelector('.issue-item-checkbox');
+			expect(checkbox).not.toBeNull();
+			expect(checkbox.checked).toBe(true);
+			expect((await window.getNextPlansForReport()).map((issue) => issue.id)).toEqual([42]);
+
+			const storedSelections = JSON.parse(localStorage.getItem('selectedIssues'));
+			expect(storedSelections[legacyKey]).toBeUndefined();
+		});
 	});
 });
