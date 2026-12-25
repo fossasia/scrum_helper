@@ -208,4 +208,69 @@ const GITHUB_RELEASES_API_URL = 'https://api.github.com/repos/fossasia/scrum_hel
 		expect(cta.hasAttribute('target')).toBe(false);
 		expect(document.getElementById('win-download').getAttribute('href')).toContain('x64-setup.exe');
 	});
+
+	it.each([
+		['aarch64', 'mac-arm-download', 'mac-intel-download', 'macOS Intel (.dmg)'],
+		['x64', 'mac-intel-download', 'mac-arm-download', 'macOS Apple Silicon (.dmg)'],
+	])(
+		'does not offer a %s-only macOS build under the other architecture link',
+		async (arch, presentId, missingId, missingLabel) => {
+			const assets = [
+				{
+					name: `scrum-helper_0.1.0_${arch}.dmg`,
+					browser_download_url: `https://github.com/fossasia/scrum_helper/releases/download/v2.1.5/scrum-helper_0.1.0_${arch}.dmg`,
+				},
+			];
+			vi.stubGlobal(
+				'fetch',
+				vi.fn(async (url) => {
+					if (url === './releases.json') {
+						return new Response(JSON.stringify({ assets }), {
+							status: 200,
+							headers: { 'Content-Type': 'application/json' },
+						});
+					}
+					throw new Error(`Unexpected fetch to ${url}`);
+				}),
+			);
+
+			await bootLandingScript();
+
+			const presentLink = document.getElementById(presentId);
+			expect(presentLink.getAttribute('href')).toContain(`_${arch}.dmg`);
+			expect(presentLink.hasAttribute('download')).toBe(true);
+
+			const missingLink = document.getElementById(missingId);
+			expect(missingLink.getAttribute('href')).toBe('https://github.com/fossasia/scrum_helper/releases/latest');
+			expect(missingLink.hasAttribute('download')).toBe(false);
+			expect(document.getElementById(`${missingId}-label`).textContent).toBe(missingLabel);
+		},
+	);
+
+	it('still offers a macOS build with no architecture marker under both links', async () => {
+		const assets = [
+			{
+				name: 'scrum-helper_0.1.0_universal.dmg',
+				browser_download_url:
+					'https://github.com/fossasia/scrum_helper/releases/download/v2.1.5/scrum-helper_0.1.0_universal.dmg',
+			},
+		];
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url) => {
+				if (url === './releases.json') {
+					return new Response(JSON.stringify({ assets }), {
+						status: 200,
+						headers: { 'Content-Type': 'application/json' },
+					});
+				}
+				throw new Error(`Unexpected fetch to ${url}`);
+			}),
+		);
+
+		await bootLandingScript();
+
+		expect(document.getElementById('mac-arm-download').getAttribute('href')).toContain('_universal.dmg');
+		expect(document.getElementById('mac-intel-download').getAttribute('href')).toContain('_universal.dmg');
+	});
 });

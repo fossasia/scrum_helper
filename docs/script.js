@@ -119,12 +119,25 @@ document.addEventListener('DOMContentLoaded', () => {
 			const n = a.name.toLowerCase();
 			return n.endsWith('.dmg') && (n.includes('x64') || n.includes('x86_64') || n.includes('intel'));
 		});
-		const dmg = assets.find((a) => a.name.toLowerCase().endsWith('.dmg'));
+		// Only a build with no architecture marker (e.g. a universal build) may
+		// stand in for both links; an aarch64/x64 build must not be offered
+		// under the other architecture's link when its counterpart is missing.
+		const hasArchMarker = (n) =>
+			n.includes('arm64') ||
+			n.includes('aarch64') ||
+			n.includes('x64') ||
+			n.includes('x86_64') ||
+			n.includes('intel');
+		const dmg = assets.find((a) => {
+			const n = a.name.toLowerCase();
+			return n.endsWith('.dmg') && !hasArchMarker(n);
+		});
 		const tar = assets.find((a) => {
 			const n = a.name.toLowerCase();
 			return (
 				(n.endsWith('.tar.gz') || n.endsWith('.zip')) &&
-				(n.includes('darwin') || n.includes('mac') || n.includes('apple'))
+				(n.includes('darwin') || n.includes('mac') || n.includes('apple')) &&
+				!hasArchMarker(n)
 			);
 		});
 
