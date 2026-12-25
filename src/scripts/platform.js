@@ -85,7 +85,10 @@
 			return item.message.replace(/\$\$|\$([1-9])(?!\d)/g, (match, group) => {
 				if (match === '$$') return '$';
 				const index = Number(group) - 1;
-				if (index >= subs.length || subs[index] === undefined || subs[index] === null) {
+				if (index >= subs.length || subs[index] === undefined) {
+					return match;
+				}
+				if (subs[index] === null) {
 					return '';
 				}
 				return String(subs[index]);

@@ -161,10 +161,10 @@ describe('Tauri platform.js chrome.i18n.getMessage polyfill', () => {
 		expect(i18n.getMessage('one', '')).toBe(' repositories selected');
 		expect(i18n.getMessage('one', [0])).toBe('0 repositories selected');
 		expect(i18n.getMessage('two', [404, ''])).toBe('Error: 404 ');
-		expect(i18n.getMessage('two', [404, undefined])).toBe('Error: 404 ');
+		expect(i18n.getMessage('two', [404, undefined])).toBe('Error: 404 $2');
 		expect(i18n.getMessage('two', [404, null])).toBe('Error: 404 ');
-		expect(i18n.getMessage('two', [404])).toBe('Error: 404 ');
-		expect(i18n.getMessage('two')).toBe('Error:  ');
+		expect(i18n.getMessage('two', [404])).toBe('Error: 404 $2');
+		expect(i18n.getMessage('two')).toBe('Error: $1 $2');
 	});
 
 	it('works accurately against real en/messages.json keys', () => {
