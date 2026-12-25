@@ -414,6 +414,7 @@ class CodebergHelper {
 		const isCacheFresh = now - this.cache.timestamp < ttl;
 
 		if (this.cache.data && isCacheKeyMatch && isCacheFresh) {
+			this.lastFetchIncomplete = false;
 			return this.cache.data;
 		}
 
@@ -435,7 +436,9 @@ class CodebergHelper {
 			this.cache.fetching = true;
 			this.cache.cacheKey = cacheKey;
 			this.cache.queue = queue;
+			this.lastFetchIncomplete = false;
 		}
+		let hasPartialFailure = false;
 
 		const headers = { Accept: 'application/json' };
 		if (token) headers.Authorization = `token ${token}`;
@@ -497,6 +500,7 @@ class CodebergHelper {
 						return await this.fetchAllPaginatedWithDateLimit(url, headers, startDate);
 					} catch (e) {
 						if (e?.rateLimited) throw e;
+						hasPartialFailure = true;
 						console.warn(`Failed to fetch from ${url}:`, e);
 						return [];
 					}
@@ -574,6 +578,7 @@ class CodebergHelper {
 							}
 						} catch (e) {
 							if (e?.rateLimited) throw e;
+							hasPartialFailure = true;
 							console.warn(`Failed to fetch issues for repo ${repo.name}:`, e);
 						}
 					}),
@@ -587,12 +592,17 @@ class CodebergHelper {
 				comments: [],
 			};
 
-			// Only cache the result if no newer request has started since
+			// Only cache the result if no newer request has started since and the fetch completed cleanly
 			if (this.cache.queue === queue) {
-				this.cache.data = result;
-				this.cache.timestamp = Date.now();
-
-				await this.saveToStorage(result);
+				this.lastFetchIncomplete = hasPartialFailure;
+				if (!hasPartialFailure) {
+					this.cache.data = result;
+					this.cache.timestamp = Date.now();
+					await this.saveToStorage(result);
+				} else {
+					this.cache.data = null;
+					this.cache.timestamp = 0;
+				}
 			}
 
 			queue.forEach((r) => r.resolve(result));
