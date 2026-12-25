@@ -251,6 +251,18 @@
     "tokenRequiredMergedPRsWarning": {
         "message": "É necessário um token do GitHub para filtrar por PRs mesclados. Adicione um nas configurações."
     },
+    "includeUpdatedPRsLabel": {
+        "message": "Incluir PRs atualizados no relatório"
+    },
+    "includeUpdatedPRsTooltip": {
+        "message": "Se marcado, o relatório inclui PRs abertos antes do intervalo de datas selecionado que tiveram atividade nele. Se desmarcado, apenas os PRs que você abriu no intervalo são listados. PRs revisados são controlados separadamente."
+    },
+    "includeUpdatedIssuesLabel": {
+        "message": "Incluir problemas atualizados no relatório"
+    },
+    "includeUpdatedIssuesTooltip": {
+        "message": "Se marcado, o relatório inclui problemas abertos antes do intervalo de datas selecionado que tiveram atividade nele. Se desmarcado, apenas os problemas que você abriu no intervalo são listados."
+    },
     "usernameRequiredError": {
         "message": "Por favor, digite seu nome de usuário para gerar o relatório."
     },
@@ -529,6 +541,18 @@
     "noIssuesFound": {
         "message": "Nenhuma issue aberta atribuída encontrada",
         "description": "Empty state message for assigned issues."
+    },
+    "showingIssuesFromAll": {
+        "message": "A mostrar issues de: Todos os repositórios",
+        "description": "Scope line above the assigned issues list when no repository filter is active."
+    },
+    "showingIssuesFromSelected": {
+        "message": "A mostrar issues dos repositórios: $1",
+        "description": "Scope line above the assigned issues list when a repository filter is active. $1 is a comma-separated list such as '2 GitHub, 1 GitLab'."
+    },
+    "allReposOnPlatform": {
+        "message": "todos os de $1",
+        "description": "Entry in the scope list for a platform that has no repository filter. $1 is the platform name."
     },
     "githubTokenRequiredNextPlans": {
         "message": "Um token do GitHub é necessário para buscar issues atribuídas. Adicione um nas configurações.",

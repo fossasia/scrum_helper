@@ -119,8 +119,11 @@
 			const parts = [];
 			if (hasGithubFilter) parts.push(`${githubRepos.length} GitHub`);
 			if (hasGitlabFilter) parts.push(`${gitlabRepos.length} GitLab`);
-			if (isCodeberg) parts.push('all Codeberg');
-			displayText = `Showing issues from: ${parts.join(', ')} repositories`;
+			if (isCodeberg) parts.push(chrome.i18n.getMessage('allReposOnPlatform', ['Codeberg']) || 'all Codeberg');
+			const repoList = parts.join(', ');
+			displayText =
+				chrome.i18n.getMessage('showingIssuesFromSelected', [repoList]) ||
+				`Showing issues from: ${repoList} repositories`;
 		}
 
 		return {

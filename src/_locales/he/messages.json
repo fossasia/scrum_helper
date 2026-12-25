@@ -251,6 +251,18 @@
     "tokenRequiredMergedPRsWarning": {
         "message": "נדרש אסימון GitHub כדי לסנן לפי PRs ממוזגים. אנא הוסף אחד בהגדרות."
     },
+    "includeUpdatedPRsLabel": {
+        "message": "כלול PRs מעודכנים בדוח"
+    },
+    "includeUpdatedPRsTooltip": {
+        "message": "אם מסומן, הדוח כולל PRs שנפתחו לפני טווח התאריכים שנבחר והייתה בהם פעילות במהלכו. אם לא מסומן, מוצגים רק PRs שפתחת בטווח זה. PRs שנבדקו נשלטים בנפרד."
+    },
+    "includeUpdatedIssuesLabel": {
+        "message": "כלול בעיות מעודכנות בדוח"
+    },
+    "includeUpdatedIssuesTooltip": {
+        "message": "אם מסומן, הדוח כולל בעיות שנפתחו לפני טווח התאריכים שנבחר והייתה בהן פעילות במהלכו. אם לא מסומן, מוצגות רק בעיות שפתחת בטווח זה."
+    },
     "usernameRequiredError": {
         "message": "אנא הזן את שם המשתמש שלך כדי ליצור דוח."
     },
@@ -529,6 +541,18 @@
     "noIssuesFound": {
         "message": "לא נמצאו נושאים פתוחים שהוקצו",
         "description": "Empty state message for assigned issues."
+    },
+    "showingIssuesFromAll": {
+        "message": "מציג נושאים מתוך: כל המאגרים",
+        "description": "Scope line above the assigned issues list when no repository filter is active."
+    },
+    "showingIssuesFromSelected": {
+        "message": "מציג נושאים מתוך מאגרים: $1",
+        "description": "Scope line above the assigned issues list when a repository filter is active. $1 is a comma-separated list such as '2 GitHub, 1 GitLab'."
+    },
+    "allReposOnPlatform": {
+        "message": "הכול ב-$1",
+        "description": "Entry in the scope list for a platform that has no repository filter. $1 is the platform name."
     },
     "githubTokenRequiredNextPlans": {
         "message": "נדרש טוקן GitHub כדי לאחזר נושאים שהוקצו. אנא הוסף בהגדרות.",

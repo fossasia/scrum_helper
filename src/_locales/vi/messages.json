@@ -251,6 +251,18 @@
     "tokenRequiredMergedPRsWarning": {
         "message": "Cần có mã thông báo GitHub để lọc theo các PR đã hợp nhất. Vui lòng thêm một mã trong cài đặt."
     },
+    "includeUpdatedPRsLabel": {
+        "message": "Bao gồm các PR đã cập nhật trong báo cáo"
+    },
+    "includeUpdatedPRsTooltip": {
+        "message": "Nếu được chọn, báo cáo sẽ bao gồm các PR được mở trước khoảng ngày đã chọn nhưng có hoạt động trong khoảng đó. Nếu bỏ chọn, chỉ liệt kê các PR bạn đã mở trong khoảng ngày này. Các PR đã đánh giá được kiểm soát riêng."
+    },
+    "includeUpdatedIssuesLabel": {
+        "message": "Bao gồm các vấn đề đã cập nhật trong báo cáo"
+    },
+    "includeUpdatedIssuesTooltip": {
+        "message": "Nếu được chọn, báo cáo sẽ bao gồm các vấn đề được mở trước khoảng ngày đã chọn nhưng có hoạt động trong khoảng đó. Nếu bỏ chọn, chỉ liệt kê các vấn đề bạn đã mở trong khoảng ngày này."
+    },
     "usernameRequiredError": {
         "message": "Vui lòng nhập tên người dùng để tạo báo cáo."
     },
@@ -529,6 +541,18 @@
     "noIssuesFound": {
         "message": "Không tìm thấy issue mở nào được chỉ định",
         "description": "Empty state message for assigned issues."
+    },
+    "showingIssuesFromAll": {
+        "message": "Đang hiển thị issue từ: Tất cả kho lưu trữ",
+        "description": "Scope line above the assigned issues list when no repository filter is active."
+    },
+    "showingIssuesFromSelected": {
+        "message": "Đang hiển thị issue từ các kho lưu trữ: $1",
+        "description": "Scope line above the assigned issues list when a repository filter is active. $1 is a comma-separated list such as '2 GitHub, 1 GitLab'."
+    },
+    "allReposOnPlatform": {
+        "message": "tất cả $1",
+        "description": "Entry in the scope list for a platform that has no repository filter. $1 is the platform name."
     },
     "githubTokenRequiredNextPlans": {
         "message": "Cần có token GitHub để lấy các issue được chỉ định. Thêm trong cài đặt.",

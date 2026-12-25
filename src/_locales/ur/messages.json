@@ -305,6 +305,18 @@
   "tokenRequiredMergedPRsWarning": {
     "message": "ضم شدہ پل ریکویسٹس کا درست ڈیٹا حاصل کرنے کے لیے گٹ ہب ٹوکن کی سفارش کی جاتی ہے۔"
   },
+  "includeUpdatedPRsLabel": {
+    "message": "رپورٹ میں اپ ڈیٹ شدہ پل ریکویسٹس شامل کریں"
+  },
+  "includeUpdatedPRsTooltip": {
+    "message": "اگر نشان زد ہو، تو رپورٹ میں منتخب تاریخ کی حد سے پہلے کھولی گئی وہ پل ریکویسٹس بھی شامل ہوں گی جن میں اس دوران سرگرمی ہوئی۔ اگر غیر نشان زد ہو، تو صرف اس حد میں آپ کی کھولی گئی پل ریکویسٹس شامل ہوں گی۔ جائزہ لی گئی پل ریکویسٹس الگ سے کنٹرول ہوتی ہیں۔"
+  },
+  "includeUpdatedIssuesLabel": {
+    "message": "رپورٹ میں اپ ڈیٹ شدہ مسائل شامل کریں"
+  },
+  "includeUpdatedIssuesTooltip": {
+    "message": "اگر نشان زد ہو، تو رپورٹ میں منتخب تاریخ کی حد سے پہلے کھولے گئے وہ مسائل بھی شامل ہوں گے جن میں اس دوران سرگرمی ہوئی۔ اگر غیر نشان زد ہو، تو صرف اس حد میں آپ کے کھولے گئے مسائل شامل ہوں گے۔"
+  },
   "usernameRequiredError": {
     "message": "رپورٹ تیار کرنے کے لیے براہ کرم اپنا صارف نام درج کریں۔"
   },
@@ -424,6 +436,18 @@
   },
   "noIssuesFound": {
     "message": "کوئی تفویض کردہ کھلے مسائل نہیں ملے۔"
+  },
+  "showingIssuesFromAll": {
+    "message": "مسائل یہاں سے دکھائے جا رہے ہیں: تمام ریپوزٹریز",
+    "description": "Scope line above the assigned issues list when no repository filter is active."
+  },
+  "showingIssuesFromSelected": {
+    "message": "ان ریپوزٹریز سے مسائل دکھائے جا رہے ہیں: $1",
+    "description": "Scope line above the assigned issues list when a repository filter is active. $1 is a comma-separated list such as '2 GitHub, 1 GitLab'."
+  },
+  "allReposOnPlatform": {
+    "message": "تمام $1",
+    "description": "Entry in the scope list for a platform that has no repository filter. $1 is the platform name."
   },
   "githubTokenRequiredNextPlans": {
     "message": "تفویض کردہ مسائل حاصل کرنے کے لیے گٹ ہب ٹوکن ضروری ہے۔ ترتیبات میں ٹوکن شامل کریں۔"

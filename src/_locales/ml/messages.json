@@ -251,6 +251,18 @@
     "tokenRequiredMergedPRsWarning": {
         "message": "ലയിപ്പിച്ച പിആറുകൾ അനുസരിച്ച് ഫിൽട്ടർ ചെയ്യാൻ ഒരു GitHub ടോക്കൺ ആവശ്യമാണ്. ദയവായി ക്രമീകരണങ്ങളിൽ ഒന്ന് ചേർക്കുക."
     },
+    "includeUpdatedPRsLabel": {
+        "message": "അപ്ഡേറ്റ് ചെയ്ത PR-കൾ റിപ്പോർട്ടിൽ ഉൾപ്പെടുത്തുക"
+    },
+    "includeUpdatedPRsTooltip": {
+        "message": "തിരഞ്ഞെടുത്താൽ, തിരഞ്ഞെടുത്ത തീയതി പരിധിക്ക് മുമ്പ് തുറന്നതും അതിനുള്ളിൽ പ്രവർത്തനം നടന്നതുമായ PR-കൾ റിപ്പോർട്ടിൽ ഉൾപ്പെടും. തിരഞ്ഞെടുക്കാതിരുന്നാൽ, ഈ പരിധിയിൽ നിങ്ങൾ തുറന്ന PR-കൾ മാത്രമേ പട്ടികപ്പെടുത്തുകയുള്ളൂ. അവലോകനം ചെയ്ത PR-കൾ വെവ്വേറെയാണ് നിയന്ത്രിക്കുന്നത്."
+    },
+    "includeUpdatedIssuesLabel": {
+        "message": "അപ്ഡേറ്റ് ചെയ്ത ഇഷ്യൂകൾ റിപ്പോർട്ടിൽ ഉൾപ്പെടുത്തുക"
+    },
+    "includeUpdatedIssuesTooltip": {
+        "message": "തിരഞ്ഞെടുത്താൽ, തിരഞ്ഞെടുത്ത തീയതി പരിധിക്ക് മുമ്പ് തുറന്നതും അതിനുള്ളിൽ പ്രവർത്തനം നടന്നതുമായ ഇഷ്യൂകൾ റിപ്പോർട്ടിൽ ഉൾപ്പെടും. തിരഞ്ഞെടുക്കാതിരുന്നാൽ, ഈ പരിധിയിൽ നിങ്ങൾ തുറന്ന ഇഷ്യൂകൾ മാത്രമേ പട്ടികപ്പെടുത്തുകയുള്ളൂ."
+    },
     "usernameRequiredError": {
         "message": "റിപ്പോർട്ട് സൃഷ്ടിക്കാൻ നിങ്ങളുടെ ഉപയോക്തൃനാമം നൽകുക."
     },
@@ -529,6 +541,18 @@
     "noIssuesFound": {
         "message": "തുറന്ന പ്രശ്നങ്ങളൊന്നും കണ്ടെത്തിയില്ല",
         "description": "Empty state message for assigned issues."
+    },
+    "showingIssuesFromAll": {
+        "message": "പ്രശ്നങ്ങൾ കാണിക്കുന്നത്: എല്ലാ റിപ്പോസിറ്ററികളിൽ നിന്നും",
+        "description": "Scope line above the assigned issues list when no repository filter is active."
+    },
+    "showingIssuesFromSelected": {
+        "message": "ഈ റിപ്പോസിറ്ററികളിൽ നിന്നുള്ള പ്രശ്നങ്ങൾ കാണിക്കുന്നു: $1",
+        "description": "Scope line above the assigned issues list when a repository filter is active. $1 is a comma-separated list such as '2 GitHub, 1 GitLab'."
+    },
+    "allReposOnPlatform": {
+        "message": "എല്ലാ $1",
+        "description": "Entry in the scope list for a platform that has no repository filter. $1 is the platform name."
     },
     "githubTokenRequiredNextPlans": {
         "message": "പ്രശ്നങ്ങൾ ലഭ്യമാക്കാൻ GitHub ടോക്കൺ ആവശ്യമാണ്. ക്രമീകരണങ്ങളിൽ ചേർക്കുക.",
