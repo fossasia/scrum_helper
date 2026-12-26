@@ -501,7 +501,7 @@ describe('GitLabHelper', () => {
 			});
 
 			try {
-				const result = await helper.fetchGitLabData('testuser', '2026-10-01', '2026-10-05');
+				const result = await helper.fetchGitLabData('testuser', '2026-10-11', '2026-10-15');
 				expect(global.fetch).toHaveBeenCalled();
 				expect(result).not.toBe(cachedResult);
 				expect(result.user.username).toBe('testuser');
