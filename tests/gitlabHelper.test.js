@@ -437,7 +437,7 @@ describe('GitLabHelper', () => {
 				useRepoFilter: false,
 			});
 
-			const data = await helper.fetchGitLabData('testuser', '2026-10-01', '2026-10-05');
+			const data = await helper.fetchGitLabData('testuser', '2026-10-11', '2026-10-15');
 			expect(data).toBe(cachedResult);
 		});
 
