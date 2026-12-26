@@ -1937,7 +1937,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	}) {
 		if (!searchInput || !useFilter || !container) return;
 
-		let availableRepos = [];
+		let availableRepos = null;
 		let selectedRepos = [];
 		let highlightedIndex = -1;
 
@@ -1950,7 +1950,7 @@ document.addEventListener('DOMContentLoaded', () => {
 			setAvailableRepos: (repos) => {
 				availableRepos = repos;
 			},
-			getAvailableRepos: () => availableRepos,
+			getAvailableRepos: () => availableRepos ?? [],
 		};
 		window[contextKey] = context;
 
@@ -2315,7 +2315,7 @@ document.addEventListener('DOMContentLoaded', () => {
 		}
 
 		function filterAndDisplayRepos(query) {
-			if (availableRepos.length === 0) {
+			if (availableRepos === null) {
 				const loadingMsg = document.createElement('div');
 				loadingMsg.className = 'p-3 text-center text-gray-500 text-sm';
 				loadingMsg.textContent = browser.i18n.getMessage('repoLoading');
@@ -2486,7 +2486,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 		browser.storage.local.get([`${platform}Username`]).then((items) => {
 			const username = items[`${platform}Username`];
-			if (username && useFilter.checked && availableRepos.length === 0) {
+			if (username && useFilter.checked && availableRepos === null) {
 				setTimeout(() => {
 					const helper = window.PlatformRegistry?.get(platform);
 					if (helper?.loadRepos) helper.loadRepos();
