@@ -851,10 +851,36 @@ describe('GitLabHelper', () => {
 			}
 		});
 
-		it('should stop after a bounded number of pages', async () => {
+		it('should stop after a bounded number of pages and not cache a truncated list', async () => {
 			const originalFetch = global.fetch;
 			const requested = [];
+			const fullPage = (url) => Promise.resolve({ ok: true, json: () => Promise.resolve(oldItems), headers: { get: (name) => (name.toLowerCase() === 'x-next-page' && url.includes('page=5') ? '6' : null) } });
 			mockGitlab(requested, {
+				route: (url) => {
+					if (/\/(merge_requests|issues)\?/.test(url)) return fullPage(url);
+				},
+			});
+			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+			const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+			const saveSpy = vi.spyOn(helper, 'saveToStorage');
+			try {
+				await expect(helper.fetchGitLabData('testuser', ...range, null, '')).rejects.toThrow();
+				const mrCalls = requested.filter((u) => /\/projects\/7\/merge_requests\?/.test(u));
+				expect(mrCalls.length).toBe(5);
+				expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('truncated to 500 items'));
+				expect(helper.cache.data).toBeNull();
+				expect(saveSpy).not.toHaveBeenCalled();
+			} finally {
+				global.fetch = originalFetch;
+				warnSpy.mockRestore();
+				errSpy.mockRestore();
+				saveSpy.mockRestore();
+			}
+		});
+
+		it('should cache normally when the fifth page is full but no next page exists', async () => {
+			const originalFetch = global.fetch;
+			mockGitlab([], {
 				route: (url) => {
 					if (/\/(merge_requests|issues)\?/.test(url)) return ok(oldItems);
 				},
@@ -862,9 +888,8 @@ describe('GitLabHelper', () => {
 			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 			try {
 				await helper.fetchGitLabData('testuser', ...range, null, '');
-				const issueCalls = requested.filter((u) => /\/projects\/7\/issues\?/.test(u));
-				expect(issueCalls.length).toBe(5);
-				expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('truncated to 500 items'));
+				expect(warnSpy).not.toHaveBeenCalledWith(expect.stringContaining('truncated'));
+				expect(helper.cache.data).not.toBeNull();
 			} finally {
 				global.fetch = originalFetch;
 				warnSpy.mockRestore();

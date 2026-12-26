@@ -180,8 +180,12 @@ async function fetchGitLabPages(url, headers) {
 		}
 		items.push(...batch);
 		if (batch.length < GITLAB_PER_PAGE) break;
-		if (page === GITLAB_MAX_PAGES) {
+		if (page === GITLAB_MAX_PAGES && res.headers?.get?.('x-next-page')) {
+			// More pages exist beyond the cap: fail rather than return (and cache) a truncated list
 			console.warn(`[GitLab] Results truncated to ${GITLAB_MAX_PAGES * GITLAB_PER_PAGE} items: page limit reached`);
+			const err = new Error(`GitLab results exceed ${GITLAB_MAX_PAGES * GITLAB_PER_PAGE} items`);
+			err.incomplete = true;
+			throw err;
 		}
 	}
 	return items;
