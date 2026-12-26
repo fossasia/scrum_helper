@@ -57,9 +57,19 @@ describe('resolveGithubPrMergeInfo', () => {
 		});
 	});
 
-	it('uses boolean true and false from mergedStatusResults directly', () => {
+	it('prefers truthy merged_at over a stale false lookup and uses boolean lookup otherwise', () => {
 		const prWithoutMergedAt = { number: 1043, state: 'closed', pull_request: {} };
 		expect(window.resolveGithubPrMergeInfo(prWithoutMergedAt, key, { [key]: true })).toEqual({
+			hasMergeInfo: true,
+			isMerged: true,
+		});
+		expect(window.resolveGithubPrMergeInfo(prWithoutMergedAt, key, { [key]: false })).toEqual({
+			hasMergeInfo: true,
+			isMerged: false,
+		});
+
+		const prWithNullMergedAt = { number: 1043, state: 'closed', pull_request: { merged_at: null } };
+		expect(window.resolveGithubPrMergeInfo(prWithNullMergedAt, key, { [key]: true })).toEqual({
 			hasMergeInfo: true,
 			isMerged: true,
 		});
@@ -71,7 +81,7 @@ describe('resolveGithubPrMergeInfo', () => {
 		};
 		expect(window.resolveGithubPrMergeInfo(prWithMergedAt, key, { [key]: false })).toEqual({
 			hasMergeInfo: true,
-			isMerged: false,
+			isMerged: true,
 		});
 	});
 });

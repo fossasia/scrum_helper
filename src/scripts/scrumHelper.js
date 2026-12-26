@@ -225,19 +225,24 @@ function normalizePrState(item, platform) {
 }
 
 /**
- * Resolves merge status for a closed GitHub pull request using lookup results,
- * falling back to `item.pull_request.merged_at` when lookup status is not a boolean (e.g. null).
+ * Resolves merge status for a closed GitHub pull request.
+ * Prefers a truthy `item.pull_request.merged_at` timestamp (which is definitive and avoids
+ * stale cached `false` lookup results), otherwise uses boolean lookup results and falls back
+ * to an explicit null `merged_at` when lookup status is not a boolean (e.g. null).
  * @param {Object} item - The PR item
  * @param {string|null} prCacheKey - Key in mergedStatusResults (`owner/repo#number`)
  * @param {Object} mergedStatusResults - Map of PR keys to boolean | null | undefined
  * @returns {{ hasMergeInfo: boolean, isMerged: boolean }}
  */
 function resolveGithubPrMergeInfo(item, prCacheKey, mergedStatusResults) {
+	if (item?.pull_request?.merged_at) {
+		return { hasMergeInfo: true, isMerged: true };
+	}
 	if (prCacheKey && mergedStatusResults && typeof mergedStatusResults[prCacheKey] === 'boolean') {
 		return { hasMergeInfo: true, isMerged: mergedStatusResults[prCacheKey] };
 	}
 	if (item?.pull_request && Object.prototype.hasOwnProperty.call(item.pull_request, 'merged_at')) {
-		return { hasMergeInfo: true, isMerged: !!item.pull_request.merged_at };
+		return { hasMergeInfo: true, isMerged: false };
 	}
 	return { hasMergeInfo: false, isMerged: false };
 }
