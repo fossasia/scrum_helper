@@ -425,7 +425,7 @@ describe('GitLabHelper', () => {
 	describe('fetchGitLabData caching behavior', () => {
 		it('should return in-memory cached data immediately when cacheKey and TTL match', async () => {
 			const cachedResult = { githubIssuesData: { items: [] }, githubPrsReviewData: { items: [] } };
-			const expectedKey = 'q2-https://gitlab.com/api/v4-testuser-2026-10-01-2026-10-05-noauth-noorg-nocommits-norepos';
+			const expectedKey = 'q2-https://gitlab.com/api/v4-testuser-2026-10-11-2026-10-15-noauth-noorg-nocommits-norepos';
 
 			helper.cache.data = cachedResult;
 			helper.cache.cacheKey = expectedKey;
@@ -442,7 +442,7 @@ describe('GitLabHelper', () => {
 		});
 
 		it('should not reuse a fresh cache stored under a key from before the query version marker', async () => {
-			const legacyKey = 'https://gitlab.com/api/v4-testuser-2026-10-01-2026-10-05-noauth-noorg-nocommits-norepos';
+			const legacyKey = 'https://gitlab.com/api/v4-testuser-2026-10-11-2026-10-15-noauth-noorg-nocommits-norepos';
 			const staleResult = { stale: 'old-query-result' };
 
 			browser.storage.local.get.mockImplementation(async (keys) => {
@@ -462,7 +462,7 @@ describe('GitLabHelper', () => {
 			);
 
 			try {
-				const result = await helper.fetchGitLabData('testuser', '2026-10-01', '2026-10-05');
+				const result = await helper.fetchGitLabData('testuser', '2026-10-11', '2026-10-15');
 				expect(result).not.toBe(staleResult);
 				expect(global.fetch).toHaveBeenCalled();
 			} finally {
@@ -472,7 +472,7 @@ describe('GitLabHelper', () => {
 
 		it('should fetch fresh data when a matching cache entry has expired', async () => {
 			const cachedResult = { githubIssuesData: { items: [] }, githubPrsReviewData: { items: [] } };
-			const expectedKey = 'q2-https://gitlab.com/api/v4-testuser-2026-10-01-2026-10-05-noauth-noorg-nocommits-norepos';
+			const expectedKey = 'q2-https://gitlab.com/api/v4-testuser-2026-10-11-2026-10-15-noauth-noorg-nocommits-norepos';
 
 			helper.cache.data = cachedResult;
 			helper.cache.cacheKey = expectedKey;
@@ -743,7 +743,7 @@ describe('GitLabHelper', () => {
 	}
 
 	describe('fetchGitLabData date range', () => {
-		const range = ['2026-10-01', '2026-10-05'];
+		const range = ['2026-10-11', '2026-10-15'];
 		for (const [mode, org] of [
 			['group', 'g'],
 			['project', ''],
@@ -757,8 +757,8 @@ describe('GitLabHelper', () => {
 					const calls = requested.filter((u) => /\/(merge_requests|issues)\?/.test(u));
 					expect(calls.length).toBeGreaterThanOrEqual(2);
 					for (const url of calls) {
-						expect(url).toContain('updated_after=2026-10-01T00:00:00Z');
-						expect(url).toContain('created_before=2026-10-05T23:59:59Z');
+						expect(url).toContain('updated_after=2026-10-11T00:00:00Z');
+						expect(url).toContain('created_before=2026-10-15T23:59:59Z');
 						expect(url).not.toContain('created_after=');
 					}
 				} finally {
@@ -769,9 +769,9 @@ describe('GitLabHelper', () => {
 	});
 
 	describe('fetchGitLabData pagination', () => {
-		const range = ['2026-10-01', '2026-10-05'];
+		const range = ['2026-10-11', '2026-10-15'];
 		const oldItems = Array.from({ length: 100 }, (_, i) => ({ id: 1000 + i, iid: i + 1, created_at: '2026-09-01T00:00:00Z' }));
-		const newItem = { id: 5, iid: 500, created_at: '2026-10-02T00:00:00Z' };
+		const newItem = { id: 5, iid: 500, created_at: '2026-10-12T00:00:00Z' };
 
 		for (const [mode, org] of [
 			['group', 'g'],
