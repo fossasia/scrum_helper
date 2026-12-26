@@ -144,6 +144,18 @@ function resolveCacheTtlMs(cacheInput) {
 
 window.resolveCacheTtlMs = resolveCacheTtlMs;
 
+// An existing (not created in range) GitLab MR is kept when it is open, or when it was merged inside the range.
+// Open MRs are all kept: the API query already limits them with updated_after, and only the latest updated_at
+// is available, so an MR worked on in the range but updated again later must not be dropped (same as GitHub).
+function shouldIncludeExistingGitlabMR(item, startDateFilter, endDateFilter) {
+	if (item.state === 'opened') return true;
+	if (item.state !== 'merged' || !item.merged_at) return false;
+	const mergedDate = new Date(item.merged_at);
+	return mergedDate >= startDateFilter && mergedDate <= endDateFilter;
+}
+
+window.shouldIncludeExistingGitlabMR = shouldIncludeExistingGitlabMR;
+
 /**
  * Resolves the project name from the report item.
  * Returns the full repository name (org/repo).
@@ -2821,13 +2833,14 @@ function allIncluded(outputTarget = 'email') {
 					prAction = isNewPR ? 'Made PR' : 'Updated PR';
 					log(`[PR DEBUG] Including PR #${number} as ${prAction}`);
 				} else if (itemPlatform === 'gitlab') {
-					// For existing MRs (not new), they must be open AND have commits in the date range (if showCommits is enabled)
+					// For existing MRs (not new), keep open ones (with commits in range when show commits is on)
+					// and merged ones whose merged_at falls in the range (see shouldIncludeExistingGitlabMR)
 					if (!isNewPR) {
-						if (item.state !== 'opened') {
-							log(`[PR DEBUG] Skipping GitLab MR #${number} - existing MR but not open`);
+						if (!shouldIncludeExistingGitlabMR(item, startDateFilter, endDateFilter)) {
+							log(`[PR DEBUG] Skipping GitLab MR #${number} - existing MR neither open nor merged in range`);
 							continue;
 						}
-						if (showCommits && !hasCommitsInRange) {
+						if (item.state === 'opened' && showCommits && !hasCommitsInRange) {
 							log(`[PR DEBUG] Skipping GitLab MR #${number} - existing MR but no commits in date range`);
 							continue;
 						}
