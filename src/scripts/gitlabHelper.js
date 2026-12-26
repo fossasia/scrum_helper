@@ -154,13 +154,14 @@ async function fetchGitLabPages(url, headers) {
 		try {
 			res = await fetch(page === 1 ? url : `${url}&page=${page}`, { headers });
 		} catch (error) {
-			if (page > 1) error.incomplete = true;
+			error.incomplete = true;
 			throw error;
 		}
 		throwIfGitLabRateLimited(res);
 		if (!res.ok) {
-			if (page === 1) break;
-			// A later page failed: fail rather than return (and cache) a partial list
+			// Inaccessible on page 1 (403/404): skip this list
+			if (page === 1 && (res.status === 403 || res.status === 404)) break;
+			// Any other failure: fail rather than return (and cache) a partial list
 			const err = new Error(`Error fetching GitLab page ${page}: ${res.status} ${res.statusText}`);
 			err.incomplete = true;
 			throw err;
@@ -169,11 +170,10 @@ async function fetchGitLabPages(url, headers) {
 		try {
 			batch = await res.json();
 		} catch (error) {
-			if (page > 1) error.incomplete = true;
+			error.incomplete = true;
 			throw error;
 		}
 		if (!Array.isArray(batch)) {
-			if (page === 1) break;
 			const err = new Error(`Unexpected response for GitLab page ${page}`);
 			err.incomplete = true;
 			throw err;

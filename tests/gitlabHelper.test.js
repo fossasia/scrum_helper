@@ -800,6 +800,38 @@ describe('GitLabHelper', () => {
 			['group', 'g'],
 			['project', ''],
 		]) {
+			for (const [failure, page1] of [
+				['HTTP 500', () => Promise.resolve({ ok: false, status: 500, statusText: 'Server Error', headers: { get: () => null } })],
+				['a network error', () => Promise.reject(new TypeError('Failed to fetch'))],
+				['a non-array body', () => Promise.resolve({ ok: true, json: () => Promise.resolve({ message: 'oops' }), headers: { get: () => null } })],
+				['invalid JSON', () => Promise.resolve({ ok: true, json: () => Promise.reject(new SyntaxError('Unexpected token')), headers: { get: () => null } })],
+			]) {
+				it(`should reject as incomplete and not cache when page 1 fails with ${failure} (${mode} mode)`, async () => {
+					const originalFetch = global.fetch;
+					mockGitlab([], {
+						route: (url) => {
+							if (/\/(merge_requests|issues)\?/.test(url)) return page1();
+						},
+					});
+					const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+					const saveSpy = vi.spyOn(helper, 'saveToStorage');
+					try {
+						await expect(helper.fetchGitLabData('testuser', ...range, null, org)).rejects.toMatchObject({ incomplete: true });
+						expect(helper.cache.data).toBeNull();
+						expect(saveSpy).not.toHaveBeenCalled();
+					} finally {
+						global.fetch = originalFetch;
+						errSpy.mockRestore();
+						saveSpy.mockRestore();
+					}
+				});
+			}
+		}
+
+		for (const [mode, org] of [
+			['group', 'g'],
+			['project', ''],
+		]) {
 			it(`should reject and not cache when only the issues page 2 fails (${mode} mode)`, async () => {
 				const originalFetch = global.fetch;
 				mockGitlab([], {
