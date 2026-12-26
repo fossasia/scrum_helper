@@ -351,8 +351,9 @@ describe('GitLabHelper', () => {
 
 	describe('storage persistence', () => {
 		it('should save cache data and metadata to browser.storage.local', async () => {
+			const fixedTimestamp = Date.UTC(2024, 9, 9, 10, 33, 20);
 			helper.cache.cacheKey = 'user:rishi:2026-10-01';
-			helper.cache.timestamp = 1728470000000;
+			helper.cache.timestamp = fixedTimestamp;
 			const sampleData = { test: 'payload' };
 
 			await helper.saveToStorage(sampleData);
@@ -361,7 +362,7 @@ describe('GitLabHelper', () => {
 				gitlabCache: {
 					data: sampleData,
 					cacheKey: 'user:rishi:2026-10-01',
-					timestamp: 1728470000000,
+					timestamp: fixedTimestamp,
 				},
 			});
 		});
