@@ -864,7 +864,7 @@ describe('GitLabHelper', () => {
 			const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 			const saveSpy = vi.spyOn(helper, 'saveToStorage');
 			try {
-				await expect(helper.fetchGitLabData('testuser', ...range, null, '')).rejects.toThrow();
+				await expect(helper.fetchGitLabData('testuser', ...range, null, '')).rejects.toMatchObject({ incomplete: true });
 				const mrCalls = requested.filter((u) => /\/projects\/7\/merge_requests\?/.test(u));
 				expect(mrCalls.length).toBe(5);
 				expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('truncated to 500 items'));
