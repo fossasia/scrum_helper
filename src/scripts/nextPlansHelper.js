@@ -264,7 +264,7 @@
 	}
 
 	function isStaleLegacyCodebergKey(key, scope) {
-		if (!scope?.accounts?.codeberg || scope.accounts.codeberg.fingerprint !== 'noauth') return false;
+		if (!scope?.accounts?.codeberg) return false;
 		const cbIndex = key.indexOf('_cb:');
 		if (cbIndex === -1) return false;
 		const cbPart = key.slice(cbIndex + '_cb:'.length);
@@ -283,18 +283,86 @@
 		return userMatches && baseMatches;
 	}
 
-	function pruneRecord(name, fallbackMap, shouldRemove) {
+	function preserveNonCodebergLegacySelections(scope, shouldRemove) {
+		const stored = readStoredRecord('selectedIssues');
+		const entriesToCheck = new Map();
+		for (const [key, value] of Object.entries(stored)) {
+			if (shouldRemove(key) && key.includes('_cb:') && Array.isArray(value)) {
+				entriesToCheck.set(key, value);
+			}
+		}
+		for (const [key, value] of fallbackSelections.entries()) {
+			if (shouldRemove(key) && key.includes('_cb:') && Array.isArray(value)) {
+				entriesToCheck.set(key, value);
+			}
+		}
+		if (entriesToCheck.size === 0) return;
+
+		const preservedByProviderKey = new Map();
+		for (const ids of entriesToCheck.values()) {
+			for (const platform of ['github', 'gitlab']) {
+				if (!scope?.accounts?.[platform]) continue;
+				const platformIds = ids.filter((id) => getIssuePlatformFromSelectionId(id) === platform);
+				if (platformIds.length === 0) continue;
+				const providerKey = getProviderSelectionKey(scope, platform);
+				const hasExisting =
+					(fallbackSelections.has(providerKey) && Array.isArray(fallbackSelections.get(providerKey))) ||
+					(!invalidatedSelectionKeys.has(providerKey) && Array.isArray(stored[providerKey]));
+				if (hasExisting) continue;
+				if (!preservedByProviderKey.has(providerKey)) {
+					preservedByProviderKey.set(providerKey, []);
+				}
+				const target = preservedByProviderKey.get(providerKey);
+				const seen = new Set(target.map(String));
+				for (const id of platformIds) {
+					const str = String(id);
+					if (!seen.has(str)) {
+						seen.add(str);
+						target.push(id);
+					}
+				}
+			}
+		}
+
+		if (preservedByProviderKey.size === 0) return;
+		const updated = { ...stored };
+		for (const [providerKey, ids] of preservedByProviderKey.entries()) {
+			updated[providerKey] = ids;
+		}
+		try {
+			localStorage.setItem('selectedIssues', JSON.stringify(updated));
+			for (const providerKey of preservedByProviderKey.keys()) {
+				fallbackSelections.delete(providerKey);
+				invalidatedSelectionKeys.delete(providerKey);
+			}
+		} catch {
+			for (const [providerKey, ids] of preservedByProviderKey.entries()) {
+				invalidatedSelectionKeys.delete(providerKey);
+				rememberFallback(fallbackSelections, providerKey, ids, maxSelectionEntries);
+			}
+		}
+	}
+
+	function pruneRecord(name, fallbackMap, invalidatedKeys, shouldRemove) {
+		const prunedKeys = new Set();
 		for (const key of Array.from(fallbackMap.keys())) {
-			if (shouldRemove(key)) fallbackMap.delete(key);
+			if (shouldRemove(key)) {
+				fallbackMap.delete(key);
+				prunedKeys.add(key);
+			}
 		}
 		const stored = readStoredRecord(name);
 		const keys = Object.keys(stored);
-		if (keys.length === 0) return;
+		if (keys.length === 0) {
+			for (const key of prunedKeys) invalidatedKeys.delete(key);
+			return;
+		}
 		const kept = {};
 		let changed = false;
 		for (const key of keys) {
 			if (shouldRemove(key)) {
 				changed = true;
+				prunedKeys.add(key);
 			} else {
 				kept[key] = stored[key];
 			}
@@ -302,18 +370,25 @@
 		if (!changed) return;
 		try {
 			localStorage.setItem(name, JSON.stringify(kept));
-		} catch {}
+			for (const key of prunedKeys) invalidatedKeys.delete(key);
+		} catch {
+			for (const key of prunedKeys) invalidatedKeys.add(key);
+		}
 	}
 
 	function pruneStaleCredentialState(scope) {
 		const shouldRemove = (key) => hasStaleCredential(key, scope) || isStaleLegacyCodebergKey(key, scope);
-		pruneRecord('nextPlansCache', fallbackIssues, shouldRemove);
-		pruneRecord('selectedIssues', fallbackSelections, shouldRemove);
+		preserveNonCodebergLegacySelections(scope, shouldRemove);
+		pruneRecord('nextPlansCache', fallbackIssues, invalidatedCacheKeys, shouldRemove);
+		pruneRecord('selectedIssues', fallbackSelections, invalidatedSelectionKeys, shouldRemove);
 	}
 
 	const maxSavedScopes = 20;
+	const maxSelectionEntries = maxSavedScopes * 4;
 	const fallbackIssues = new Map();
 	const fallbackSelections = new Map();
+	const invalidatedCacheKeys = new Set();
+	const invalidatedSelectionKeys = new Set();
 
 	function readStoredRecord(name) {
 		try {
@@ -324,10 +399,10 @@
 		}
 	}
 
-	function rememberFallback(records, key, value) {
+	function rememberFallback(records, key, value, maxEntries = maxSavedScopes) {
 		records.delete(key);
 		records.set(key, value);
-		while (records.size > maxSavedScopes) records.delete(records.keys().next().value);
+		while (records.size > maxEntries) records.delete(records.keys().next().value);
 	}
 
 	// 3. Cache management
@@ -346,14 +421,20 @@
 		try {
 			localStorage.setItem('nextPlansCache', JSON.stringify(cache));
 			fallbackIssues.delete(key);
+			invalidatedCacheKeys.delete(key);
 		} catch {
+			invalidatedCacheKeys.delete(key);
 			rememberFallback(fallbackIssues, key, entry);
 		}
 	}
 
 	function getCachedIssues(scope) {
 		const key = getCacheKey(scope);
-		const cached = fallbackIssues.get(key) || readStoredRecord('nextPlansCache')[key];
+		const cached = fallbackIssues.has(key)
+			? fallbackIssues.get(key)
+			: invalidatedCacheKeys.has(key)
+				? undefined
+				: readStoredRecord('nextPlansCache')[key];
 		return cached && Date.now() - cached.timestamp < (cached.ttl ?? 300000) ? cached.issues : null;
 	}
 
@@ -374,7 +455,6 @@
 			updatedKeys.add(providerKey);
 		}
 		const previous = Object.entries(readStoredRecord('selectedIssues')).filter(([oldKey]) => !updatedKeys.has(oldKey));
-		const maxSelectionEntries = maxSavedScopes * 4;
 		const selections = Object.fromEntries([
 			...updates,
 			...previous.slice(0, Math.max(0, maxSelectionEntries - updates.length)),
@@ -383,13 +463,21 @@
 			localStorage.setItem('selectedIssues', JSON.stringify(selections));
 			for (const [updatedKey] of updates) {
 				fallbackSelections.delete(updatedKey);
+				invalidatedSelectionKeys.delete(updatedKey);
 			}
-			if (legacyKey) fallbackSelections.delete(legacyKey);
+			if (legacyKey) {
+				fallbackSelections.delete(legacyKey);
+				invalidatedSelectionKeys.delete(legacyKey);
+			}
 		} catch {
 			for (const [updatedKey, value] of updates) {
-				rememberFallback(fallbackSelections, updatedKey, value);
+				invalidatedSelectionKeys.delete(updatedKey);
+				rememberFallback(fallbackSelections, updatedKey, value, maxSelectionEntries);
 			}
-			if (legacyKey) fallbackSelections.delete(legacyKey);
+			if (legacyKey) {
+				fallbackSelections.delete(legacyKey);
+				invalidatedSelectionKeys.delete(legacyKey);
+			}
 		}
 	}
 
@@ -404,6 +492,7 @@
 		const readEntry = (entryKey) => {
 			if (!entryKey) return undefined;
 			if (fallbackSelections.has(entryKey)) return fallbackSelections.get(entryKey);
+			if (invalidatedSelectionKeys.has(entryKey)) return undefined;
 			if (Object.hasOwn(stored, entryKey)) return stored[entryKey];
 			return undefined;
 		};
@@ -715,7 +804,11 @@
 		}
 
 		const key = getCacheKey(scope);
-		const cached = fallbackIssues.get(key) || readStoredRecord('nextPlansCache')[key];
+		const cached = fallbackIssues.has(key)
+			? fallbackIssues.get(key)
+			: invalidatedCacheKeys.has(key)
+				? undefined
+				: readStoredRecord('nextPlansCache')[key];
 		const issues = cached?.issues || [];
 
 		// Map selectedIds to full issue objects
