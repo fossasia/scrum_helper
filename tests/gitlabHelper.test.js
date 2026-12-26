@@ -883,6 +883,31 @@ describe('GitLabHelper', () => {
 			}
 		});
 
+		it('should skip a project whose page 1 returns 404 and still cache the report (project mode)', async () => {
+			const originalFetch = global.fetch;
+			mockGitlab([], {
+				projects: [
+					{ id: 7, path_with_namespace: 'g/p', web_url: 'https://gitlab.com/g/p' },
+					{ id: 8, path_with_namespace: 'g/q', web_url: 'https://gitlab.com/g/q' },
+				],
+				route: (url) => {
+					if (url.includes('/projects/7/')) return Promise.resolve({ ok: false, status: 404, statusText: 'Not Found', headers: { get: () => null } });
+					if (/\/(merge_requests|issues)\?/.test(url)) return ok([newItem]);
+				},
+			});
+			const saveSpy = vi.spyOn(helper, 'saveToStorage');
+			try {
+				const data = await helper.fetchGitLabData('testuser', ...range, null, '');
+				expect(data.issues.map((i) => i.id)).toContain(5);
+				expect(data.mergeRequests.map((i) => i.id)).toContain(5);
+				expect(helper.cache.data).not.toBeNull();
+				expect(saveSpy).toHaveBeenCalled();
+			} finally {
+				global.fetch = originalFetch;
+				saveSpy.mockRestore();
+			}
+		});
+
 		it('should stop after a bounded number of pages and not cache a truncated list', async () => {
 			const originalFetch = global.fetch;
 			const requested = [];
