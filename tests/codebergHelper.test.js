@@ -922,9 +922,11 @@ describe('CodebergHelper', () => {
 				json: async () => mockIssues,
 			});
 
-			// Seed legacy selection with bare ID
-			const scopeKey = 'codeberg_all_cb:testuser@';
-			localStorage.setItem('selectedIssues', JSON.stringify({ [scopeKey]: ['202'] }));
+			// Seed legacy selection with bare ID for the active Codeberg scope
+			await window.loadAssignedIssues();
+			const cacheKeys = Object.keys(JSON.parse(localStorage.getItem('nextPlansCache')));
+			expect(cacheKeys).toHaveLength(1);
+			localStorage.setItem('selectedIssues', JSON.stringify({ [cacheKeys[0]]: ['202'] }));
 
 			await window.loadAssignedIssues();
 
@@ -934,6 +936,113 @@ describe('CodebergHelper', () => {
 			const reportIssues = await window.getNextPlansForReport();
 			expect(reportIssues).toHaveLength(1);
 			expect(reportIssues[0].id).toBe(202);
+		});
+
+		it('refetches and drops previous selections when Codeberg token is replaced for the same account', async () => {
+			browser.storage.local.get.mockResolvedValue({
+				selectedPlatforms: ['codeberg'],
+				codebergUsername: 'userA',
+				codebergToken: 'token-one',
+				codebergApiBaseUrl: 'https://codeberg.org/api/v1',
+			});
+
+			global.fetch = vi
+				.fn()
+				.mockResolvedValueOnce({
+					ok: true,
+					json: async () => [
+						{
+							id: 11,
+							number: 11,
+							title: 'Token One Issue',
+							html_url: 'https://codeberg.org/org/repo/issues/11',
+							state: 'open',
+							assignee: { login: 'userA' },
+							repository: { full_name: 'org/repo' },
+						},
+					],
+				})
+				.mockResolvedValueOnce({
+					ok: true,
+					json: async () => [
+						{
+							id: 22,
+							number: 22,
+							title: 'Token Two Issue',
+							html_url: 'https://codeberg.org/org/repo/issues/22',
+							state: 'open',
+							assignee: { login: 'userA' },
+							repository: { full_name: 'org/repo' },
+						},
+					],
+				});
+
+			await window.loadAssignedIssues();
+			const firstCheckbox = document.querySelector('.issue-item-checkbox');
+			firstCheckbox.checked = true;
+			firstCheckbox.dispatchEvent(new Event('change'));
+			expect(await window.getNextPlansForReport()).toHaveLength(1);
+
+			browser.storage.local.get.mockResolvedValue({
+				selectedPlatforms: ['codeberg'],
+				codebergUsername: 'userA',
+				codebergToken: 'token-two',
+				codebergApiBaseUrl: 'https://codeberg.org/api/v1',
+			});
+
+			await window.loadAssignedIssues();
+			expect(global.fetch).toHaveBeenCalledTimes(2);
+			expect(global.fetch.mock.calls[1][1].headers.Authorization).toBe('token token-two');
+			expect(document.querySelector('.issue-checkbox-label span').textContent).toContain('Token Two Issue');
+			expect(document.querySelector('.issue-item-checkbox').checked).toBe(false);
+			expect(await window.getNextPlansForReport()).toEqual([]);
+		});
+
+		it('hides and clears the picker and drops selected issues when Codeberg token is cleared', async () => {
+			browser.storage.local.get.mockResolvedValue({
+				selectedPlatforms: ['codeberg'],
+				codebergUsername: 'userA',
+				codebergToken: 'token-one',
+				codebergApiBaseUrl: 'https://codeberg.org/api/v1',
+			});
+
+			global.fetch = vi.fn().mockResolvedValueOnce({
+				ok: true,
+				json: async () => [
+					{
+						id: 11,
+						number: 11,
+						title: 'Token One Issue',
+						html_url: 'https://codeberg.org/org/repo/issues/11',
+						state: 'open',
+						assignee: { login: 'userA' },
+						repository: { full_name: 'org/repo' },
+					},
+				],
+			});
+
+			await window.loadAssignedIssues();
+			const checkbox = document.querySelector('.issue-item-checkbox');
+			checkbox.checked = true;
+			checkbox.dispatchEvent(new Event('change'));
+			expect(await window.getNextPlansForReport()).toHaveLength(1);
+
+			browser.storage.local.get.mockResolvedValue({
+				selectedPlatforms: ['codeberg'],
+				codebergUsername: 'userA',
+				codebergToken: '',
+				codebergApiBaseUrl: 'https://codeberg.org/api/v1',
+			});
+
+			expect(await window.getNextPlansForReport()).toEqual([]);
+
+			await window.loadAssignedIssues();
+			expect(global.fetch).toHaveBeenCalledTimes(1);
+			const selector = document.getElementById('assignedIssuesSelector');
+			expect(selector.style.display).toBe('none');
+			expect(selector.classList.contains('hidden')).toBe(true);
+			expect(selector.textContent).toBe('');
+			expect(await window.getNextPlansForReport()).toEqual([]);
 		});
 
 		it('scopes cache key to Codeberg username and instance URL to avoid stale cache across accounts', async () => {
@@ -994,6 +1103,158 @@ describe('CodebergHelper', () => {
 
 			const itemSpan = document.querySelector('.issue-checkbox-label span');
 			expect(itemSpan.textContent).toContain('UserB Issue');
+		});
+
+		it('falls back to legacy platformUsername when platform and codebergUsername are absent for Codeberg-only scope', async () => {
+			browser.storage.local.get.mockResolvedValue({
+				selectedPlatforms: ['codeberg'],
+				platformUsername: 'legacyUser',
+				codebergToken: 'valid-token',
+				codebergApiBaseUrl: 'https://codeberg.org/api/v1',
+			});
+
+			global.fetch = vi.fn().mockResolvedValue({
+				ok: true,
+				json: async () => [
+					{
+						id: 77,
+						number: 77,
+						title: 'Legacy User Issue',
+						html_url: 'https://codeberg.org/org/repo/issues/77',
+						state: 'open',
+						assignee: { login: 'legacyUser' },
+						repository: { full_name: 'org/repo' },
+					},
+				],
+			});
+
+			await window.loadAssignedIssues();
+			const checkbox = document.querySelector('.issue-item-checkbox');
+			expect(checkbox).not.toBeNull();
+			expect(checkbox.dataset.issueId).toBe('codeberg:77');
+			expect(document.querySelector('.issue-checkbox-label span').textContent).toContain('Legacy User Issue');
+		});
+
+		it('discards legacy _cb: Codeberg selections instead of migrating them into replacement credentials', async () => {
+			const legacyKey = 'codeberg_all_cb:usera@https://codeberg.org/api/v1';
+			localStorage.setItem('selectedIssues', JSON.stringify({ [legacyKey]: ['codeberg:42'] }));
+
+			browser.storage.local.get.mockResolvedValue({
+				selectedPlatforms: ['codeberg'],
+				codebergUsername: 'userA',
+				codebergToken: 'replacement-token',
+				codebergApiBaseUrl: 'https://codeberg.org/api/v1',
+			});
+
+			global.fetch = vi.fn().mockResolvedValue({
+				ok: true,
+				json: async () => [
+					{
+						id: 42,
+						number: 42,
+						title: 'Replacement Token Issue',
+						html_url: 'https://codeberg.org/org/repo/issues/42',
+						state: 'open',
+						assignee: { login: 'userA' },
+						repository: { full_name: 'org/repo' },
+					},
+				],
+			});
+
+			await window.loadAssignedIssues();
+
+			const checkbox = document.querySelector('.issue-item-checkbox');
+			expect(checkbox).not.toBeNull();
+			expect(checkbox.checked).toBe(false);
+			expect(await window.getNextPlansForReport()).toEqual([]);
+
+			const storedSelections = JSON.parse(localStorage.getItem('selectedIssues'));
+			expect(storedSelections[legacyKey]).toBeUndefined();
+		});
+
+		it('preserves GitHub selections before deleting a legacy mixed-provider _cb: record', async () => {
+			const legacyMixedKey = 'codeberg_github_all_cb:usera@https://codeberg.org/api/v1';
+			localStorage.setItem(
+				'selectedIssues',
+				JSON.stringify({ [legacyMixedKey]: ['github:10', 'codeberg:42'] }),
+			);
+
+			browser.storage.local.get.mockResolvedValue({
+				selectedPlatforms: ['github', 'codeberg'],
+				githubUsername: 'octocat',
+				githubToken: 'gh-token',
+				codebergUsername: 'userA',
+				codebergToken: '',
+				codebergApiBaseUrl: 'https://codeberg.org/api/v1',
+			});
+
+			global.fetch = vi.fn().mockResolvedValue({
+				ok: true,
+				json: async () => ({
+					items: [
+						{
+							id: 10,
+							number: 10,
+							title: 'Keep GitHub Issue',
+							html_url: 'https://github.com/org/repo/issues/10',
+							state: 'open',
+							repository_url: 'https://api.github.com/repos/org/repo',
+						},
+					],
+				}),
+			});
+
+			await window.loadAssignedIssues();
+
+			const storedSelections = JSON.parse(localStorage.getItem('selectedIssues'));
+			expect(storedSelections[legacyMixedKey]).toBeUndefined();
+			const preservedGhEntry = Object.entries(storedSelections).find(([k]) => k.startsWith('provider_github_'));
+			expect(preservedGhEntry?.[1]).toEqual(['github:10']);
+		});
+
+		it('retains invalidation in memory when storage write fails during pruning', async () => {
+			const storage = {
+				selectedPlatforms: ['codeberg'],
+				codebergUsername: 'userA',
+				codebergToken: 'token-1',
+				codebergApiBaseUrl: 'https://codeberg.org/api/v1',
+			};
+			browser.storage.local.get.mockImplementation(async () => ({ ...storage }));
+
+			global.fetch = vi.fn().mockResolvedValue({
+				ok: true,
+				json: async () => [
+					{
+						id: 99,
+						number: 99,
+						title: 'Cached Token Issue',
+						html_url: 'https://codeberg.org/org/repo/issues/99',
+						state: 'open',
+						assignee: { login: 'userA' },
+						repository: { full_name: 'org/repo' },
+					},
+				],
+			});
+
+			await window.loadAssignedIssues();
+			const checkbox = document.querySelector('.issue-item-checkbox');
+			checkbox.checked = true;
+			checkbox.dispatchEvent(new Event('change'));
+			expect((await window.getNextPlansForReport()).map((issue) => issue.id)).toEqual([99]);
+
+			const setItemSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+				throw new Error('QuotaExceededError');
+			});
+			try {
+				storage.codebergToken = '';
+				expect(await window.getNextPlansForReport()).toEqual([]);
+
+				// Restoring the original token must not resurrect invalidated stored state.
+				storage.codebergToken = 'token-1';
+				expect(await window.getNextPlansForReport()).toEqual([]);
+			} finally {
+				setItemSpy.mockRestore();
+			}
 		});
 	});
 });
