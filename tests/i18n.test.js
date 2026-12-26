@@ -7,6 +7,9 @@ describe('i18n Localization Integrity', () => {
 	const enPath = path.join(localesDir, 'en', 'messages.json');
 	const enMessages = JSON.parse(fs.readFileSync(enPath, 'utf8'));
 	const enKeys = Object.keys(enMessages);
+	const popupPath = path.resolve(__dirname, '../src/popup.html');
+	const popupHtml = fs.readFileSync(popupPath, 'utf8');
+	const popupTranslationAttributes = ['data-i18n', 'data-i18n-title', 'data-i18n-placeholder'];
 
 	const availableLocales = fs
 		.readdirSync(localesDir)
@@ -19,6 +22,19 @@ describe('i18n Localization Integrity', () => {
 			expect(typeof enMessages[key].message).toBe('string');
 			expect(enMessages[key].message.trim().length).toBeGreaterThan(0);
 		}
+	});
+
+	it('popup translation attributes reference keys in the English locale', () => {
+		const references = popupTranslationAttributes.flatMap((attribute) => {
+			const pattern = new RegExp(`\\b${attribute}\\s*=\\s*["']([^"']*)["']`, 'g');
+			return [...popupHtml.matchAll(pattern)].map(([, key]) => ({ attribute, key }));
+		});
+		const missingReferences = references.filter(({ key }) => !Object.hasOwn(enMessages, key));
+		const errorMessage = missingReferences
+			.map(({ attribute, key }) => `${attribute}="${key}" is missing from en/messages.json`)
+			.join('\n');
+
+		expect(missingReferences, errorMessage).toEqual([]);
 	});
 
 	for (const locale of availableLocales) {
