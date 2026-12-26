@@ -424,7 +424,7 @@ describe('GitLabHelper', () => {
 	describe('fetchGitLabData caching behavior', () => {
 		it('should return in-memory cached data immediately when cacheKey and TTL match', async () => {
 			const cachedResult = { githubIssuesData: { items: [] }, githubPrsReviewData: { items: [] } };
-			const expectedKey = 'https://gitlab.com/api/v4-testuser-2026-10-01-2026-10-05-noauth-noorg-nocommits-norepos';
+			const expectedKey = 'q2-https://gitlab.com/api/v4-testuser-2026-10-01-2026-10-05-noauth-noorg-nocommits-norepos';
 
 			helper.cache.data = cachedResult;
 			helper.cache.cacheKey = expectedKey;
@@ -440,9 +440,38 @@ describe('GitLabHelper', () => {
 			expect(data).toBe(cachedResult);
 		});
 
+		it('should not reuse a fresh cache stored under a key from before the query version marker', async () => {
+			const legacyKey = 'https://gitlab.com/api/v4-testuser-2026-10-01-2026-10-05-noauth-noorg-nocommits-norepos';
+			const staleResult = { stale: 'old-query-result' };
+
+			browser.storage.local.get.mockImplementation(async (keys) => {
+				if (keys.includes('gitlabCache')) {
+					return { gitlabCache: { data: staleResult, cacheKey: legacyKey, timestamp: Date.now() } };
+				}
+				return { showCommits: false, useRepoFilter: false };
+			});
+
+			const originalFetch = global.fetch;
+			global.fetch = vi.fn().mockImplementation((url) =>
+				Promise.resolve({
+					ok: true,
+					json: () => Promise.resolve(url.includes('/users?username=') ? [{ id: 1, username: 'testuser' }] : []),
+					headers: { get: () => null },
+				}),
+			);
+
+			try {
+				const result = await helper.fetchGitLabData('testuser', '2026-10-01', '2026-10-05');
+				expect(result).not.toBe(staleResult);
+				expect(global.fetch).toHaveBeenCalled();
+			} finally {
+				global.fetch = originalFetch;
+			}
+		});
+
 		it('should fetch fresh data when a matching cache entry has expired', async () => {
 			const cachedResult = { githubIssuesData: { items: [] }, githubPrsReviewData: { items: [] } };
-			const expectedKey = 'https://gitlab.com/api/v4-testuser-2026-10-01-2026-10-05-noauth-noorg-nocommits-norepos';
+			const expectedKey = 'q2-https://gitlab.com/api/v4-testuser-2026-10-01-2026-10-05-noauth-noorg-nocommits-norepos';
 
 			helper.cache.data = cachedResult;
 			helper.cache.cacheKey = expectedKey;

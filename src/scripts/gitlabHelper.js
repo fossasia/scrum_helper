@@ -1,5 +1,7 @@
 // GitLab API Helper for Scrum Helper Extension
 const DEFAULT_GITLAB_API_BASE_URL = 'https://gitlab.com/api/v4';
+// Bump when the query semantics change, so results cached (even in storage) by an older version are not reused
+const GITLAB_QUERY_VERSION = 'q2';
 
 function parseGitlabGroups(groupStr) {
 	if (!groupStr) return [];
@@ -282,7 +284,7 @@ class GitLabHelper {
 			repoMarker = `repos-${repoNames}`;
 		}
 
-		const cacheKey = `${this.baseUrl}-${username}-${startDate}-${endDate}-${tokenMarker}-${orgMarker}-${commitMarker}-${repoMarker}`;
+		const cacheKey = `${GITLAB_QUERY_VERSION}-${this.baseUrl}-${username}-${startDate}-${endDate}-${tokenMarker}-${orgMarker}-${commitMarker}-${repoMarker}`;
 
 		// Check if we need to load from storage
 		if (!this.cache.data && !this.cache.fetching) {
