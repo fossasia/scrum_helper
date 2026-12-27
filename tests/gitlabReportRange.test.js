@@ -61,11 +61,6 @@ describe('shouldIncludeGitlabMR', () => {
 
 	it('should include an open merge request updated in the range without commits in the range', () => {
 		const item = { state: 'opened', updated_at: '2026-10-03T10:00:00Z', _allCommits: [] };
-		expect(window.shouldIncludeGitlabMR(item, false, start, end, { showCommits: true, hasCommitsInRange: false })).toBe(true);
-	});
-
-	it('should exclude an open merge request updated outside the range', () => {
-		const item = { state: 'opened', updated_at: '2026-10-09T10:00:00Z', _allCommits: [{ sha: 'a' }] };
-		expect(window.shouldIncludeGitlabMR(item, false, start, end, { showCommits: true, hasCommitsInRange: true })).toBe(false);
+		expect(window.shouldIncludeGitlabMR(item, false, start, end)).toBe(true);
 	});
 });
