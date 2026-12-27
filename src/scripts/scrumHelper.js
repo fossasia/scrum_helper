@@ -425,6 +425,8 @@ function allIncluded(outputTarget = 'email') {
 	let scrumSubject = null;
 	let startingDate = '';
 	let endingDate = '';
+	let githubBounds;
+	let utcBounds;
 	let platformUsernameLocal = '';
 	const platformUsernames = {
 		github: '',
@@ -694,6 +696,11 @@ function allIncluded(outputTarget = 'email') {
 					}
 				}
 
+				// Resolve local preset boundaries separately: the UTC offset can change during the report.
+				// Custom dates and other platforms keep their existing UTC boundaries.
+				utcBounds = reportBounds('Z');
+				githubBounds = yesterdayContribution || weeklyContribution ? reportBounds('') : utcBounds;
+
 				activePlatforms = Array.isArray(items.selectedPlatforms) ? items.selectedPlatforms : platform ? [platform] : [];
 
 				if (activePlatforms.length === 0) {
@@ -923,6 +930,13 @@ function allIncluded(outputTarget = 'email') {
 		return formatLocalDate(today);
 	}
 
+	function reportBounds(zone) {
+		return {
+			start: new Date(startingDate + 'T00:00:00' + zone),
+			end: new Date(endingDate + 'T23:59:59' + zone),
+		};
+	}
+
 	// Global cache object
 	const githubCache = {
 		data: null,
@@ -1072,7 +1086,10 @@ function allIncluded(outputTarget = 'email') {
 			.filter((s) => s && s !== 'all')
 			.sort()
 			.join(',');
-		const cacheKey = `${platformUsernameLocal}-${startingDate}-${endingDate}-${normalizedOrg || 'all'}-${commitMarker}-${repoMarker}`;
+		const useLocalDates = yesterdayContribution || weeklyContribution;
+		const searchStart = useLocalDates ? githubBounds.start.toISOString().replace('.000Z', 'Z') : startingDate;
+		const searchEnd = useLocalDates ? githubBounds.end.toISOString().replace('.000Z', 'Z') : endingDate;
+		const cacheKey = `${platformUsernameLocal}-${searchStart}-${searchEnd}-${normalizedOrg || 'all'}-${commitMarker}-${repoMarker}`;
 
 		log('Fetching Github data:', {
 			username: platformUsernameLocal,
@@ -1247,8 +1264,8 @@ function allIncluded(outputTarget = 'email') {
 			}
 
 			const [issuesRes, prRes, userRes] = await Promise.all([
-				githubFetchIssues(platformUsernameLocal, githubToken, startingDate, endingDate, orgName, repoQueries),
-				githubFetchReviews(platformUsernameLocal, githubToken, startingDate, endingDate, orgName, repoQueries),
+				githubFetchIssues(platformUsernameLocal, githubToken, searchStart, searchEnd, orgName, repoQueries),
+				githubFetchReviews(platformUsernameLocal, githubToken, searchStart, searchEnd, orgName, repoQueries),
 				userCheckRes, // Reuse the already validated user response
 			]);
 
@@ -1381,7 +1398,7 @@ function allIncluded(outputTarget = 'email') {
 				// Fetch commits for open PRs (batch) if showCommits is enabled
 				if (openPRs.length && showCommits) {
 					try {
-						const commitMap = await fetchCommitsForOpenPRs(openPRs, githubToken, startingDate, endingDate, 'github');
+						const commitMap = await fetchCommitsForOpenPRs(openPRs, githubToken, searchStart, searchEnd, 'github');
 						log('Commit map returned from fetchCommitsForOpenPRs:', commitMap);
 						// Attach commits to PR objects
 						openPRs.forEach((pr) => {
@@ -2250,10 +2267,6 @@ function allIncluded(outputTarget = 'email') {
 
 		const startDate = startingDate;
 		const endDate = endingDate;
-		const startDateTime = new Date(startDate + 'T00:00:00Z');
-		const endDateTime = new Date(endDate + 'T23:59:59Z');
-
-		log('Filtering PR reviews by date range:', { startDate, endDate, startDateTime, endDateTime });
 
 		let filteredItems = items;
 		const ghItems = items.filter((i) => (i._platform || platform) === 'github');
@@ -2272,7 +2285,7 @@ function allIncluded(outputTarget = 'email') {
 							if (!review.user || !ghUser || review.user.login.toLowerCase() !== ghUser.toLowerCase()) return false;
 							if (!review.submitted_at) return false;
 							const submittedDate = new Date(review.submitted_at);
-							return submittedDate >= startDateTime && submittedDate <= endDateTime;
+							return submittedDate >= githubBounds.start && submittedDate <= githubBounds.end;
 						});
 
 						return { item, keep: hasValidReview };
@@ -2319,6 +2332,7 @@ function allIncluded(outputTarget = 'email') {
 			if (isAuthoredByUser || !item.pull_request) continue;
 
 			// Check if the PR was actually reviewed/commented on within the date range
+			const { start: startDateTime, end: endDateTime } = itemPlatform === 'github' ? githubBounds : utcBounds;
 			const itemDate = new Date(item.updated_at || item.created_at);
 			log(`PR #${item.number} - itemDate: ${itemDate}, startDateTime: ${startDateTime}, endDateTime: ${endDateTime}`);
 			if (itemDate < startDateTime || itemDate > endDateTime) {
@@ -2348,8 +2362,8 @@ function allIncluded(outputTarget = 'email') {
 				// For yesterday filter, only include PRs that were either:
 				// 1. Created yesterday, OR
 				// 2. Updated yesterday AND the user actually commented yesterday
-				const yesterday = new Date(startDate + 'T00:00:00Z');
-				const today = new Date(endDate + 'T23:59:59Z');
+				const yesterday = startDateTime;
+				const today = endDateTime;
 
 				const wasCreatedYesterday = createdDate >= yesterday && createdDate <= today;
 				const wasUpdatedYesterday = itemDate >= yesterday && itemDate <= today;
@@ -2498,9 +2512,6 @@ function allIncluded(outputTarget = 'email') {
 		let useMergedStatus = false;
 		let fallbackToSimple = false;
 
-		const startDateFilter = new Date(startingDate + 'T00:00:00Z');
-		const endDateFilter = new Date(endingDate + 'T23:59:59Z');
-
 		useMergedStatus = true;
 
 		const prsToCheck = [];
@@ -2636,6 +2647,7 @@ function allIncluded(outputTarget = 'email') {
 			}
 
 			log('[SCRUM-DEBUG] isMR:', isMR, 'platform:', itemPlatform, 'item:', item);
+			const { start: startDateFilter, end: endDateFilter } = itemPlatform === 'github' ? githubBounds : utcBounds;
 			const html_url = item.html_url;
 			const repository_url = item.repository_url;
 			const project = getProjectName(item, itemPlatform) || 'unknown';
