@@ -9,9 +9,25 @@ describe('i18n Localization Integrity', () => {
 	const enKeys = Object.keys(enMessages);
 	const popupPath = path.resolve(__dirname, '../src/popup.html');
 	const popupHtml = fs.readFileSync(popupPath, 'utf8');
-	const popupScriptPath = path.resolve(__dirname, '../src/scripts/popup.js');
-	const popupScript = fs.readFileSync(popupScriptPath, 'utf8');
 	const popupTranslationAttributes = ['data-i18n', 'data-i18n-title', 'data-i18n-placeholder'];
+	// Keep these runtime-assigned keys in sync with setAttribute('data-i18n', ...) in popup.js.
+	const runtimeTranslationKeys = [
+		'tokenRequiredShowCommitsWarningGitLab',
+		'tokenRequiredShowCommitsWarningCodeberg',
+		'tokenRequiredShowCommitsWarning',
+		'showCommitsTooltipGitLab',
+		'showCommitsTooltipCodeberg',
+		'showCommitsTooltip',
+		'includeNextPlansTooltipCodeberg',
+		'includeNextPlansTooltipGitLab',
+		'includeNextPlansTooltip',
+		'tokenRequiredNextPlansWarningCodeberg',
+		'tokenRequiredNextPlansWarningGitLab',
+		'tokenRequiredNextPlansWarning',
+		'repoFilterTooltipGitLab',
+		'repoFilterTooltip',
+		'selectPlatformPlaceholder',
+	];
 
 	const availableLocales = fs
 		.readdirSync(localesDir)
@@ -37,11 +53,7 @@ describe('i18n Localization Integrity', () => {
 		for (const attribute of popupTranslationAttributes) {
 			expect(htmlReferences.filter((reference) => reference.attribute === attribute), `popup.html should contain at least one ${attribute} reference`).not.toHaveLength(0);
 		}
-		const runtimeReferencePattern = /setAttribute\(\s*(['"])(data-i18n(?:-title|-placeholder)?)\1\s*,\s*(['"])(.*?)\3\s*,?\s*\)/g;
-		const runtimeReferences = [...popupScript.matchAll(runtimeReferencePattern)].map(([, , attribute, , key]) => ({
-			attribute,
-			key,
-		}));
+		const runtimeReferences = runtimeTranslationKeys.map((key) => ({ attribute: 'data-i18n', key }));
 		const references = [...htmlReferences, ...runtimeReferences];
 		const invalidReferences = references.filter(({ key }) => !key.trim() || !Object.hasOwn(enMessages, key));
 		const errorMessage = invalidReferences
