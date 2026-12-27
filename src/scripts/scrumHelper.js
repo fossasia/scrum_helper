@@ -2835,11 +2835,12 @@ function allIncluded(outputTarget = 'email') {
 					prAction = isNewPR ? 'Made PR' : 'Updated PR';
 					log(`[PR DEBUG] Including PR #${number} as ${prAction}`);
 				} else if (itemPlatform === 'gitlab') {
-					// For existing MRs (not new), keep open ones (with commits in range when show commits is on)
-					// and merged ones whose merged_at falls in the range (see shouldIncludeExistingGitlabMR)
+					// For existing MRs (not new), keep those whose updated_at falls in the range, or merged ones
+					// whose merged_at falls in the range (see shouldIncludeExistingGitlabMR). Open MRs must also
+					// have commits in range when show commits is on.
 					if (!isNewPR) {
 						if (!shouldIncludeExistingGitlabMR(item, startDateFilter, endDateFilter)) {
-							log(`[PR DEBUG] Skipping GitLab MR #${number} - existing MR neither open nor merged in range`);
+							log(`[PR DEBUG] Skipping GitLab MR #${number} - existing MR neither updated nor merged in range`);
 							continue;
 						}
 						if (item.state === 'opened' && showCommits && !hasCommitsInRange) {
