@@ -54,3 +54,18 @@ describe('shouldIncludeExistingGitlabMR', () => {
 		expect(window.shouldIncludeExistingGitlabMR(mr('closed', null), start, end)).toBe(false);
 	});
 });
+
+describe('shouldIncludeGitlabMR', () => {
+	const start = new Date('2026-10-01T00:00:00Z');
+	const end = new Date('2026-10-05T23:59:59.999Z');
+
+	it('should include an open merge request updated in the range without commits in the range', () => {
+		const item = { state: 'opened', updated_at: '2026-10-03T10:00:00Z', _allCommits: [] };
+		expect(window.shouldIncludeGitlabMR(item, false, start, end, { showCommits: true, hasCommitsInRange: false })).toBe(true);
+	});
+
+	it('should exclude an open merge request updated outside the range', () => {
+		const item = { state: 'opened', updated_at: '2026-10-09T10:00:00Z', _allCommits: [{ sha: 'a' }] };
+		expect(window.shouldIncludeGitlabMR(item, false, start, end, { showCommits: true, hasCommitsInRange: true })).toBe(false);
+	});
+});

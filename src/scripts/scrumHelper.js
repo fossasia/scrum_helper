@@ -158,6 +158,14 @@ function shouldIncludeExistingGitlabMR(item, startDateFilter, endDateFilter) {
 
 window.shouldIncludeExistingGitlabMR = shouldIncludeExistingGitlabMR;
 
+// Decides whether a GitLab MR is reported. A new MR is always kept. An existing one must be updated or merged in
+// the range; commits in the range are not required, even when show commits is on.
+function shouldIncludeGitlabMR(item, isNewPR, startDateFilter, endDateFilter) {
+	return isNewPR || shouldIncludeExistingGitlabMR(item, startDateFilter, endDateFilter);
+}
+
+window.shouldIncludeGitlabMR = shouldIncludeGitlabMR;
+
 /**
  * Resolves the project name from the report item.
  * Returns the full repository name (org/repo).
@@ -2840,18 +2848,10 @@ function allIncluded(outputTarget = 'email') {
 					prAction = isNewPR ? 'Made PR' : 'Updated PR';
 					log(`[PR DEBUG] Including PR #${number} as ${prAction}`);
 				} else if (itemPlatform === 'gitlab') {
-					// For existing MRs (not new), keep those whose updated_at falls in the range, or merged ones
-					// whose merged_at falls in the range (see shouldIncludeExistingGitlabMR). Open MRs must also
-					// have commits in range when show commits is on.
-					if (!isNewPR) {
-						if (!shouldIncludeExistingGitlabMR(item, startDateFilter, endDateFilter)) {
-							log(`[PR DEBUG] Skipping GitLab MR #${number} - existing MR neither updated nor merged in range`);
-							continue;
-						}
-						if (item.state === 'opened' && showCommits && !hasCommitsInRange) {
-							log(`[PR DEBUG] Skipping GitLab MR #${number} - existing MR but no commits in date range`);
-							continue;
-						}
+					// See shouldIncludeGitlabMR for the inclusion rule.
+					if (!shouldIncludeGitlabMR(item, isNewPR, startDateFilter, endDateFilter)) {
+						log(`[PR DEBUG] Skipping GitLab MR #${number} - existing MR neither updated nor merged in range`);
+						continue;
 					}
 					prAction = isNewPR ? 'Made Merge Request' : 'Updated Merge Request';
 				} else if (itemPlatform === 'codeberg') {
