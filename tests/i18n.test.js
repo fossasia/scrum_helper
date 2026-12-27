@@ -37,7 +37,7 @@ describe('i18n Localization Integrity', () => {
 		for (const attribute of popupTranslationAttributes) {
 			expect(htmlReferences.filter((reference) => reference.attribute === attribute), `popup.html should contain at least one ${attribute} reference`).not.toHaveLength(0);
 		}
-		const runtimeReferencePattern = /setAttribute\(\s*(['"])(data-i18n(?:-title|-placeholder)?)\1\s*,\s*(['"])(.*?)\3\s*\)/g;
+		const runtimeReferencePattern = /setAttribute\(\s*(['"])(data-i18n(?:-title|-placeholder)?)\1\s*,\s*(['"])(.*?)\3\s*,?\s*\)/g;
 		const runtimeReferences = [...popupScript.matchAll(runtimeReferencePattern)].map(([, , attribute, , key]) => ({
 			attribute,
 			key,
