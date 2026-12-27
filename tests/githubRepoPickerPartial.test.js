@@ -48,6 +48,17 @@ describe('GitHub repository picker with unreadable repositories', () => {
 		expect(repos.map((r) => r.fullName)).toEqual(['team/last', 'team/first']);
 	});
 
+	it.each([
+		['no path', undefined],
+		['an unrelated field', ['organization']],
+		['a nested field', ['repo1', 'primaryLanguage']],
+		['an alias outside the query', ['repo3']],
+	])('rejects partial data for a FORBIDDEN error with %s', async (_, path) => {
+		mockGithub({ data: readableData, errors: [{ type: 'FORBIDDEN', path, message: 'No access' }] });
+
+		expect(await window.fetchUserRepositories('octocat', 'token')).toEqual([]);
+	});
+
 	it('returns nothing when no repository can be read', async () => {
 		mockGithub({
 			data: { repo0: null, repo1: null, repo2: null },
