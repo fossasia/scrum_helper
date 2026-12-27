@@ -555,35 +555,41 @@ describe('CodebergHelper', () => {
 	});
 
 	describe('fetchAllPaginatedWithDateLimit', () => {
-		it('should stop pagination when item update date is before date limit', async () => {
-			const page1 = Array.from({ length: 49 }, (_, i) => ({
-				id: i + 1,
-				updated_at: '2026-09-20T12:00:00Z',
-			}));
-			// 50th item is older than the date limit (2026-09-01)
-			page1.push({ id: 50, updated_at: '2026-08-15T12:00:00Z' });
+		it('should ask the API for items updated since the start date', async () => {
+			global.fetch = vi.fn().mockResolvedValueOnce({ ok: true, json: async () => [] });
 
-			const page2 = [{ id: 51, updated_at: '2026-08-01T12:00:00Z' }];
-
-			global.fetch = vi
-				.fn()
-				.mockResolvedValueOnce({
-					ok: true,
-					json: async () => page1,
-				})
-				.mockResolvedValueOnce({
-					ok: true,
-					json: async () => page2,
-				});
-
-			const results = await helper.fetchAllPaginatedWithDateLimit(
-				'https://codeberg.org/api/v1/repos',
+			await helper.fetchAllPaginatedWithDateLimit(
+				'https://codeberg.org/api/v1/repos/issues/search?state=all',
 				{},
 				'2026-09-01',
 			);
 
-			expect(results).toHaveLength(50);
-			expect(global.fetch).toHaveBeenCalledTimes(1);
+			const { searchParams } = new URL(global.fetch.mock.calls[0][0]);
+			expect(searchParams.get('since')).toBe('2026-09-01T00:00:00Z');
+			expect(searchParams.get('state')).toBe('all');
+		});
+
+		it('should keep paginating when results are not ordered by update date', async () => {
+			// Codeberg returns the newest created items first, whatever their update date
+			const page1 = Array.from({ length: 50 }, (_, i) => ({
+				id: i + 1,
+				updated_at: i === 49 ? '2026-08-15T12:00:00Z' : '2026-09-20T12:00:00Z',
+			}));
+			const page2 = [{ id: 51, updated_at: '2026-09-10T12:00:00Z' }];
+
+			global.fetch = vi
+				.fn()
+				.mockResolvedValueOnce({ ok: true, json: async () => page1 })
+				.mockResolvedValueOnce({ ok: true, json: async () => page2 });
+
+			const results = await helper.fetchAllPaginatedWithDateLimit(
+				'https://codeberg.org/api/v1/repos/issues/search?state=all',
+				{},
+				'2026-09-01',
+			);
+
+			expect(results.map((item) => item.id)).toContain(51);
+			expect(global.fetch).toHaveBeenCalledTimes(2);
 		});
 
 		it('should continue pagination when all items on first page are within date limit', async () => {
