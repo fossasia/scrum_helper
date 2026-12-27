@@ -301,10 +301,19 @@ window.makeRepoCacheKey = makeRepoCacheKey;
 function makeRepoCacheKey(username, orgName, platform, storageItems) {
 	const normalizedOrgs = parseGithubOrgs(orgName).sort().join(',');
 	const org = normalizedOrgs || orgName || '';
+	// A failed date refresh must not make the previous range a valid cache hit on retry.
+	let range = '';
+	if (platform === 'github') {
+		if (storageItems?.yesterdayContribution) {
+			range = `-yesterday-${window.formatLocalDate(new Date())}`;
+		} else if (storageItems?.startingDate && storageItems?.endingDate) {
+			range = `-${storageItems.startingDate}..${storageItems.endingDate}`;
+		}
+	}
 	if (platform === 'github' || platform === 'gitlab') {
 		const token = (platform === 'gitlab' ? storageItems?.gitlabToken || '' : storageItems?.githubToken || '').trim();
 		if (!token) {
-			return `repos-${platform}-${username}-${org}-notoken`;
+			return `repos-${platform}-${username}-${org}-notoken${range}`;
 		}
 		let hash = 0;
 		for (let i = 0; i < token.length; i++) {
@@ -313,13 +322,13 @@ function makeRepoCacheKey(username, orgName, platform, storageItems) {
 			hash |= 0; // Convert to 32bit integer
 		}
 		const fingerprint = (hash >>> 0).toString(36);
-		return `repos-${platform}-${username}-${org}-token-${fingerprint}`;
+		return `repos-${platform}-${username}-${org}-token-${fingerprint}${range}`;
 	}
 	return `repos-${platform}-${username}-${org}`;
 }
 
-function setGithubRepoScope(context, key) {
-	if (context.repoCacheKey === key) return;
+function setGithubRepoScope(context, key, cacheHit = false) {
+	if (cacheHit && context.repoCacheKey === key) return;
 	context.repoCacheKey = key;
 	context.setAvailableRepos([]);
 	context.hideDropdown();
@@ -362,6 +371,9 @@ async function githubTriggerRepoFetchIfEnabled() {
 			'githubUsername',
 			'gitlabUsername',
 			'githubToken',
+			'startingDate',
+			'endingDate',
+			'yesterdayContribution',
 			'orgName',
 		]);
 
@@ -542,13 +554,15 @@ async function performRepoFetch() {
 			'githubUsername',
 			'gitlabUsername',
 			'githubToken',
+			'startingDate',
+			'endingDate',
+			'yesterdayContribution',
 			'orgName',
 		]);
 		const platform = storageItems.platform || 'github';
 		const platformUsernameKey = `${platform}Username`;
 		const username = storageItems[platformUsernameKey];
 		repoCacheKey = makeRepoCacheKey(username, storageItems.orgName || '', 'github', storageItems);
-		setGithubRepoScope(context, repoCacheKey);
 		const now = Date.now();
 		const cacheAge = cacheData.repoCache?.timestamp ? now - cacheData.repoCache.timestamp : Number.POSITIVE_INFINITY;
 		const cacheTTL = 10 * 60 * 1000; // 10 minutes
@@ -561,7 +575,9 @@ async function performRepoFetch() {
 			isFresh: cacheAge < cacheTTL,
 		});
 
-		if (cacheData.repoCache && cacheData.repoCache.cacheKey === repoCacheKey && cacheAge < cacheTTL) {
+		const cacheHit = cacheData.repoCache?.cacheKey === repoCacheKey && cacheAge < cacheTTL;
+		setGithubRepoScope(context, repoCacheKey, cacheHit);
+		if (cacheHit) {
 			console.log('[POPUP-DEBUG] Using cached repositories in manual fetch');
 			setAvailableRepos(cacheData.repoCache.data);
 			const availableRepos = getAvailableRepos();
@@ -863,8 +879,8 @@ async function fetchUserRepositories(username, token, org = '') {
             }
         `;
 
-		const repoQueries = repoNames
-			.slice(0, 50)
+		const requestedRepos = repoNames.slice(0, 50);
+		const repoQueries = requestedRepos
 			.map((repoFullName, i) => {
 				const parts = repoFullName.split('/');
 				if (parts.length !== 2) return '';
@@ -905,22 +921,40 @@ async function fetchUserRepositories(username, token, org = '') {
 			throw new Error(`GraphQL request for repos failed: ${res.status}`);
 		}
 
-		const graphQLData = await res.json();
-
-		if (graphQLData.errors?.length) {
-			throw new Error('GitHub repository query returned errors');
+		const { data, errors = [] } = await res.json();
+		// GitHub can return readable repositories alongside a missing repository alias.
+		const aliases = requestedRepos.map((_, i) => `repo${i}`);
+		const missing = new Set();
+		for (const error of errors) {
+			const alias = error.path?.[0];
+			if (
+				error.type !== 'NOT_FOUND' ||
+				error.path?.length !== 1 ||
+				!aliases.includes(alias) ||
+				data?.[alias] !== null
+			) {
+				throw new Error('GitHub repository query returned errors');
+			}
+			missing.add(alias);
 		}
 
-		const repos = Object.values(graphQLData.data)
-			.filter((repo) => repo !== null)
-			.map((repo) => ({
-				name: repo.name,
-				fullName: repo.nameWithOwner,
-				description: repo.description,
-				language: repo.primaryLanguage ? repo.primaryLanguage.name : null,
-				updatedAt: repo.pushedAt,
-				stars: repo.stargazerCount,
-			}));
+		const resolved = [];
+		for (const alias of aliases) {
+			if (missing.has(alias)) continue;
+			const repo = data?.[alias];
+			if (!repo?.nameWithOwner) throw new Error('Incomplete GitHub repository response');
+			resolved.push(repo);
+		}
+		if (!resolved.length) throw new Error('No readable GitHub repositories');
+
+		const repos = resolved.map((repo) => ({
+			name: repo.name,
+			fullName: repo.nameWithOwner,
+			description: repo.description,
+			language: repo.primaryLanguage ? repo.primaryLanguage.name : null,
+			updatedAt: repo.pushedAt,
+			stars: repo.stargazerCount,
+		}));
 
 		return repos.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
 	} catch (err) {

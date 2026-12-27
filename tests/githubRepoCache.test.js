@@ -58,6 +58,86 @@ describe('GitHub repository filter cache', () => {
 		},
 	);
 
+	it.each(['performRepoFetch', 'triggerRepoFetchIfEnabled'])(
+		'%s clears same-scope options before a failed refresh and retries',
+		async (method) => {
+			const picker = window.githubRepoFilterContext;
+			const lookup = vi.spyOn(window, 'fetchUserRepositories').mockResolvedValue([{ fullName: 'octocat/demo' }]);
+			await window.githubHelper.performRepoFetch();
+			picker.hideDropdown.mockClear();
+
+			await window.githubHelper.performRepoFetch();
+			expect(lookup).toHaveBeenCalledTimes(1);
+			expect(picker.hideDropdown).not.toHaveBeenCalled();
+			expect(picker.getAvailableRepos()).toHaveLength(1);
+
+			storage.repoCache.timestamp = 0;
+			let optionsDuringFetch;
+			lookup.mockImplementationOnce(async () => {
+				optionsDuringFetch = picker.getAvailableRepos();
+				throw new Error('offline');
+			});
+			await window.githubHelper[method]();
+			expect(optionsDuringFetch).toEqual([]);
+			expect(picker.hideDropdown).toHaveBeenCalled();
+			expect(repoStatus.textContent).toContain('offline');
+			expect(picker.getAvailableRepos()).toEqual([]);
+
+			await window.githubHelper.performRepoFetch();
+			expect(lookup).toHaveBeenCalledTimes(3);
+			expect(picker.getAvailableRepos()).toHaveLength(1);
+		},
+	);
+
+	it('does not restore the previous date range after a failed automatic refresh', async () => {
+		storage.startingDate = '2026-12-01';
+		storage.endingDate = '2026-12-02';
+		const lookup = vi
+			.spyOn(window, 'fetchUserRepositories')
+			.mockResolvedValueOnce([{ fullName: 'octocat/old' }])
+			.mockRejectedValueOnce(new Error('offline'))
+			.mockResolvedValueOnce([{ fullName: 'octocat/new' }]);
+		await window.githubHelper.performRepoFetch();
+		storage.endingDate = '2026-12-03';
+		await window.githubHelper.triggerRepoFetchIfEnabled();
+		await window.githubHelper.performRepoFetch();
+		expect(lookup).toHaveBeenCalledTimes(3);
+		expect(window.githubRepoFilterContext.getAvailableRepos()).toEqual([{ fullName: 'octocat/new' }]);
+	});
+
+	function mockRepositoryQuery(data, errors) {
+		const items = ['demo', 'missing'].map((name) => ({
+			repository_url: `https://api.github.com/repos/octocat/${name}`,
+		}));
+		fetch
+			.mockResolvedValueOnce(Response.json({ items }))
+			.mockResolvedValueOnce(Response.json({ items: [] }))
+			.mockResolvedValueOnce(Response.json({ data, errors }));
+	}
+
+	const readable = { name: 'demo', nameWithOwner: 'octocat/demo' };
+	const missing = { type: 'NOT_FOUND', path: ['repo1'] };
+
+	it('keeps a readable repository when another alias is missing', async () => {
+		mockRepositoryQuery({ repo0: readable, repo1: null }, [missing]);
+		await window.githubHelper.performRepoFetch();
+		expect(window.githubRepoFilterContext.getAvailableRepos()).toMatchObject([{ fullName: 'octocat/demo' }]);
+		expect(repoStatus.textContent).toBe('repoLoaded');
+	});
+
+	it.each([
+		['no readable repositories', null, [missing, { type: 'NOT_FOUND', path: ['repo0'] }]],
+		['an unexplained null repository', readable, []],
+		['a request-wide error', readable, [{ type: 'NOT_FOUND' }]],
+		['an unrelated error', readable, [missing, { type: 'RATE_LIMITED' }]],
+		['a mismatched alias', readable, [{ type: 'NOT_FOUND', path: ['repo0'] }]],
+	])('leaves the cache empty for %s', async (_reason, repo0, errors) => {
+		mockRepositoryQuery({ repo0, repo1: null }, errors);
+		await window.githubHelper.performRepoFetch();
+		expect(repoStatus.textContent).toContain('repoLoadFailed');
+		expect(storage.repoCache).toBeUndefined();
+	});
+
 	it('retries after a failed search but caches a successful empty result', async () => {
 		fetch.mockResolvedValueOnce(Response.json({ items: [] }, { status: 503 }));
 		await window.githubHelper.performRepoFetch();

@@ -2094,6 +2094,9 @@ document.addEventListener('DOMContentLoaded', () => {
 							'gitlabUsername',
 							'githubToken',
 							'gitlabToken',
+							'startingDate',
+							'endingDate',
+							'yesterdayContribution',
 							'orgName',
 							'gitlabGroupName',
 						]);
@@ -2110,13 +2113,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
 						const org = platform === 'gitlab' ? items.gitlabGroupName || '' : items.orgName || '';
 						repoCacheKey = makeRepoCacheKey(username, org, platform, items);
-						helper?.setRepoScope?.(context, repoCacheKey);
 
 						const now = Date.now();
 						const cacheAge = cached?.timestamp ? now - cached.timestamp : Number.POSITIVE_INFINITY;
 						const cacheTTL = 10 * 60 * 1000;
 
-						if (cached && cached.cacheKey === repoCacheKey && cacheAge < cacheTTL) {
+						const cacheHit = cached?.cacheKey === repoCacheKey && cacheAge < cacheTTL;
+						helper?.setRepoScope?.(context, repoCacheKey, cacheHit);
+						if (cacheHit) {
 							availableRepos = cached.data;
 							if (statusLabel) {
 								statusLabel.textContent = browser.i18n.getMessage('repoLoaded', [availableRepos.length]);
