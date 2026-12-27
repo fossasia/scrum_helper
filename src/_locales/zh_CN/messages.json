@@ -341,6 +341,18 @@
     "tokenRequiredMergedPRsWarning": {
         "message": "建议添加 GitHub 令牌，以准确获取已合并的 PR。请在设置中添加一个。"
     },
+    "includeUpdatedPRsLabel": {
+        "message": "在报告中包含已更新的 PR"
+    },
+    "includeUpdatedPRsTooltip": {
+        "message": "选中后，报告将包含在所选日期范围之前创建但在此期间有活动的 PR。取消选中后，仅列出您在此日期范围内创建的 PR。已审查的 PR 由单独选项控制。"
+    },
+    "includeUpdatedIssuesLabel": {
+        "message": "在报告中包含已更新的问题"
+    },
+    "includeUpdatedIssuesTooltip": {
+        "message": "选中后，报告将包含在所选日期范围之前创建但在此期间有活动的问题。取消选中后，仅列出您在此日期范围内创建的问题。"
+    },
     "usernameRequiredError": {
         "message": "请填写用户名以生成报告。"
     },
@@ -481,6 +493,18 @@
     },
     "noIssuesFound": {
         "message": "未找到分配给你的未关闭问题"
+    },
+    "showingIssuesFromAll": {
+        "message": "问题来源：所有仓库",
+        "description": "Scope line above the assigned issues list when no repository filter is active."
+    },
+    "showingIssuesFromSelected": {
+        "message": "问题来源仓库：$1",
+        "description": "Scope line above the assigned issues list when a repository filter is active. $1 is a comma-separated list such as '2 GitHub, 1 GitLab'."
+    },
+    "allReposOnPlatform": {
+        "message": "全部 $1",
+        "description": "Entry in the scope list for a platform that has no repository filter. $1 is the platform name."
     },
     "githubTokenRequiredNextPlans": {
         "message": "获取分配给你的问题需要 GitHub 令牌。请在设置中添加一个。"
