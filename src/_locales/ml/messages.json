@@ -542,6 +542,18 @@
         "message": "തുറന്ന പ്രശ്നങ്ങളൊന്നും കണ്ടെത്തിയില്ല",
         "description": "Empty state message for assigned issues."
     },
+    "showingIssuesFromAll": {
+        "message": "പ്രശ്നങ്ങൾ കാണിക്കുന്നത്: എല്ലാ റിപ്പോസിറ്ററികളിൽ നിന്നും",
+        "description": "Scope line above the assigned issues list when no repository filter is active."
+    },
+    "showingIssuesFromSelected": {
+        "message": "ഈ റിപ്പോസിറ്ററികളിൽ നിന്നുള്ള പ്രശ്നങ്ങൾ കാണിക്കുന്നു: $1",
+        "description": "Scope line above the assigned issues list when a repository filter is active. $1 is a comma-separated list such as '2 GitHub, 1 GitLab'."
+    },
+    "allReposOnPlatform": {
+        "message": "എല്ലാ $1",
+        "description": "Entry in the scope list for a platform that has no repository filter. $1 is the platform name."
+    },
     "githubTokenRequiredNextPlans": {
         "message": "പ്രശ്നങ്ങൾ ലഭ്യമാക്കാൻ GitHub ടോക്കൺ ആവശ്യമാണ്. ക്രമീകരണങ്ങളിൽ ചേർക്കുക.",
         "description": "Error message when no token is present."
