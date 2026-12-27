@@ -1938,6 +1938,7 @@ document.addEventListener('DOMContentLoaded', () => {
 		if (!searchInput || !useFilter || !container) return;
 
 		let availableRepos = null;
+		let repoLoadError = null;
 		let selectedRepos = [];
 		let highlightedIndex = -1;
 
@@ -1949,6 +1950,12 @@ document.addEventListener('DOMContentLoaded', () => {
 			hideDropdown: () => hideDropdown(),
 			setAvailableRepos: (repos) => {
 				availableRepos = repos;
+				repoLoadError = null;
+				refreshOpenDropdown();
+			},
+			setRepoLoadError: (message) => {
+				repoLoadError = message;
+				refreshOpenDropdown();
 			},
 			getAvailableRepos: () => availableRepos ?? [],
 		};
@@ -2111,7 +2118,7 @@ document.addEventListener('DOMContentLoaded', () => {
 						const cacheTTL = 10 * 60 * 1000;
 
 						if (cached && cached.cacheKey === repoCacheKey && cacheAge < cacheTTL) {
-							availableRepos = cached.data;
+							context.setAvailableRepos(cached.data);
 							if (statusLabel) {
 								statusLabel.textContent = browser.i18n.getMessage('repoLoaded', [availableRepos.length]);
 							}
@@ -2124,7 +2131,7 @@ document.addEventListener('DOMContentLoaded', () => {
 						if (helper && helper.fetchUserRepositories) {
 							const token = platform === 'gitlab' ? items.gitlabToken : items.githubToken;
 							const repos = await helper.fetchUserRepositories(username, token, org);
-							availableRepos = repos;
+							context.setAvailableRepos(repos);
 							if (statusLabel) {
 								statusLabel.textContent = browser.i18n.getMessage('repoLoaded', [repos.length]);
 							}
@@ -2314,12 +2321,18 @@ document.addEventListener('DOMContentLoaded', () => {
 			return item;
 		}
 
+		function refreshOpenDropdown() {
+			if (!dropdown.classList.contains('hidden')) {
+				filterAndDisplayRepos(searchInput.value.toLowerCase());
+			}
+		}
+
 		function filterAndDisplayRepos(query) {
-			if (availableRepos === null) {
-				const loadingMsg = document.createElement('div');
-				loadingMsg.className = 'p-3 text-center text-gray-500 text-sm';
-				loadingMsg.textContent = browser.i18n.getMessage('repoLoading');
-				dropdown.replaceChildren(loadingMsg);
+			if (repoLoadError || availableRepos === null) {
+				const message = document.createElement('div');
+				message.className = 'p-3 text-center text-gray-500 text-sm';
+				message.textContent = repoLoadError || browser.i18n.getMessage('repoLoading');
+				dropdown.replaceChildren(message);
 				showDropdown();
 				return;
 			}
