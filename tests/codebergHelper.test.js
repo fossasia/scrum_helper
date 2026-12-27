@@ -1212,6 +1212,41 @@ describe('CodebergHelper', () => {
 			expect(preservedGhEntry?.[1]).toEqual(['github:10']);
 		});
 
+		it('preserves filtered and different-account legacy mixed-provider _cb: selections under their original provider keys', async () => {
+			const oldGhTuple = ['github', 'olduser', 'https://api.github.com', 'old-gh-fp'];
+			const oldGlTuple = ['gitlab', 'oldgl', 'https://gitlab.com/api/v4', 'old-gl-fp'];
+			const legacyMixedKey = `codeberg_github_gitlab_accounts_${JSON.stringify([oldGhTuple, oldGlTuple])}_selected_gh:fossasia/scrum_helper_gl:grp/my_proj_cb:usera@https://codeberg.org/api/v1`;
+			localStorage.setItem(
+				'selectedIssues',
+				JSON.stringify({ [legacyMixedKey]: ['github:10', 'gitlab:20', 'codeberg:42'] }),
+			);
+
+			browser.storage.local.get.mockResolvedValue({
+				selectedPlatforms: ['github', 'gitlab', 'codeberg'],
+				githubUsername: 'newuser',
+				githubToken: 'new-gh-token',
+				useRepoFilter: true,
+				selectedRepos: ['other/repo'],
+				gitlabUsername: 'newgl',
+				gitlabToken: 'new-gl-token',
+				useGitlabRepoFilter: true,
+				selectedGitlabRepos: ['grp/other_proj'],
+				codebergUsername: 'userA',
+				codebergToken: '',
+				codebergApiBaseUrl: 'https://codeberg.org/api/v1',
+			});
+
+			await window.loadAssignedIssues();
+
+			const storedSelections = JSON.parse(localStorage.getItem('selectedIssues'));
+			expect(storedSelections[legacyMixedKey]).toBeUndefined();
+			const expectedGhKey = `provider_github_${JSON.stringify(oldGhTuple)}_gh:fossasia/scrum_helper`;
+			const expectedGlKey = `provider_gitlab_${JSON.stringify(oldGlTuple)}_gl:grp/my_proj`;
+			expect(storedSelections[expectedGhKey]).toEqual(['github:10']);
+			expect(storedSelections[expectedGlKey]).toEqual(['gitlab:20']);
+			expect(Object.keys(storedSelections).filter((k) => k.includes('newuser') || k.includes('newgl'))).toEqual([]);
+		});
+
 		it('retains invalidation in memory when storage write fails during pruning', async () => {
 			const storage = {
 				selectedPlatforms: ['codeberg'],

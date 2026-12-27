@@ -283,6 +283,59 @@
 		return userMatches && baseMatches;
 	}
 
+	function getLegacyProviderSelectionKey(key, scope, platform) {
+		const cbIndex = key.indexOf('_cb:');
+		const keyWithoutCb = cbIndex === -1 ? key : key.slice(0, cbIndex);
+		const hasAccountsSection = keyWithoutCb.includes('_accounts_');
+
+		let accountTuple = null;
+		if (hasAccountsSection) {
+			const tuples = extractAccountTuples(key);
+			accountTuple = tuples.find(([provider]) => provider === platform) || null;
+			if (!accountTuple) return null;
+		} else {
+			const account = scope?.accounts?.[platform];
+			if (!account) return null;
+			accountTuple = [platform, account.username.toLowerCase(), account.apiBaseUrl, account.fingerprint];
+		}
+
+		let scopeSuffix = '';
+		if (hasAccountsSection) {
+			const start = keyWithoutCb.indexOf('_accounts_');
+			const afterAccounts = keyWithoutCb.slice(start + '_accounts_'.length);
+			const endMatch = afterAccounts.match(/\]_(?:all|selected)(?:$|_)/);
+			if (endMatch) {
+				scopeSuffix = afterAccounts.slice(endMatch.index + 1);
+			}
+		} else {
+			const suffixMatch = keyWithoutCb.match(/(_all|_selected(?:_.*)?)$/);
+			if (suffixMatch) {
+				scopeSuffix = suffixMatch[1];
+			}
+		}
+
+		let filterSuffix = '_all';
+		if (scopeSuffix.startsWith('_selected')) {
+			const filterPart = scopeSuffix.slice('_selected'.length);
+			const ghIndex = filterPart.indexOf('_gh:');
+			const glIndex = filterPart.indexOf('_gl:');
+			const prefix = platform === 'github' ? '_gh:' : '_gl:';
+			let rawList = '';
+			if (platform === 'github' && ghIndex !== -1) {
+				const ghEnd = glIndex > ghIndex ? glIndex : filterPart.length;
+				rawList = filterPart.slice(ghIndex + prefix.length, ghEnd);
+			} else if (platform === 'gitlab' && glIndex !== -1) {
+				rawList = filterPart.slice(glIndex + prefix.length);
+			}
+			const repos = rawList.split(',').filter(Boolean).sort();
+			if (repos.length > 0) {
+				filterSuffix = `${prefix}${repos.join(',')}`;
+			}
+		}
+
+		return `provider_${platform}_${JSON.stringify(accountTuple)}${filterSuffix}`;
+	}
+
 	function preserveNonCodebergLegacySelections(scope, shouldRemove) {
 		const stored = readStoredRecord('selectedIssues');
 		const entriesToCheck = new Map();
@@ -299,12 +352,12 @@
 		if (entriesToCheck.size === 0) return;
 
 		const preservedByProviderKey = new Map();
-		for (const ids of entriesToCheck.values()) {
+		for (const [legacyKey, ids] of entriesToCheck.entries()) {
 			for (const platform of ['github', 'gitlab']) {
-				if (!scope?.accounts?.[platform]) continue;
 				const platformIds = ids.filter((id) => getIssuePlatformFromSelectionId(id) === platform);
 				if (platformIds.length === 0) continue;
-				const providerKey = getProviderSelectionKey(scope, platform);
+				const providerKey = getLegacyProviderSelectionKey(legacyKey, scope, platform);
+				if (!providerKey || shouldRemove(providerKey)) continue;
 				const hasExisting =
 					(fallbackSelections.has(providerKey) && Array.isArray(fallbackSelections.get(providerKey))) ||
 					(!invalidatedSelectionKeys.has(providerKey) && Array.isArray(stored[providerKey]));
