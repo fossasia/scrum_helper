@@ -232,6 +232,24 @@ describe('GitHub activity search pagination', () => {
 		expect(window.fetch).toHaveBeenCalledTimes(1);
 	});
 
+	it('reports an issue closed in the range even when it was updated again later', async () => {
+		const window = createWindow();
+		const older = { state: 'closed', created_at: '2026-09-20T12:00:00Z', updated_at: '2026-10-20T12:00:00Z' };
+		const items = [
+			{ ...issue(1), ...older, closed_at: '2026-10-05T12:00:00Z' },
+			{ ...issue(2), ...older, closed_at: '2026-09-25T12:00:00Z' },
+		];
+		const fetch = vi.fn(async (url) =>
+			new URL(url).pathname === '/users/alice'
+				? response(window, [], {}, { login: 'alice', id: 1 })
+				: response(window, items, {}, { total_count: 2 }),
+		);
+		setupReport(window, fetch);
+		const report = window.document.getElementById('scrumReport');
+		await vi.waitFor(() => expect(report.textContent).toContain('Task 1'));
+		expect(report.textContent).not.toContain('Task 2');
+	});
+
 	it('stops at ten pages rather than silently returning a truncated report', async () => {
 		const window = createWindow();
 		window.fetch = vi.fn(async (url) => {

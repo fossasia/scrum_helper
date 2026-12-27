@@ -2942,10 +2942,13 @@ function allIncluded(outputTarget = 'email') {
 				const issueUpdatedDate = new Date(item.updated_at);
 				const isNewIssue = issueCreatedDate >= issueStartDateFilter && issueCreatedDate <= issueEndDateFilter;
 				const isUpdatedInRange = issueUpdatedDate >= issueStartDateFilter && issueUpdatedDate <= issueEndDateFilter;
+				const issueClosedDate = item.closed_at ? new Date(item.closed_at) : null;
+				const isClosedInRange =
+					issueClosedDate && issueClosedDate >= issueStartDateFilter && issueClosedDate <= issueEndDateFilter;
 
-				// Skip issues that were neither created nor updated within the selected date range
-				if (!isNewIssue && !isUpdatedInRange) {
-					log(`[ISSUE DEBUG] Skipping Issue #${number} - not created or updated in date range`);
+				// Skip issues that were neither created, updated nor closed within the selected date range
+				if (!isNewIssue && !isUpdatedInRange && !isClosedInRange) {
+					log(`[ISSUE DEBUG] Skipping Issue #${number} - not created, updated or closed in date range`);
 					continue;
 				}
 
