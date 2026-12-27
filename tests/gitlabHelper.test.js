@@ -966,11 +966,34 @@ describe('GitLabHelper', () => {
 			}
 		});
 
-		it('should cache normally when the fifth page is full but no next page exists', async () => {
+		it('should reject as incomplete and not cache when the fifth page is full and x-next-page is absent', async () => {
 			const originalFetch = global.fetch;
 			mockGitlab([], {
 				route: (url) => {
 					if (/\/(merge_requests|issues)\?/.test(url)) return ok(oldItems);
+				},
+			});
+			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+			const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+			const saveSpy = vi.spyOn(helper, 'saveToStorage');
+			try {
+				await expect(helper.fetchGitLabData('testuser', ...range, null, '')).rejects.toMatchObject({ incomplete: true });
+				expect(helper.cache.data).toBeNull();
+				expect(saveSpy).not.toHaveBeenCalled();
+			} finally {
+				global.fetch = originalFetch;
+				warnSpy.mockRestore();
+				errSpy.mockRestore();
+				saveSpy.mockRestore();
+			}
+		});
+
+		it('should cache normally when the fifth page is full but x-next-page is empty', async () => {
+			const originalFetch = global.fetch;
+			const lastPage = () => Promise.resolve({ ok: true, json: () => Promise.resolve(oldItems), headers: { get: (name) => (name.toLowerCase() === 'x-next-page' ? '' : null) } });
+			mockGitlab([], {
+				route: (url) => {
+					if (/\/(merge_requests|issues)\?/.test(url)) return lastPage();
 				},
 			});
 			const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});

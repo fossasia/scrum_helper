@@ -182,8 +182,9 @@ async function fetchGitLabPages(url, headers) {
 		}
 		items.push(...batch);
 		if (batch.length < GITLAB_PER_PAGE) break;
-		if (page === GITLAB_MAX_PAGES && res.headers?.get?.('x-next-page')) {
-			// More pages exist beyond the cap: fail rather than return (and cache) a truncated list
+		// Header absent (null, e.g. stripped by a proxy) means unknown; present but empty means last page
+		if (page === GITLAB_MAX_PAGES && (res.headers?.get?.('x-next-page') ?? 'unknown') !== '') {
+			// More pages may exist beyond the cap: fail rather than return (and cache) a truncated list
 			console.warn(`[GitLab] Results truncated to ${GITLAB_MAX_PAGES * GITLAB_PER_PAGE} items: page limit reached`);
 			const err = new Error(`GitLab results exceed ${GITLAB_MAX_PAGES * GITLAB_PER_PAGE} items`);
 			err.incomplete = true;
