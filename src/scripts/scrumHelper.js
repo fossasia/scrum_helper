@@ -487,6 +487,8 @@ function allIncluded(outputTarget = 'email') {
 	let onlyPRs = false;
 	let onlyRevPRs = false;
 	let onlyMergedPRs = false;
+	let includeUpdatedPRs = true;
+	let includeUpdatedIssues = true;
 	let includeBlockers = true;
 	let includeNextPlans = true;
 	let hasIncompleteReportData = false;
@@ -546,6 +548,8 @@ function allIncluded(outputTarget = 'email') {
 				'onlyPRs',
 				'onlyRevPRs',
 				'onlyMergedPRs',
+				'includeUpdatedPRs',
+				'includeUpdatedIssues',
 				'includeNextPlans',
 			])
 			.then((items) => {
@@ -647,6 +651,8 @@ function allIncluded(outputTarget = 'email') {
 				onlyPRs = items.onlyPRs !== false;
 				onlyRevPRs = items.onlyRevPRs !== false;
 				onlyMergedPRs = items.onlyMergedPRs !== false;
+				includeUpdatedPRs = items.includeUpdatedPRs !== false;
+				includeUpdatedIssues = items.includeUpdatedIssues !== false;
 				includeBlockers = true;
 				includeNextPlans = items.includeNextPlans !== false;
 				console.log('[SCRUM-DEBUG] loaded flags:', {
@@ -654,6 +660,8 @@ function allIncluded(outputTarget = 'email') {
 					onlyPRs,
 					onlyRevPRs,
 					onlyMergedPRs,
+					includeUpdatedPRs,
+					includeUpdatedIssues,
 					includeBlockers,
 					includeNextPlans,
 				});
@@ -1333,11 +1341,16 @@ function allIncluded(outputTarget = 'email') {
 
 			if (isRateLimitResponse(issuesRes) || isRateLimitResponse(prRes)) {
 				window.githubRateLimitExceeded = true;
+				const previousReset = window.rateLimitResetByPlatform?.GitHub ?? null;
+
 				const resetAt =
-					(isRateLimitResponse(issuesRes) ? recordRateLimitReset(issuesRes, 'GitHub') : null) ??
-					(isRateLimitResponse(prRes) ? recordRateLimitReset(prRes, 'GitHub') : null) ??
-					window.rateLimitResetByPlatform?.GitHub ??
-					null;
+					window.rateLimitUtils?.getLatestRateLimitReset?.([issuesRes, prRes], previousReset) ?? previousReset;
+
+				if (resetAt !== null) {
+					window.rateLimitResetByPlatform ??= {};
+					window.rateLimitResetByPlatform.GitHub = resetAt;
+				}
+
 				window.showRateLimitWarning?.(resetAt, 'GitHub');
 			}
 
@@ -2219,6 +2232,8 @@ function allIncluded(outputTarget = 'email') {
 								onlyPRs,
 								onlyRevPRs,
 								onlyMergedPRs,
+								includeUpdatedPRs,
+								includeUpdatedIssues,
 								includeNextPlans,
 								includeBlockers,
 								selectedTimeframe: storageItems?.selectedTimeframe,
@@ -2875,6 +2890,10 @@ function allIncluded(outputTarget = 'email') {
 							continue;
 						}
 					}
+					if (!isNewPR && !includeUpdatedPRs) {
+						log(`[PR DEBUG] Skipping PR #${number} - updated PRs disabled`);
+						continue;
+					}
 					prAction = isNewPR ? 'Made PR' : 'Updated PR';
 					log(`[PR DEBUG] Including PR #${number} as ${prAction}`);
 				} else if (itemPlatform === 'gitlab') {
@@ -2998,6 +3017,11 @@ function allIncluded(outputTarget = 'email') {
 				// Skip issues that were neither created nor updated within the selected date range
 				if (!isNewIssue && !isUpdatedInRange) {
 					log(`[ISSUE DEBUG] Skipping Issue #${number} - not created or updated in date range`);
+					continue;
+				}
+
+				if (itemPlatform === 'github' && !isNewIssue && !includeUpdatedIssues) {
+					log(`[ISSUE DEBUG] Skipping Issue #${number} - updated issues disabled`);
 					continue;
 				}
 

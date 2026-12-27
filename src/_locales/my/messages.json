@@ -251,6 +251,18 @@
     "tokenRequiredMergedPRsWarning": {
         "message": "ပေါင်းစည်းထားသော PR များအလိုက် စစ်ထုတ်ရန် GitHub တိုကင်တစ်ခု လိုအပ်သည်။ ဆက်တင်များတွင် တစ်ခုထည့်ပါ။"
     },
+    "includeUpdatedPRsLabel": {
+        "message": "အပ်ဒိတ်လုပ်ထားသော PR များကို အစီရင်ခံစာတွင် ထည့်သွင်းပါ"
+    },
+    "includeUpdatedPRsTooltip": {
+        "message": "ရွေးချယ်ထားပါက ရွေးချယ်ထားသော ရက်စွဲအပိုင်းအခြားမတိုင်မီ ဖွင့်ထားပြီး ထိုအတွင်း လှုပ်ရှားမှုရှိခဲ့သော PR များကို အစီရင်ခံစာတွင် ထည့်သွင်းပါမည်။ မရွေးချယ်ပါက ထိုအပိုင်းအခြားအတွင်း သင်ဖွင့်ခဲ့သော PR များကိုသာ ဖော်ပြပါမည်။ ပြန်လည်သုံးသပ်ထားသော PR များကို သီးခြားစီ ထိန်းချုပ်ထားပါသည်။"
+    },
+    "includeUpdatedIssuesLabel": {
+        "message": "အပ်ဒိတ်လုပ်ထားသော issue များကို အစီရင်ခံစာတွင် ထည့်သွင်းပါ"
+    },
+    "includeUpdatedIssuesTooltip": {
+        "message": "ရွေးချယ်ထားပါက ရွေးချယ်ထားသော ရက်စွဲအပိုင်းအခြားမတိုင်မီ ဖွင့်ထားပြီး ထိုအတွင်း လှုပ်ရှားမှုရှိခဲ့သော issue များကို အစီရင်ခံစာတွင် ထည့်သွင်းပါမည်။ မရွေးချယ်ပါက ထိုအပိုင်းအခြားအတွင်း သင်ဖွင့်ခဲ့သော issue များကိုသာ ဖော်ပြပါမည်။"
+    },
     "usernameRequiredError": {
         "message": "အစီရင်ခံစာထုတ်လုပ်ရန် သင်၏အသုံးပြုသူအမည်ကို ထည့်သွင်းပါ။"
     },
@@ -529,6 +541,18 @@
     "noIssuesFound": {
         "message": "တာဝန်ပေးထားသော ဖွင့်ထားသည့် issue မတွေ့ပါ",
         "description": "Empty state message for assigned issues."
+    },
+    "showingIssuesFromAll": {
+        "message": "issue များ ပြသနေသည့်နေရာ: repository အားလုံး",
+        "description": "Scope line above the assigned issues list when no repository filter is active."
+    },
+    "showingIssuesFromSelected": {
+        "message": "issue များ ပြသနေသည့် repository များ: $1",
+        "description": "Scope line above the assigned issues list when a repository filter is active. $1 is a comma-separated list such as '2 GitHub, 1 GitLab'."
+    },
+    "allReposOnPlatform": {
+        "message": "$1 အားလုံး",
+        "description": "Entry in the scope list for a platform that has no repository filter. $1 is the platform name."
     },
     "githubTokenRequiredNextPlans": {
         "message": "တာဝန်ပေးထားသော issue များကို ရယူရန် GitHub တိုကင် လိုအပ်ပါသည်။ ဆက်တင်တွင် ထည့်ပါ။",

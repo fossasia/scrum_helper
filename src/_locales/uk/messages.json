@@ -251,6 +251,18 @@
     "tokenRequiredMergedPRsWarning": {
         "message": "Для фільтрації за об'єднаними PR потрібен токен GitHub. Додайте його в налаштуваннях."
     },
+    "includeUpdatedPRsLabel": {
+        "message": "Включати у звіт оновлені PR"
+    },
+    "includeUpdatedPRsTooltip": {
+        "message": "Якщо позначено, звіт включає PR, відкриті до вибраного діапазону дат, які мали активність у ньому. Якщо знято, перелічуються лише PR, які ви відкрили в цьому діапазоні. Перевірені PR керуються окремо."
+    },
+    "includeUpdatedIssuesLabel": {
+        "message": "Включати у звіт оновлені проблеми"
+    },
+    "includeUpdatedIssuesTooltip": {
+        "message": "Якщо позначено, звіт включає проблеми, відкриті до вибраного діапазону дат, які мали активність у ньому. Якщо знято, перелічуються лише проблеми, які ви відкрили в цьому діапазоні."
+    },
     "usernameRequiredError": {
         "message": "Будь ласка, введіть ім'я користувача для створення звіту."
     },
@@ -529,6 +541,18 @@
     "noIssuesFound": {
         "message": "Призначених відкритих задач не знайдено",
         "description": "Empty state message for assigned issues."
+    },
+    "showingIssuesFromAll": {
+        "message": "Показано задачі з: Усі репозиторії",
+        "description": "Scope line above the assigned issues list when no repository filter is active."
+    },
+    "showingIssuesFromSelected": {
+        "message": "Показано задачі з репозиторіїв: $1",
+        "description": "Scope line above the assigned issues list when a repository filter is active. $1 is a comma-separated list such as '2 GitHub, 1 GitLab'."
+    },
+    "allReposOnPlatform": {
+        "message": "усі $1",
+        "description": "Entry in the scope list for a platform that has no repository filter. $1 is the platform name."
     },
     "githubTokenRequiredNextPlans": {
         "message": "Для отримання призначених задач потрібен токен GitHub. Додайте його в налаштуваннях.",
