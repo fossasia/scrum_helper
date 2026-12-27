@@ -1,8 +1,9 @@
 name: Auto Labeler
 
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened]
+  workflow_run:
+    workflows: [Lint]
+    types: [requested]
 
 permissions:
   contents: read
@@ -10,8 +11,32 @@ permissions:
 
 jobs:
   label:
+    if: github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/labeler@v5
+      # Fork runs can have an empty pull_requests array. Use only GitHub metadata,
+      # never check out the PR or load artifacts with this write token.
+      - name: Find the open PR for this run
+        id: pr
+        uses: actions/github-script@v8
         with:
-          repo-token: "${{ secrets.GITHUB_TOKEN }}"
+          result-encoding: string
+          script: |
+            const run = context.payload.workflow_run;
+            if (!run.head_repository || !run.head_branch) return '';
+            const pulls = await github.paginate(github.rest.pulls.list, {
+              ...context.repo,
+              state: 'open',
+              head: `${run.head_repository.owner.login}:${run.head_branch}`,
+            });
+            return pulls
+              .filter(pr => pr.head.repo?.id === run.head_repository.id &&
+                pr.head.ref === run.head_branch && pr.head.sha === run.head_sha &&
+                ['main', 'master'].includes(pr.base.ref))
+              .map(pr => pr.number)
+              .join('\n');
+
+      - uses: actions/labeler@v5
+        if: steps.pr.outputs.result != ''
+        with:
+          pr-number: ${{ steps.pr.outputs.result }}
