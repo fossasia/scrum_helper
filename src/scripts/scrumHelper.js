@@ -144,14 +144,16 @@ function resolveCacheTtlMs(cacheInput) {
 
 window.resolveCacheTtlMs = resolveCacheTtlMs;
 
-// An existing (not created in range) GitLab MR is kept when it is open, or when it was merged inside the range.
-// Open MRs are all kept: the API query already limits them with updated_after, and only the latest updated_at
-// is available, so an MR worked on in the range but updated again later must not be dropped (same as GitHub).
+// An existing (not created in range) GitLab MR is kept, whatever its state (opened, closed, merged), when its
+// updated_at falls inside the range, or when it was merged and its merged_at falls inside the range.
+// Missing or invalid dates are ignored for that criterion.
 function shouldIncludeExistingGitlabMR(item, startDateFilter, endDateFilter) {
-	if (item.state === 'opened') return true;
-	if (item.state !== 'merged' || !item.merged_at) return false;
-	const mergedDate = new Date(item.merged_at);
-	return mergedDate >= startDateFilter && mergedDate <= endDateFilter;
+	const inRange = (value) => {
+		if (!value) return false;
+		const date = new Date(value);
+		return !Number.isNaN(date.getTime()) && date >= startDateFilter && date <= endDateFilter;
+	};
+	return inRange(item.updated_at) || (item.state === 'merged' && inRange(item.merged_at));
 }
 
 window.shouldIncludeExistingGitlabMR = shouldIncludeExistingGitlabMR;
@@ -2784,21 +2786,21 @@ function allIncluded(outputTarget = 'email') {
 					const today = new Date();
 					const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
 					startDateFilter = new Date(formatLocalDate(yesterday) + 'T00:00:00Z');
-					endDateFilter = new Date(formatLocalDate(yesterday) + 'T23:59:59Z');
+					endDateFilter = new Date(formatLocalDate(yesterday) + 'T23:59:59.999Z');
 				} else if (weeklyContribution) {
 					const today = new Date();
 					const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
 					startDateFilter = new Date(formatLocalDate(weekAgo) + 'T00:00:00Z');
-					endDateFilter = new Date(formatLocalDate(today) + 'T23:59:59Z');
+					endDateFilter = new Date(formatLocalDate(today) + 'T23:59:59.999Z');
 				} else if (startingDate && endingDate) {
 					startDateFilter = new Date(startingDate + 'T00:00:00Z');
-					endDateFilter = new Date(endingDate + 'T23:59:59Z');
+					endDateFilter = new Date(endingDate + 'T23:59:59.999Z');
 				} else {
 					// Default to last 7 days if no date range is set
 					const today = new Date();
 					const lastWeek = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7);
 					startDateFilter = new Date(formatLocalDate(lastWeek) + 'T00:00:00Z');
-					endDateFilter = new Date(formatLocalDate(today) + 'T23:59:59Z');
+					endDateFilter = new Date(formatLocalDate(today) + 'T23:59:59.999Z');
 				}
 
 				const isNewPR = prCreatedDate >= startDateFilter && prCreatedDate <= endDateFilter;
