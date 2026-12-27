@@ -525,6 +525,177 @@ describe('GitLabHelper', () => {
 				global.fetch = originalFetch;
 			}
 		});
+
+		describe('requests in flight', () => {
+			const ok = (body) => Promise.resolve({ ok: true, json: () => Promise.resolve(body), headers: { get: () => null } });
+			let originalFetch;
+			let releaseAlice;
+			let aliceStarted;
+
+			beforeEach(() => {
+				browser.storage.local.get.mockResolvedValue({ showCommits: false, useRepoFilter: false });
+				const aliceGate = new Promise((resolve) => {
+					releaseAlice = resolve;
+				});
+				let markStarted;
+				aliceStarted = new Promise((resolve) => {
+					markStarted = resolve;
+				});
+				originalFetch = global.fetch;
+				// alice's user lookup waits until the test releases it, so her request stays in flight
+				global.fetch = vi.fn(async (url) => {
+					if (url.includes('/users?username=alice')) {
+						markStarted();
+						await aliceGate;
+						return ok([{ id: 1, username: 'alice' }]);
+					}
+					if (url.includes('/users?username=bob')) return ok([{ id: 2, username: 'bob' }]);
+					return ok([]);
+				});
+			});
+
+			afterEach(() => {
+				global.fetch = originalFetch;
+				browser.storage.local.get.mockResolvedValue({});
+			});
+
+			it('gives a different query its own data while another query is still loading', async () => {
+				const aliceRequest = helper.fetchGitLabData('alice', '2026-10-01', '2026-10-05');
+				await aliceStarted;
+
+				const bob = await helper.fetchGitLabData('bob', '2026-10-01', '2026-10-05');
+				releaseAlice();
+				const alice = await aliceRequest;
+
+				expect(bob.user.username).toBe('bob');
+				expect(alice.user.username).toBe('alice');
+				// alice's request finished last, but the cache still belongs to the newer query
+				expect(helper.cache.cacheKey).toContain('-bob-');
+				expect(helper.cache.data).toBe(bob);
+				expect(helper.cache.fetching).toBe(false);
+			});
+
+			it('still shares one request when the same query is asked for twice', async () => {
+				const first = helper.fetchGitLabData('alice', '2026-10-01', '2026-10-05');
+				await aliceStarted;
+				const second = helper.fetchGitLabData('alice', '2026-10-01', '2026-10-05');
+				releaseAlice();
+
+				expect(await second).toBe(await first);
+				const userLookups = global.fetch.mock.calls.filter(([url]) => url.includes('/users?username=alice'));
+				expect(userLookups).toHaveLength(1);
+			});
+
+			it('shares one request when the same query is asked twice at once', async () => {
+				const first = helper.fetchGitLabData('alice', '2026-10-01', '2026-10-05');
+				const second = helper.fetchGitLabData('alice', '2026-10-01', '2026-10-05');
+				await aliceStarted;
+				releaseAlice();
+
+				expect(await second).toBe(await first);
+				const userLookups = global.fetch.mock.calls.filter(([url]) => url.includes('/users?username=alice'));
+				expect(userLookups).toHaveLength(1);
+			});
+
+			it('lets the newer query keep the cache when an older one finishes first', async () => {
+				let releaseBob;
+				let bobStarted;
+				const bobGate = new Promise((resolve) => {
+					releaseBob = resolve;
+				});
+				const bobWaiting = new Promise((resolve) => {
+					bobStarted = resolve;
+				});
+				const fetchAliceOrBob = global.fetch;
+				global.fetch = vi.fn(async (url) => {
+					if (url.includes('/users?username=bob')) {
+						bobStarted();
+						await bobGate;
+					}
+					return fetchAliceOrBob(url);
+				});
+
+				const aliceRequest = helper.fetchGitLabData('alice', '2026-10-01', '2026-10-05');
+				await aliceStarted;
+				const bobRequest = helper.fetchGitLabData('bob', '2026-10-01', '2026-10-05');
+				await bobWaiting;
+				releaseAlice();
+				await aliceRequest;
+				releaseBob();
+				const bob = await bobRequest;
+
+				expect(helper.cache.data).toBe(bob);
+				expect(helper.cache.fetching).toBe(false);
+			});
+
+			it('leaves the cache to the newest call when an older one is slow to get ready', async () => {
+				let releaseSettings;
+				const settingsGate = new Promise((resolve) => {
+					releaseSettings = resolve;
+				});
+				let gated = false;
+				// alice's first read of the settings is held back until bob's report is done
+				browser.storage.local.get.mockImplementation(async () => {
+					if (!gated) {
+						gated = true;
+						await settingsGate;
+					}
+					return { showCommits: false, useRepoFilter: false };
+				});
+
+				const aliceRequest = helper.fetchGitLabData('alice', '2026-10-01', '2026-10-05');
+				const bob = await helper.fetchGitLabData('bob', '2026-10-01', '2026-10-05');
+				releaseSettings();
+				releaseAlice();
+				const alice = await aliceRequest;
+
+				expect(alice.user.username).toBe('alice');
+				expect(helper.cache.cacheKey).toContain('-bob-');
+				expect(helper.cache.data).toBe(bob);
+			});
+
+			it('does not take over the cache when storage is read while another query starts', async () => {
+				const bobKey = 'https://gitlab.com/api/v4-bob-2026-10-01-2026-10-05-noauth-noorg-nocommits-norepos';
+				const stale = { data: { user: { username: 'old bob' } }, cacheKey: bobKey, timestamp: 1 };
+				let releaseStorage;
+				const storageGate = new Promise((resolve) => {
+					releaseStorage = resolve;
+				});
+				let gated = false;
+				let released = false;
+				let markBobRead;
+				const bobReadDone = new Promise((resolve) => {
+					markBobRead = resolve;
+				});
+				// bob's read of the saved cache is held back until alice's request has started
+				browser.storage.local.get.mockImplementation(async (keys) => {
+					// the next read after the held one is bob's TTL read, so his storage load is done by then
+					if (released) markBobRead();
+					if (!keys.includes('gitlabCache')) return { showCommits: false, useRepoFilter: false };
+					if (!gated) {
+						gated = true;
+						await storageGate;
+					}
+					return { gitlabCache: stale };
+				});
+
+				const bobRequest = helper.fetchGitLabData('bob', '2026-10-01', '2026-10-05');
+				const aliceRequest = helper.fetchGitLabData('alice', '2026-10-01', '2026-10-05');
+				await aliceStarted;
+				released = true;
+				releaseStorage();
+				await bobReadDone;
+
+				// alice's request is still running, and the late read must not have replaced its key or data
+				expect(helper.cache.cacheKey).toContain('-alice-');
+				expect(helper.cache.data).toBeNull();
+				releaseAlice();
+				const [bob, alice] = await Promise.all([bobRequest, aliceRequest]);
+
+				expect(bob.user.username).toBe('bob');
+				expect(helper.cache.data).toBe(alice);
+			});
+		});
 	});
 
 	describe('forceGitlabDataRefresh', () => {
