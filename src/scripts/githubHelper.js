@@ -93,14 +93,30 @@ function checkTokenForNextPlans({
 	persistState = false,
 } = {}) {
 	const includeNextPlans = document.getElementById('includeNextPlans');
-	const githubTokenInput = document.getElementById('githubToken');
 
-	if (!includeNextPlans || !githubTokenInput) {
+	if (!includeNextPlans) {
 		return;
 	}
 
+	// Next Plans works for every selected platform, so a token for any
+	// active platform is enough. Checking only the GitHub token here
+	// silently disabled (and persisted) the setting for GitLab/Codeberg
+	// users, because updatePlatformUI() in popup.js calls this global
+	// version rather than the popup-local one.
+	if (!['github', 'gitlab', 'codeberg'].some((platform) => document.getElementById(`${platform}Token`))) {
+		return;
+	}
+
+	const primaryPlatform = document.getElementById('platformSelect')?.value || 'github';
+	const hasTokenForActivePlatform = ['github', 'gitlab', 'codeberg'].some((platform) => {
+		const platformCheck = document.getElementById(`platformCheck-${platform}`);
+		const isActive = platformCheck ? platformCheck.checked : primaryPlatform === platform;
+		const tokenInput = document.getElementById(`${platform}Token`);
+		return isActive && !!tokenInput?.value.trim();
+	});
+
 	const isNextPlansEnabled = includeNextPlans.checked;
-	const hasToken = githubTokenInput.value.trim() !== '';
+	const hasToken = hasTokenForActivePlatform;
 
 	if (isNextPlansEnabled && !hasToken) {
 		includeNextPlans.checked = false;
