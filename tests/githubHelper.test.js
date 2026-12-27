@@ -380,7 +380,7 @@ describe('GitHubHelper', () => {
 			}
 		});
 
-		it('should construct search URL with author, dates, and org query', async () => {
+		it('should search by created, updated and closed dates within the org', async () => {
 			const originalFetch = global.fetch;
 			global.fetch = vi.fn().mockResolvedValue(
 				new Response(JSON.stringify({ total_count: 0, incomplete_results: false, items: [] })),
@@ -389,7 +389,7 @@ describe('GitHubHelper', () => {
 			try {
 				await window.githubFetchIssues('testuser', 'token123', '2026-10-01', '2026-10-10', 'fossasia');
 				expect(global.fetch).toHaveBeenCalledWith(
-					'https://api.github.com/search/issues?q=author%3Atestuser+org:fossasia+updated%3A2026-10-01..2026-10-10&per_page=100',
+					'https://api.github.com/search/issues?q=author%3Atestuser+(org:fossasia)+(created%3A2026-10-01..2026-10-10+OR+updated%3A2026-10-01..2026-10-10+OR+closed%3A2026-10-01..2026-10-10)&per_page=100&advanced_search=true',
 					{
 						headers: {
 							Accept: 'application/vnd.github.v3+json',
@@ -402,7 +402,24 @@ describe('GitHubHelper', () => {
 			}
 		});
 
-		it('should include repoQueries qualifier when specified', async () => {
+		it('should add no scope group when neither an org nor a repo filter is set', async () => {
+			const originalFetch = global.fetch;
+			global.fetch = vi.fn().mockResolvedValue(
+				new Response(JSON.stringify({ total_count: 0, incomplete_results: false, items: [] })),
+			);
+
+			try {
+				await window.githubFetchIssues('testuser', '', '2026-10-01', '2026-10-01', '', '');
+				expect(global.fetch).toHaveBeenCalledWith(
+					'https://api.github.com/search/issues?q=author%3Atestuser+(created%3A2026-10-01..2026-10-01+OR+updated%3A2026-10-01..2026-10-01+OR+closed%3A2026-10-01..2026-10-01)&per_page=100&advanced_search=true',
+					expect.any(Object),
+				);
+			} finally {
+				global.fetch = originalFetch;
+			}
+		});
+
+		it('should join several repo and org qualifiers with OR', async () => {
 			const originalFetch = global.fetch;
 			global.fetch = vi.fn().mockResolvedValue(
 				new Response(JSON.stringify({ total_count: 0, incomplete_results: false, items: [] })),
@@ -414,11 +431,11 @@ describe('GitHubHelper', () => {
 					'token123',
 					'2026-10-01',
 					'2026-10-10',
-					'',
-					'repo:fossasia/scrum_helper',
+					'kiwix',
+					'repo:fossasia/scrum_helper+repo:fossasia/eventyay',
 				);
 				expect(global.fetch).toHaveBeenCalledWith(
-					'https://api.github.com/search/issues?q=author%3Atestuser+repo:fossasia/scrum_helper+updated%3A2026-10-01..2026-10-10&per_page=100',
+					'https://api.github.com/search/issues?q=author%3Atestuser+(repo:fossasia/scrum_helper+OR+repo:fossasia/eventyay+OR+org:kiwix)+(created%3A2026-10-01..2026-10-10+OR+updated%3A2026-10-01..2026-10-10+OR+closed%3A2026-10-01..2026-10-10)&per_page=100&advanced_search=true',
 					expect.any(Object),
 				);
 			} finally {
