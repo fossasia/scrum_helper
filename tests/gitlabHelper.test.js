@@ -755,7 +755,8 @@ describe('GitLabHelper', () => {
 				try {
 					await helper.fetchGitLabData('testuser', ...range, null, org);
 					const calls = requested.filter((u) => /\/(merge_requests|issues)\?/.test(u));
-					expect(calls.length).toBeGreaterThanOrEqual(2);
+					expect(calls.some((u) => u.includes('/merge_requests'))).toBe(true);
+					expect(calls.some((u) => u.includes('/issues'))).toBe(true);
 					for (const url of calls) {
 						expect(url).toContain('updated_after=2026-10-11T00:00:00Z');
 						expect(url).toContain('created_before=2026-10-15T23:59:59Z');
