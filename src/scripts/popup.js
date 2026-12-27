@@ -824,8 +824,17 @@ document.addEventListener('DOMContentLoaded', () => {
 			const legacyCacheKey = platformCaches[activePlatform]?.cacheKey ?? null;
 			const legacyUpdatedFiltersDisabled =
 				activePlatform === 'github' && (storage.includeUpdatedPRs === false || storage.includeUpdatedIssues === false);
+			// A legacy report carries no identity, so when a token is set it
+			// can only be restored if its cache key embeds the current
+			// token's marker; otherwise it may belong to another account.
+			const legacyToken = storage[`${activePlatform}Token`];
+			const legacyTokenMarker = legacyToken ? window.reportIdentityUtils?.tokenMarker(legacyToken) : null;
+			const isLegacyTokenMatch =
+				!legacyToken ||
+				Boolean(legacyTokenMarker && storage.lastScrumReportCacheKey?.includes(`-${legacyTokenMarker}`));
 			isMatch =
 				!legacyUpdatedFiltersDisabled &&
+				isLegacyTokenMatch &&
 				(!storage.lastScrumReportCacheKey || storage.lastScrumReportCacheKey === legacyCacheKey) &&
 				Boolean(isLegacyUserMatch);
 		}
