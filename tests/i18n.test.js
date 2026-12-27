@@ -9,6 +9,8 @@ describe('i18n Localization Integrity', () => {
 	const enKeys = Object.keys(enMessages);
 	const popupPath = path.resolve(__dirname, '../src/popup.html');
 	const popupHtml = fs.readFileSync(popupPath, 'utf8');
+	const popupScriptPath = path.resolve(__dirname, '../src/scripts/popup.js');
+	const popupScript = fs.readFileSync(popupScriptPath, 'utf8');
 	const popupTranslationAttributes = ['data-i18n', 'data-i18n-title', 'data-i18n-placeholder'];
 
 	const availableLocales = fs
@@ -25,16 +27,32 @@ describe('i18n Localization Integrity', () => {
 	});
 
 	it('popup translation attributes reference keys in the English locale', () => {
-		const references = popupTranslationAttributes.flatMap((attribute) => {
-			const pattern = new RegExp(`\\b${attribute}\\s*=\\s*["']([^"']*)["']`, 'g');
-			return [...popupHtml.matchAll(pattern)].map(([, key]) => ({ attribute, key }));
-		});
-		const missingReferences = references.filter(({ key }) => !Object.hasOwn(enMessages, key));
-		const errorMessage = missingReferences
-			.map(({ attribute, key }) => `${attribute}="${key}" is missing from en/messages.json`)
+		const popupDocument = new DOMParser().parseFromString(popupHtml, 'text/html');
+		const htmlReferences = popupTranslationAttributes.flatMap((attribute) =>
+			[...popupDocument.querySelectorAll(`[${attribute}]`)].map((element) => ({
+				attribute,
+				key: element.getAttribute(attribute),
+			})),
+		);
+		for (const attribute of popupTranslationAttributes) {
+			expect(htmlReferences.filter((reference) => reference.attribute === attribute), `popup.html should contain at least one ${attribute} reference`).not.toHaveLength(0);
+		}
+		const runtimeReferencePattern = /setAttribute\(\s*(['"])(data-i18n(?:-title|-placeholder)?)\1\s*,\s*(['"])(.*?)\3\s*\)/g;
+		const runtimeReferences = [...popupScript.matchAll(runtimeReferencePattern)].map(([, , attribute, , key]) => ({
+			attribute,
+			key,
+		}));
+		const references = [...htmlReferences, ...runtimeReferences];
+		const invalidReferences = references.filter(({ key }) => !key.trim() || !Object.hasOwn(enMessages, key));
+		const errorMessage = invalidReferences
+			.map(({ attribute, key }) =>
+				key.trim()
+					? `${attribute}="${key}" is missing from en/messages.json`
+					: `${attribute} has an empty translation key`,
+			)
 			.join('\n');
 
-		expect(missingReferences, errorMessage).toEqual([]);
+		expect(invalidReferences, errorMessage).toEqual([]);
 	});
 
 	for (const locale of availableLocales) {
