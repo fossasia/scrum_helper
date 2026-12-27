@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import '../src/scripts/scrumHelper.js';
 
@@ -56,5 +58,51 @@ describe('logRedaction', () => {
 		expect(window.logRedaction(null)).toBeNull();
 		expect(window.logRedaction(undefined)).toBeUndefined();
 		expect(window.logRedaction('plain')).toBe('plain');
+	});
+
+	it('redacts a shared non-cyclic reference at every occurrence', () => {
+		const shared = { githubToken: 'ghp_example', theme: 'dark' };
+		const items = { first: shared, second: shared, list: [shared] };
+		const expected = { githubToken: '[REDACTED]', theme: 'dark' };
+		expect(window.logRedaction(items)).toEqual({
+			first: expected,
+			second: expected,
+			list: [expected],
+		});
+	});
+
+	it('still marks a true cycle as circular', () => {
+		const items = { githubUsername: 'alice' };
+		items.self = items;
+		expect(window.logRedaction(items)).toEqual({ githubUsername: 'alice', self: '[Circular]' });
+	});
+
+	it('truncates deeply nested values instead of overflowing the stack', () => {
+		let items = { smtpPassword: 'example-password' };
+		for (let i = 0; i < 10000; i++) {
+			items = { nested: items };
+		}
+		let result;
+		expect(() => {
+			result = window.logRedaction(items);
+		}).not.toThrow();
+		// Walk down to the truncation marker; the walk must terminate.
+		let node = result;
+		let depth = 0;
+		while (node !== null && typeof node === 'object') {
+			node = node.nested;
+			depth++;
+		}
+		expect(node).toBe('[Truncated]');
+		expect(depth).toBeLessThan(10000);
+	});
+
+	it('popup never falls back to logging raw storage values', () => {
+		// popup.js is a DOM script that cannot be imported here, so guard the
+		// call sites by source: no ternary may log the unredacted value when
+		// logRedaction has not loaded, and both logs must be guarded instead.
+		const popupSource = readFileSync(resolve('src/scripts/popup.js'), 'utf8');
+		expect(popupSource).not.toMatch(/typeof logRedaction === 'function' \? logRedaction\((changes|items)\) : \1/);
+		expect(popupSource.match(/if \(typeof logRedaction === 'function'\)/g)).toHaveLength(2);
 	});
 });

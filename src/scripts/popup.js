@@ -548,11 +548,11 @@ document.addEventListener('DOMContentLoaded', () => {
 	});
 
 	browser.storage.onChanged.addListener((changes, namespace) => {
-		console.log(
-			'[DEBUG] Storage changed:',
-			typeof logRedaction === 'function' ? logRedaction(changes) : changes,
-			namespace,
-		);
+		// Skip the log entirely if the redactor has not loaded yet:
+		// falling back to the raw value would print credentials in plain text.
+		if (typeof logRedaction === 'function') {
+			console.log('[DEBUG] Storage changed:', logRedaction(changes), namespace);
+		}
 		if (changes.startingDate || changes.endingDate) {
 			console.log('[POPUP-DEBUG] Date changed in storage, triggering repo fetch.', {
 				startingDate: changes.startingDate?.newValue,
@@ -1529,7 +1529,11 @@ document.addEventListener('DOMContentLoaded', () => {
 		browser.storage.local
 			.get(['selectedTimeframe', 'yesterdayContribution', 'weeklyContribution', 'startingDate', 'endingDate'])
 			.then((items) => {
-				console.log('Restoring state:', typeof logRedaction === 'function' ? logRedaction(items) : items);
+				// Skip the log if the redactor has not loaded yet rather than
+				// printing the raw stored values.
+				if (typeof logRedaction === 'function') {
+					console.log('Restoring state:', logRedaction(items));
+				}
 
 				if (items.startingDate && items.endingDate && !items.yesterdayContribution && !items.weeklyContribution) {
 					const startDateInput = document.getElementById('startingDate');

@@ -230,9 +230,16 @@ function normalizePrState(item, platform) {
  * @param {Object} items - Storage data that may contain sensitive keys
  * @returns {Object} Safe copy with sensitive values redacted
  */
-function logRedaction(items, seen = new WeakSet()) {
+const LOG_REDACTION_MAX_DEPTH = 100;
+
+function logRedaction(items, seen = new WeakSet(), depth = 0) {
 	if (items == null || typeof items !== 'object') {
 		return items;
+	}
+	// Bound the walk: a deeply nested stored value must not overflow the
+	// call stack and abort the caller (e.g. report generation).
+	if (depth >= LOG_REDACTION_MAX_DEPTH) {
+		return '[Truncated]';
 	}
 	if (seen.has(items)) {
 		return '[Circular]';
@@ -243,14 +250,21 @@ function logRedaction(items, seen = new WeakSet()) {
 	// tokens: smtpPassword is stored too, and storage change events log
 	// { oldValue, newValue } pairs, so nested values must be walked.
 	const sensitiveKey = /token|password|secret/i;
-	if (Array.isArray(items)) {
-		return items.map((item) => logRedaction(item, seen));
+	try {
+		if (Array.isArray(items)) {
+			return items.map((item) => logRedaction(item, seen, depth + 1));
+		}
+		const redactedItems = {};
+		for (const [key, value] of Object.entries(items)) {
+			redactedItems[key] = sensitiveKey.test(key) ? '[REDACTED]' : logRedaction(value, seen, depth + 1);
+		}
+		return redactedItems;
+	} finally {
+		// Only objects on the current path count as circular: a shared
+		// (non-cyclic) reference reached again via another branch must be
+		// walked and redacted again, not reported as '[Circular]'.
+		seen.delete(items);
 	}
-	const redactedItems = {};
-	for (const [key, value] of Object.entries(items)) {
-		redactedItems[key] = sensitiveKey.test(key) ? '[REDACTED]' : logRedaction(value, seen);
-	}
-	return redactedItems;
 }
 
 window.logRedaction = logRedaction;
