@@ -475,6 +475,8 @@ function allIncluded(outputTarget = 'email') {
 	let onlyPRs = false;
 	let onlyRevPRs = false;
 	let onlyMergedPRs = false;
+	let includeUpdatedPRs = true;
+	let includeUpdatedIssues = true;
 	let includeBlockers = true;
 	let includeNextPlans = true;
 
@@ -533,6 +535,8 @@ function allIncluded(outputTarget = 'email') {
 				'onlyPRs',
 				'onlyRevPRs',
 				'onlyMergedPRs',
+				'includeUpdatedPRs',
+				'includeUpdatedIssues',
 				'includeNextPlans',
 			])
 			.then((items) => {
@@ -634,6 +638,8 @@ function allIncluded(outputTarget = 'email') {
 				onlyPRs = items.onlyPRs !== false;
 				onlyRevPRs = items.onlyRevPRs !== false;
 				onlyMergedPRs = items.onlyMergedPRs !== false;
+				includeUpdatedPRs = items.includeUpdatedPRs !== false;
+				includeUpdatedIssues = items.includeUpdatedIssues !== false;
 				includeBlockers = true;
 				includeNextPlans = items.includeNextPlans !== false;
 				console.log('[SCRUM-DEBUG] loaded flags:', {
@@ -641,6 +647,8 @@ function allIncluded(outputTarget = 'email') {
 					onlyPRs,
 					onlyRevPRs,
 					onlyMergedPRs,
+					includeUpdatedPRs,
+					includeUpdatedIssues,
 					includeBlockers,
 					includeNextPlans,
 				});
@@ -1882,9 +1890,16 @@ function allIncluded(outputTarget = 'email') {
 						elements.subject.value = activeEmailSubject;
 						elements.subject.dispatchEvent(new Event('input', { bubbles: true }));
 					}
-					window.emailClientAdapter.injectContent(elements.body, content, elements.eventTypes.contentChange);
-					injected = true;
-					clearInterval(interval);
+					if (
+						window.emailClientAdapter.injectContent(
+							elements.body,
+							content,
+							elements.eventTypes.contentChange,
+						)
+					) {
+						injected = true;
+						clearInterval(interval);
+					}
 				}
 			}, 200);
 			setTimeout(() => {
@@ -2162,6 +2177,8 @@ function allIncluded(outputTarget = 'email') {
 								onlyPRs,
 								onlyRevPRs,
 								onlyMergedPRs,
+								includeUpdatedPRs,
+								includeUpdatedIssues,
 								includeNextPlans,
 								includeBlockers,
 								selectedTimeframe: storageItems?.selectedTimeframe,
@@ -2220,8 +2237,15 @@ function allIncluded(outputTarget = 'email') {
 						obs.disconnect();
 						log('MutationObserver found the editor body. Injecting scrum content.');
 						const wrappedContent = `<div class="scrum-helper-report-wrapper">${content}</div>`;
-						window.emailClientAdapter.injectContent(elements.body, wrappedContent, elements.eventTypes.contentChange);
-						window.hasInjectedContent = true;
+						if (
+							window.emailClientAdapter.injectContent(
+								elements.body,
+								wrappedContent,
+								elements.eventTypes.contentChange,
+							)
+						) {
+							window.hasInjectedContent = true;
+						}
 						scrumGenerationInProgress = false;
 					}
 				}
@@ -2806,6 +2830,10 @@ function allIncluded(outputTarget = 'email') {
 							continue;
 						}
 					}
+					if (!isNewPR && !includeUpdatedPRs) {
+						log(`[PR DEBUG] Skipping PR #${number} - updated PRs disabled`);
+						continue;
+					}
 					prAction = isNewPR ? 'Made PR' : 'Updated PR';
 					log(`[PR DEBUG] Including PR #${number} as ${prAction}`);
 				} else if (itemPlatform === 'gitlab') {
@@ -2929,6 +2957,11 @@ function allIncluded(outputTarget = 'email') {
 				// Skip issues that were neither created nor updated within the selected date range
 				if (!isNewIssue && !isUpdatedInRange) {
 					log(`[ISSUE DEBUG] Skipping Issue #${number} - not created or updated in date range`);
+					continue;
+				}
+
+				if (itemPlatform === 'github' && !isNewIssue && !includeUpdatedIssues) {
+					log(`[ISSUE DEBUG] Skipping Issue #${number} - updated issues disabled`);
 					continue;
 				}
 
@@ -3249,11 +3282,12 @@ async function injectIntoEmailEditor(content, subject) {
 
 		//for body
 		const wrappedContent = `<div class="scrum-helper-report-wrapper">${content}</div>`;
-		window.emailClientAdapter.injectContent(
+		const injected = window.emailClientAdapter.injectContent(
 			currentElements.body,
 			wrappedContent,
 			currentElements.eventTypes?.contentChange || 'input',
 		);
+		if (!injected) return false;
 		window.hasInjectedContent = true;
 		return true;
 	};

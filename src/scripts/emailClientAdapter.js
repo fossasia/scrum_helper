@@ -234,16 +234,14 @@ class EmailClientAdapter {
 		});
 	}
 
-	insertHtmlAtCursorOrPrepend(element, content) {
+	insertHtmlAtCursorOrPrepend(element, content, { moveCaretOnPrepend = false } = {}) {
 		const sanitizedContent = sanitizeHtml(content);
 
 		try {
 			const selection = window.getSelection();
-			if (selection && selection.rangeCount > 0) {
+			if (selection && selection.rangeCount > 0 && selection.isCollapsed) {
 				const range = selection.getRangeAt(0);
 				if (element.contains(range.startContainer)) {
-					range.deleteContents();
-
 					const parser = new DOMParser();
 					const parsedDoc = parser.parseFromString(sanitizedContent, 'text/html');
 					const body = parsedDoc.body;
@@ -276,6 +274,7 @@ class EmailClientAdapter {
 		const parsedDoc = parser.parseFromString(sanitizedContent, 'text/html');
 		const body = parsedDoc.body;
 
+		const reportNodeCount = body.childNodes.length;
 		const br1 = document.createElement('br');
 		const br2 = document.createElement('br');
 		body.appendChild(br1);
@@ -285,6 +284,7 @@ class EmailClientAdapter {
 			element.insertBefore(body.lastChild, element.firstChild);
 		}
 
+		if (moveCaretOnPrepend) window.getSelection()?.collapse(element, reportNodeCount);
 		return true;
 	}
 
@@ -304,18 +304,11 @@ class EmailClientAdapter {
 					this.dispatchElementEvents(element, ['input', 'change'], true);
 					break;
 
-				case 'setContent': {
-					this.insertHtmlAtCursorOrPrepend(element, content);
+				case 'setContent':
+					this.insertHtmlAtCursorOrPrepend(element, content, { moveCaretOnPrepend: true });
 					element.focus();
-					// Force Yahoo's editor to recognize the change
-					const selection = window.getSelection();
-					const range = document.createRange();
-					range.selectNodeContents(element);
-					selection.removeAllRanges();
-					selection.addRange(range);
 					this.dispatchElementEvents(element, ['input', 'change']);
 					break;
-				}
 
 				default:
 					this.insertHtmlAtCursorOrPrepend(element, content);

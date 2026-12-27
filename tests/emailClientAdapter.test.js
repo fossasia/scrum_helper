@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest';
 import DOMPurify from '../src/libs/purify.min.js';
 import '../src/scripts/emailClientAdapter.js';
 import '../src/scripts/scrumHelper.js';
@@ -223,5 +223,93 @@ describe('EmailClientAdapter isNewConversation', () => {
 			expect(subjectInput.value).toBe('[Scrum] - Generated');
 			expect(bodyEditor.innerHTML).toContain('Weekly Scrum Report');
 		});
+
+		it('does not set hasInjectedContent when injectContent returns false', async () => {
+			vi.useFakeTimers();
+			const spy = vi.spyOn(window.emailClientAdapter, 'injectContent').mockReturnValue(false);
+			try {
+				window.happyDOM.setURL('https://outlook.live.com/');
+				document.body.innerHTML = `
+					<input aria-label="Subject" type="text" />
+					<div role="textbox" contenteditable="true" aria-multiline="true"></div>
+				`;
+				window.hasInjectedContent = false;
+
+				const promise = window.injectIntoEmailEditor('<p>Report</p>', '[Scrum] - Generated');
+				expect(window.hasInjectedContent).toBe(false);
+				await vi.advanceTimersByTimeAsync(30000);
+				const result = await promise;
+				expect(result).toEqual({ success: false, error: expect.any(String) });
+				expect(window.hasInjectedContent).toBe(false);
+				expect(spy).toHaveBeenCalledTimes(1);
+			} finally {
+				spy.mockRestore();
+				vi.useRealTimers();
+			}
+		});
+	});
+});
+
+describe('Yahoo Mail report insertion', () => {
+	const originalURL = window.location.href;
+
+	afterEach(() => {
+		window.getSelection().removeAllRanges();
+		document.body.replaceChildren();
+		window.happyDOM.setURL(originalURL);
+		vi.unstubAllGlobals();
+	});
+
+	function createYahooEditor(draft) {
+		window.happyDOM.setURL('https://mail.yahoo.com/');
+		vi.stubGlobal('sanitizeHtml', (html) => html);
+		const editor = document.createElement('div');
+		editor.contentEditable = 'true';
+		editor.textContent = draft;
+		document.body.append(editor);
+		return editor;
+	}
+
+	it.each([true, false])('leaves the caret after the report (caret inside draft: %s)', (insideDraft) => {
+		const editor = createYahooEditor('Existing draft.');
+		const selection = window.getSelection();
+		if (insideDraft) selection.collapse(editor.firstChild, 'Existing '.length);
+
+		expect(window.emailClientAdapter.injectContent(editor, '<b>Report</b>', 'input')).toBe(true);
+		expect(editor.textContent).toBe(insideDraft ? 'Existing Reportdraft.' : 'ReportExisting draft.');
+		expect(selection.isCollapsed).toBe(true);
+		expect(selection.anchorNode).toBe(editor);
+		expect(editor.childNodes[selection.anchorOffset - 1]).toBe(editor.querySelector('b'));
+	});
+
+	it.each([
+		['an existing draft', 'Existing draft.'],
+		['an empty editor', ''],
+	])('places the caret before the separators when prepending two paragraphs to %s', (_, draft) => {
+		const editor = createYahooEditor(draft);
+		const selection = window.getSelection();
+		selection.removeAllRanges();
+		const report = '<p>Line 1</p><p>Line 2</p>';
+
+		expect(window.emailClientAdapter.injectContent(editor, report, 'input')).toBe(true);
+		expect(editor.innerHTML).toBe(report + '<br><br>' + draft);
+		expect(selection.isCollapsed).toBe(true);
+		expect(selection.anchorNode).toBe(editor);
+		expect(selection.anchorOffset).toBe(2);
+	});
+
+	it('preserves selected draft text by prepending instead of deleting the selection', () => {
+		const editor = createYahooEditor('Keep this selected draft.');
+		const selection = window.getSelection();
+		const range = document.createRange();
+		range.setStart(editor.firstChild, 5);
+		range.setEnd(editor.firstChild, 18);
+		selection.removeAllRanges();
+		selection.addRange(range);
+		expect(selection.isCollapsed).toBe(false);
+
+		expect(window.emailClientAdapter.injectContent(editor, '<b>Report</b>', 'input')).toBe(true);
+		expect(editor.innerHTML).toBe('<b>Report</b><br><br>Keep this selected draft.');
+		expect(editor.textContent).toBe('ReportKeep this selected draft.');
 	});
 });
