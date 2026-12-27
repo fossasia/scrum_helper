@@ -1300,11 +1300,16 @@ function allIncluded(outputTarget = 'email') {
 
 			if (isRateLimitResponse(issuesRes) || isRateLimitResponse(prRes)) {
 				window.githubRateLimitExceeded = true;
+				const previousReset = window.rateLimitResetByPlatform?.GitHub ?? null;
+
 				const resetAt =
-					(isRateLimitResponse(issuesRes) ? recordRateLimitReset(issuesRes, 'GitHub') : null) ??
-					(isRateLimitResponse(prRes) ? recordRateLimitReset(prRes, 'GitHub') : null) ??
-					window.rateLimitResetByPlatform?.GitHub ??
-					null;
+					window.rateLimitUtils?.getLatestRateLimitReset?.([issuesRes, prRes], previousReset) ?? previousReset;
+
+				if (resetAt !== null) {
+					window.rateLimitResetByPlatform ??= {};
+					window.rateLimitResetByPlatform.GitHub = resetAt;
+				}
+
 				window.showRateLimitWarning?.(resetAt, 'GitHub');
 			}
 
