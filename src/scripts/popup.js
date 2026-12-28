@@ -123,26 +123,7 @@ function applyI18n() {
 		}
 	});
 }
-async function updatePopupVersion() {
-	const popupVersion = document.getElementById('popupVersion');
-	if (!popupVersion) return;
 
-	try {
-		let version;
-
-		if (window.isTauri) {
-			version = await window.__TAURI__.app.getVersion();
-		} else {
-			version = browser.runtime.getManifest().version;
-		}
-
-		if (version) {
-			popupVersion.textContent = `v${version}`;
-		}
-	} catch (error) {
-		console.warn('Failed to retrieve application version:', error);
-	}
-}
 document.addEventListener('DOMContentLoaded', () => {
 	// Hide extension-only settings in Tauri
 	if (window.isTauri) {
@@ -171,7 +152,6 @@ document.addEventListener('DOMContentLoaded', () => {
 	// Apply translations as soon as the DOM is ready
 	applyI18n();
 	setupButtonTooltips();
-	updatePopupVersion();
 
 	const body = document.body;
 	const homeButton = document.getElementById('homeButton');

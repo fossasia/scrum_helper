@@ -2,83 +2,79 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
 
-const html = readFileSync('src/popup.html', 'utf8');
-const script = readFileSync('src/scripts/popup.js', 'utf8');
-
-function getVersionElement() {
+function readTemplate(path) {
 	const template = document.createElement('template');
-	template.innerHTML = html;
-	return template.content.querySelector('#popupVersion');
+	template.innerHTML = readFileSync(path, 'utf8');
+	return template.content;
 }
 
+const popup = readTemplate('src/popup.html');
+const script = readFileSync('src/scripts/popupVersion.js', 'utf8');
+
 function setupPopup(isTauri) {
-	// Use a separate DOM with only the real footer element.
 	const popupDocument = document.implementation.createHTMLDocument('');
-	const versionElement = getVersionElement();
+	const versionElement = popup.querySelector('#popupVersion').cloneNode(true);
 	popupDocument.body.appendChild(versionElement);
 
 	const getManifest = vi.fn().mockReturnValue({ version: '3.5.7' });
 	const getVersion = vi.fn().mockResolvedValue('1.2.3');
+	const warn = vi.fn();
 
-	const browser = {
-		...globalThis.browser,
-		runtime: {
-			...globalThis.browser.runtime,
-			getManifest,
-		},
-	};
-
-	const context = {
-		window: {
-			isTauri,
-			__TAURI__: {
-				app: { getVersion },
-			},
-		},
+	runInNewContext(script, {
+		window: { isTauri, __TAURI__: { app: { getVersion } } },
 		document: popupDocument,
-		browser,
-		chrome: browser,
-		checkTokenForNextPlans: vi.fn().mockResolvedValue(false),
-		console,
-	};
-
-	runInNewContext(script, context, {
-		filename: 'src/scripts/popup.js',
+		browser: { runtime: { getManifest } },
+		console: { warn },
 	});
 
 	return {
-		updatePopupVersion: context.updatePopupVersion,
+		start: () => popupDocument.dispatchEvent(new Event('DOMContentLoaded')),
 		getManifest,
 		getVersion,
 		versionElement,
+		warn,
 	};
 }
 
 describe('Popup version', () => {
-	it('should provide an empty element for the dynamic version', () => {
-		const versionElement = getVersionElement();
-
-		expect(versionElement).not.toBeNull();
-		expect(versionElement.textContent.trim()).toBe('');
+	it('loads the version script and starts with an empty footer version', () => {
+		expect(popup.querySelector('script[src="scripts/popupVersion.js"]')).not.toBeNull();
+		expect(popup.querySelector('#popupVersion').textContent.trim()).toBe('');
 	});
 
-	it('should display the browser manifest version', async () => {
-		const { updatePopupVersion, getManifest, getVersion, versionElement } = setupPopup(false);
-
-		await updatePopupVersion();
+	it('displays the manifest version on browser startup', () => {
+		const { start, getManifest, getVersion, versionElement } = setupPopup(false);
+		expect(getManifest).not.toHaveBeenCalled();
+		start();
 
 		expect(getManifest).toHaveBeenCalledOnce();
 		expect(getVersion).not.toHaveBeenCalled();
 		expect(versionElement.textContent).toBe('v3.5.7');
 	});
 
-	it('should display the Tauri application version', async () => {
-		const { updatePopupVersion, getManifest, getVersion, versionElement } = setupPopup(true);
+	it('displays the app version on Tauri startup', async () => {
+		const { start, getManifest, getVersion, versionElement } = setupPopup(true);
+		expect(getVersion).not.toHaveBeenCalled();
+		start();
 
-		await updatePopupVersion();
-
+		await vi.waitFor(() => expect(versionElement.textContent).toBe('v1.2.3'));
 		expect(getVersion).toHaveBeenCalledOnce();
 		expect(getManifest).not.toHaveBeenCalled();
-		expect(versionElement.textContent).toBe('v1.2.3');
+	});
+
+	it('leaves the footer version empty when Tauri rejects the lookup', async () => {
+		const { start, getVersion, versionElement, warn } = setupPopup(true);
+		const error = new Error('Version unavailable');
+		getVersion.mockRejectedValueOnce(error);
+		start();
+
+		await vi.waitFor(() => expect(warn).toHaveBeenCalledWith(expect.any(String), error));
+		expect(versionElement.textContent).toBe('');
+	});
+
+	it('keeps the static website preview in sync with the Chrome manifest', () => {
+		const demo = readTemplate('docs/demo.html');
+		const manifest = JSON.parse(readFileSync('src/manifests/chrome.json', 'utf8'));
+		expect(demo.querySelector('#popupVersion').textContent.trim()).toBe(`v${manifest.version}`);
 	});
 });
