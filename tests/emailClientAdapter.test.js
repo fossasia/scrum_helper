@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import '../src/scripts/emailClientAdapter.js';
 
 function detectClientFor(hostname) {
@@ -47,5 +47,54 @@ describe('EmailClientAdapter detectClient', () => {
 
 	it('should return null for an unsupported hostname', () => {
 		expect(detectClientFor('example.com')).toBeNull();
+	});
+});
+
+describe('Yahoo Mail report insertion', () => {
+	const originalURL = window.location.href;
+
+	afterEach(() => {
+		window.getSelection().removeAllRanges();
+		document.body.replaceChildren();
+		window.happyDOM.setURL(originalURL);
+		vi.unstubAllGlobals();
+	});
+
+	function createYahooEditor(draft) {
+		window.happyDOM.setURL('https://mail.yahoo.com/');
+		vi.stubGlobal('sanitizeHtml', (html) => html);
+		const editor = document.createElement('div');
+		editor.contentEditable = 'true';
+		editor.textContent = draft;
+		document.body.append(editor);
+		return editor;
+	}
+
+	it.each([true, false])('leaves the caret after the report (caret inside draft: %s)', (insideDraft) => {
+		const editor = createYahooEditor('Existing draft.');
+		const selection = window.getSelection();
+		if (insideDraft) selection.collapse(editor.firstChild, 'Existing '.length);
+
+		expect(window.emailClientAdapter.injectContent(editor, '<b>Report</b>', 'input')).toBe(true);
+		expect(editor.textContent).toBe(insideDraft ? 'Existing Reportdraft.' : 'ReportExisting draft.');
+		expect(selection.isCollapsed).toBe(true);
+		expect(selection.anchorNode).toBe(editor);
+		expect(editor.childNodes[selection.anchorOffset - 1]).toBe(editor.querySelector('b'));
+	});
+
+	it.each([
+		['an existing draft', 'Existing draft.'],
+		['an empty editor', ''],
+	])('places the caret before the separators when prepending two paragraphs to %s', (_, draft) => {
+		const editor = createYahooEditor(draft);
+		const selection = window.getSelection();
+		selection.removeAllRanges();
+		const report = '<p>Line 1</p><p>Line 2</p>';
+
+		expect(window.emailClientAdapter.injectContent(editor, report, 'input')).toBe(true);
+		expect(editor.innerHTML).toBe(report + '<br><br>' + draft);
+		expect(selection.isCollapsed).toBe(true);
+		expect(selection.anchorNode).toBe(editor);
+		expect(selection.anchorOffset).toBe(2);
 	});
 });
