@@ -1550,7 +1550,13 @@ function allIncluded(outputTarget = 'email') {
 			log('Repo fiter disabled, skipping fetch');
 			return [];
 		}
-		const items = await browser.storage.local.get(['githubToken', 'gitlabToken']);
+		const items = await browser.storage.local.get([
+			'githubToken',
+			'gitlabToken',
+			'startingDate',
+			'endingDate',
+			'yesterdayContribution',
+		]);
 		const repoCacheKey = makeRepoCacheKey(platformUsernameLocal, orgName, platform, items);
 
 		const now = Date.now();

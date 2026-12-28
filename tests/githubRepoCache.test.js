@@ -27,6 +27,7 @@ describe('GitHub repository filter cache', () => {
 	});
 
 	afterEach(() => {
+		vi.useRealTimers();
 		vi.restoreAllMocks();
 		vi.unstubAllGlobals();
 		browser.storage.local.get.mockReset().mockResolvedValue({});
@@ -137,6 +138,55 @@ describe('GitHub repository filter cache', () => {
 		expect(repoStatus.textContent).toContain('repoLoadFailed');
 		expect(storage.repoCache).toBeUndefined();
 	});
+
+	it('does not refresh or evict the picker again after organization validation', async () => {
+		storage.orgName = 'octocat';
+		const lookup = vi.spyOn(window, 'fetchUserRepositories').mockResolvedValue([{ fullName: 'octocat/demo' }]);
+		await window.githubHelper.triggerRepoFetchIfEnabled();
+		const cached = storage.repoCache;
+		browser.storage.local.remove.mockImplementationOnce(async (keys) => {
+			for (const key of [keys].flat()) delete storage[key];
+		});
+
+		await window.githubHelper.validateOrgOnBlur(storage.orgName);
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(lookup).toHaveBeenCalledTimes(1);
+		expect(storage.repoCache).toBe(cached);
+	});
+
+	it.each([false, true])(
+		'reuses the filtered report cache in the picker (yesterday: %s)',
+		async (yesterdayContribution) => {
+			vi.useFakeTimers();
+			Object.assign(storage, {
+				platform: 'github',
+				useRepoFilter: true,
+				selectedRepos: ['octocat/demo'],
+				startingDate: '2026-12-01',
+				endingDate: '2026-12-02',
+				yesterdayContribution,
+			});
+			browser.storage.local.get.mockImplementation(async (keys, callback) => {
+				const values = Object.fromEntries([keys].flat().map((key) => [key, storage[key]]));
+				callback?.(values);
+				return values;
+			});
+			browser.storage.local.set.mockImplementation(async (values, callback) => {
+				Object.assign(storage, values);
+				callback?.();
+			});
+			const repos = [{ name: 'demo', fullName: 'octocat/demo' }];
+			vi.spyOn(window.githubHelper, 'fetchUserRepositories').mockResolvedValue(repos);
+			const pickerFetch = vi.spyOn(window, 'fetchUserRepositories').mockRejectedValue(new Error('offline'));
+
+			window.generateScrumReport();
+			await vi.advanceTimersByTimeAsync(500);
+			await vi.waitFor(() => expect(storage.repoCache?.data).toEqual(repos));
+			await window.githubHelper.performRepoFetch();
+			expect(pickerFetch).not.toHaveBeenCalled();
+			expect(window.githubRepoFilterContext.getAvailableRepos()).toEqual(repos);
+		},
+	);
 
 	it('retries after a failed search but caches a successful empty result', async () => {
 		fetch.mockResolvedValueOnce(Response.json({ items: [] }, { status: 503 }));

@@ -723,8 +723,8 @@ async function validateOrgOnBlur(org) {
 		orgInput.classList.remove('input-error', 'shake-animation');
 	}
 	console.log('[Org Check] All organizations exist on GitHub:', orgs);
-	browser.storage.local.remove(['githubCache', 'repoCache']);
-	githubTriggerRepoFetchIfEnabled();
+	// The orgName storage listener already refreshes the picker, including when the field is cleared.
+	browser.storage.local.remove('githubCache');
 }
 
 async function fetchPrsMergedStatusBatch(prs, headers) {
