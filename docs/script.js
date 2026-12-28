@@ -154,24 +154,28 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 	function linuxArchitecture(value) {
 		if (/(?:^|[^a-z0-9])(?:aarch64|arm64)(?![a-z0-9])/i.test(value)) return 'ARM64';
-		if (/(?:^|[^a-z0-9])(?:amd64|x86_64|x64)(?![a-z0-9])/i.test(value)) return 'AMD64';
+		if (/(?:^|[^a-z0-9])(?:amd64|x86[-_]64|x64)(?![a-z0-9])/i.test(value)) return 'AMD64';
 		return null;
 	}
 
 	async function detectLinuxArchitecture() {
-		const reported = linuxArchitecture(`${userAgent} ${platform}`);
+		const browserInfo = `${userAgent} ${platform}`;
+		const reported = linuxArchitecture(browserInfo);
+		if (reported === 'ARM64') return reported;
+
 		// Reduced user agents can report x86_64 even on ARM devices.
-		if (reported === 'ARM64' || !navigator.userAgentData?.getHighEntropyValues) return reported;
+		if (!navigator.userAgentData?.getHighEntropyValues) {
+			return browserInfo.includes('x86_64') ? null : reported;
+		}
 		try {
 			const { architecture, bitness } = await navigator.userAgentData.getHighEntropyValues(['architecture', 'bitness']);
-			if (!architecture || !bitness) return reported;
 			if (bitness !== '64') return null;
 			if (architecture === 'arm') return 'ARM64';
 			if (architecture === 'x86') return 'AMD64';
 			return null;
 		} catch {
 			// The browser may restrict access to client hints.
-			return reported;
+			return null;
 		}
 	}
 
