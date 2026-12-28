@@ -3088,6 +3088,20 @@ function showGitLabInstanceSettings() {
 	document.getElementById('gitlabBaseUrl')?.focus();
 }
 
+function promptGitLabInstanceOnSelection() {
+	const baseInput = document.getElementById('gitlabBaseUrl');
+	const currentValue = baseInput?.value || '';
+	const label = browser.i18n.getMessage('gitlabApiBaseLabel') || 'GitLab API base URL';
+	const help = browser.i18n.getMessage('gitlabApiBaseHelp') || 'Leave blank for GitLab.com.';
+	const value = window.prompt(`${label}\n${help}`, currentValue);
+
+	showGitLabInstanceSettings();
+	if (value !== null && baseInput) {
+		baseInput.value = value.trim();
+		baseInput.dispatchEvent(new Event('input', { bubbles: true }));
+	}
+}
+
 function setSelectedPlatforms(platforms) {
 	const platformList = Array.isArray(platforms) ? platforms : [];
 	const primaryPlatform = platformList[0] || '';
@@ -3157,7 +3171,7 @@ if (dropdownList) {
 				setSelectedPlatforms(nextPlatforms);
 
 				if (isSelecting && platformClicked === 'gitlab') {
-					showGitLabInstanceSettings();
+					promptGitLabInstanceOnSelection();
 				} else if (isSelecting) {
 					setTimeout(() => {
 						const inp = document.getElementById(`dropdown-${platformClicked}Username`);
@@ -3253,7 +3267,7 @@ browser.storage.local.get(['selectedPlatforms', 'platform']).then((result) => {
 
 				setSelectedPlatforms(nextPlatforms);
 				if (cb.checked && platform === 'gitlab' && !currentPlatforms.includes(platform)) {
-					showGitLabInstanceSettings();
+					promptGitLabInstanceOnSelection();
 				}
 			});
 		});

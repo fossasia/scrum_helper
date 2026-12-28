@@ -84,34 +84,44 @@
         "message": "Hvorfor anbefales det å legge til et GitHub-token? Scrum Helper fungerer uten et GitHub-token, men det anbefales å legge til et personlig tilgangstoken for en bedre opplevelse."
     },
     "gitlabApiBaseLabel": {
-        "message": "Basis-URL for GitLab-API-et"
+        "message": "Basis-URL for GitLab-API-et",
+        "description": "Label for the GitLab API base URL input."
     },
     "gitlabApiBaseApply": {
-        "message": "Bruk"
+        "message": "Bruk",
+        "description": "Button that applies the GitLab API base URL."
     },
     "gitlabApiBaseHelp": {
-        "message": "La feltet stå tomt for å bruke GitLab.com. Velg «Bruk» før du skriver inn et token for denne instansen."
+        "message": "La feltet stå tomt for å bruke GitLab.com. Velg «Bruk» før du skriver inn et token for denne instansen.",
+        "description": "Help text for configuring the GitLab API base URL."
     },
     "gitlabApiBaseInvalid": {
-        "message": "Skriv inn en HTTPS-URL for GitLab som slutter på /api/v4. Bruk et DNS-vertsnavn."
+        "message": "Skriv inn en HTTPS-URL for GitLab som slutter på /api/v4. Bruk et DNS-vertsnavn.",
+        "description": "Validation error for an invalid GitLab API base URL."
     },
     "gitlabApiBasePermissionDenied": {
-        "message": "Tillat tilgang til GitLab-instansen ved å velge «Bruk» i GitLab-innstillingene."
+        "message": "Tillat tilgang til GitLab-instansen ved å velge «Bruk» i GitLab-innstillingene.",
+        "description": "Message shown when browser access to the GitLab instance is denied."
     },
     "gitlabApiBaseApplied": {
-        "message": "GitLab-instansen er tatt i bruk."
+        "message": "GitLab-instansen er tatt i bruk.",
+        "description": "Status shown after the GitLab instance is saved."
     },
     "gitlabApiBaseSaveFailed": {
-        "message": "Kunne ikke lagre GitLab-innstillingene. Prøv igjen."
+        "message": "Kunne ikke lagre GitLab-innstillingene. Prøv igjen.",
+        "description": "Error shown when GitLab settings cannot be saved."
     },
     "gitlabApiBaseConfigure": {
-        "message": "Konfigurer GitLab-instans"
+        "message": "Konfigurer GitLab-instans",
+        "description": "Link that opens the GitLab instance configuration."
     },
     "gitlabApiBaseChecking": {
-        "message": "Sjekker GitLab-API-et …"
+        "message": "Sjekker GitLab-API-et …",
+        "description": "Status shown while checking a GitLab API base URL."
     },
     "gitlabApiBaseUnreachable": {
-        "message": "Kunne ikke nå GitLab-API-et. Sjekk URL-en og nettverks- eller VPN-tilkoblingen, og prøv igjen."
+        "message": "Kunne ikke nå GitLab-API-et. Sjekk URL-en og nettverks- eller VPN-tilkoblingen, og prøv igjen.",
+        "description": "Error shown when the GitLab API cannot be reached."
     },
     "gitlabRequestTimedOut": {
         "message": "Forespørselen til GitLab tok for lang tid. Sjekk nettverks- eller VPN-tilkoblingen og prøv igjen."

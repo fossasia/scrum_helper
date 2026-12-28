@@ -84,34 +84,44 @@
         "message": "GitHub ടോക്കൻ ചേർക്കാൻ എന്ത് ശുപാർശ ചെയ്യുന്നത്? സ്ക്രം ഹെൽപർ GitHub ടോക്കൻ ഇല്ലാതെ പ്രവർത്തിക്കുന്നു, എന്നാൽ നല്ലതായ അനുഭവത്തിന് പ്രത്യക്ഷ ആക്സസ് ടോക്കൻ ചേർക്കാൻ ശുപാർശ ചെയ്യുന്നു."
     },
     "gitlabApiBaseLabel": {
-        "message": "GitLab API-യുടെ അടിസ്ഥാന URL"
+        "message": "GitLab API-യുടെ അടിസ്ഥാന URL",
+        "description": "Label for the GitLab API base URL input."
     },
     "gitlabApiBaseApply": {
-        "message": "പ്രയോഗിക്കുക"
+        "message": "പ്രയോഗിക്കുക",
+        "description": "Button that applies the GitLab API base URL."
     },
     "gitlabApiBaseHelp": {
-        "message": "GitLab.com ഉപയോഗിക്കാൻ ഈ ഫീൽഡ് ഒഴിച്ചിടുക. ഈ ഇൻസ്റ്റൻസിന്റെ ടോക്കൺ നൽകുന്നതിന് മുമ്പ് «പ്രയോഗിക്കുക» തിരഞ്ഞെടുക്കുക."
+        "message": "GitLab.com ഉപയോഗിക്കാൻ ഈ ഫീൽഡ് ഒഴിച്ചിടുക. ഈ ഇൻസ്റ്റൻസിന്റെ ടോക്കൺ നൽകുന്നതിന് മുമ്പ് «പ്രയോഗിക്കുക» തിരഞ്ഞെടുക്കുക.",
+        "description": "Help text for configuring the GitLab API base URL."
     },
     "gitlabApiBaseInvalid": {
-        "message": "/api/v4 എന്ന് അവസാനിക്കുന്ന GitLab HTTPS URL നൽകുക. ഒരു DNS ഹോസ്റ്റ്നാമം ഉപയോഗിക്കുക."
+        "message": "/api/v4 എന്ന് അവസാനിക്കുന്ന GitLab HTTPS URL നൽകുക. ഒരു DNS ഹോസ്റ്റ്നാമം ഉപയോഗിക്കുക.",
+        "description": "Validation error for an invalid GitLab API base URL."
     },
     "gitlabApiBasePermissionDenied": {
-        "message": "GitLab ഇൻസ്റ്റൻസിലേക്കുള്ള ആക്‌സസ് അനുവദിക്കാൻ GitLab ക്രമീകരണങ്ങളിൽ «പ്രയോഗിക്കുക» തിരഞ്ഞെടുക്കുക."
+        "message": "GitLab ഇൻസ്റ്റൻസിലേക്കുള്ള ആക്‌സസ് അനുവദിക്കാൻ GitLab ക്രമീകരണങ്ങളിൽ «പ്രയോഗിക്കുക» തിരഞ്ഞെടുക്കുക.",
+        "description": "Message shown when browser access to the GitLab instance is denied."
     },
     "gitlabApiBaseApplied": {
-        "message": "GitLab ഇൻസ്റ്റൻസ് പ്രയോഗിച്ചു."
+        "message": "GitLab ഇൻസ്റ്റൻസ് പ്രയോഗിച്ചു.",
+        "description": "Status shown after the GitLab instance is saved."
     },
     "gitlabApiBaseSaveFailed": {
-        "message": "GitLab ക്രമീകരണങ്ങൾ സംരക്ഷിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക."
+        "message": "GitLab ക്രമീകരണങ്ങൾ സംരക്ഷിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.",
+        "description": "Error shown when GitLab settings cannot be saved."
     },
     "gitlabApiBaseConfigure": {
-        "message": "GitLab ഇൻസ്റ്റൻസ് ക്രമീകരിക്കുക"
+        "message": "GitLab ഇൻസ്റ്റൻസ് ക്രമീകരിക്കുക",
+        "description": "Link that opens the GitLab instance configuration."
     },
     "gitlabApiBaseChecking": {
-        "message": "GitLab API പരിശോധിക്കുന്നു…"
+        "message": "GitLab API പരിശോധിക്കുന്നു…",
+        "description": "Status shown while checking a GitLab API base URL."
     },
     "gitlabApiBaseUnreachable": {
-        "message": "GitLab API-യിൽ എത്തിച്ചേരാനായില്ല. URL-ഉം നെറ്റ്‌വർക്ക് അല്ലെങ്കിൽ VPN കണക്ഷനും പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക."
+        "message": "GitLab API-യിൽ എത്തിച്ചേരാനായില്ല. URL-ഉം നെറ്റ്‌വർക്ക് അല്ലെങ്കിൽ VPN കണക്ഷനും പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.",
+        "description": "Error shown when the GitLab API cannot be reached."
     },
     "gitlabRequestTimedOut": {
         "message": "GitLab അഭ്യർത്ഥനയുടെ സമയപരിധി കഴിഞ്ഞു. നെറ്റ്‌വർക്ക് അല്ലെങ്കിൽ VPN കണക്ഷൻ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക."

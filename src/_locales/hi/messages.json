@@ -84,34 +84,44 @@
         "message": "GitHub टोकन जोड़ने की सिफारिश क्यों की जाती है? Scrum Helper बिना GitHub टोकन के काम करता है, लेकिन बेहतर अनुभव के लिए व्यक्तिगत एक्सेस टोकन जोड़ने की सिफारिश की जाती है।"
     },
     "gitlabApiBaseLabel": {
-        "message": "GitLab API का मूल URL"
+        "message": "GitLab API का मूल URL",
+        "description": "Label for the GitLab API base URL input."
     },
     "gitlabApiBaseApply": {
-        "message": "लागू करें"
+        "message": "लागू करें",
+        "description": "Button that applies the GitLab API base URL."
     },
     "gitlabApiBaseHelp": {
-        "message": "GitLab.com का इस्तेमाल करने के लिए यह फ़ील्ड खाली छोड़ें। इस इंस्टेंस का टोकन दर्ज करने से पहले «लागू करें» चुनें।"
+        "message": "GitLab.com का इस्तेमाल करने के लिए यह फ़ील्ड खाली छोड़ें। इस इंस्टेंस का टोकन दर्ज करने से पहले «लागू करें» चुनें।",
+        "description": "Help text for configuring the GitLab API base URL."
     },
     "gitlabApiBaseInvalid": {
-        "message": "GitLab का ऐसा HTTPS URL दर्ज करें जो /api/v4 पर खत्म हो। DNS होस्टनाम का इस्तेमाल करें।"
+        "message": "GitLab का ऐसा HTTPS URL दर्ज करें जो /api/v4 पर खत्म हो। DNS होस्टनाम का इस्तेमाल करें।",
+        "description": "Validation error for an invalid GitLab API base URL."
     },
     "gitlabApiBasePermissionDenied": {
-        "message": "GitLab इंस्टेंस को ऐक्सेस करने की अनुमति देने के लिए GitLab की सेटिंग में «लागू करें» चुनें।"
+        "message": "GitLab इंस्टेंस को ऐक्सेस करने की अनुमति देने के लिए GitLab की सेटिंग में «लागू करें» चुनें।",
+        "description": "Message shown when browser access to the GitLab instance is denied."
     },
     "gitlabApiBaseApplied": {
-        "message": "GitLab इंस्टेंस लागू हो गया।"
+        "message": "GitLab इंस्टेंस लागू हो गया।",
+        "description": "Status shown after the GitLab instance is saved."
     },
     "gitlabApiBaseSaveFailed": {
-        "message": "GitLab की सेटिंग सेव नहीं हो सकी। फिर से कोशिश करें।"
+        "message": "GitLab की सेटिंग सेव नहीं हो सकी। फिर से कोशिश करें।",
+        "description": "Error shown when GitLab settings cannot be saved."
     },
     "gitlabApiBaseConfigure": {
-        "message": "GitLab इंस्टेंस कॉन्फ़िगर करें"
+        "message": "GitLab इंस्टेंस कॉन्फ़िगर करें",
+        "description": "Link that opens the GitLab instance configuration."
     },
     "gitlabApiBaseChecking": {
-        "message": "GitLab API की जाँच हो रही है…"
+        "message": "GitLab API की जाँच हो रही है…",
+        "description": "Status shown while checking a GitLab API base URL."
     },
     "gitlabApiBaseUnreachable": {
-        "message": "GitLab API से संपर्क नहीं हो सका। URL और नेटवर्क या VPN कनेक्शन की जाँच करके फिर से कोशिश करें।"
+        "message": "GitLab API से संपर्क नहीं हो सका। URL और नेटवर्क या VPN कनेक्शन की जाँच करके फिर से कोशिश करें।",
+        "description": "Error shown when the GitLab API cannot be reached."
     },
     "gitlabRequestTimedOut": {
         "message": "GitLab अनुरोध का समय समाप्त हो गया। अपने नेटवर्क या VPN कनेक्शन की जाँच करके फिर से कोशिश करें।"

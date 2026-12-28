@@ -96,34 +96,44 @@
     "message": "گٹ ہب ٹوکن شامل کرنا کیوں ضروری ہے؟ سکرم ہیلپر ٹوکن کے بغیر بھی کام کرتا ہے، لیکن بہترین کارکردگی کے لیے پرسنل ایکسیس ٹوکن شامل کرنے کی سفارش کی جاتی ہے۔"
   },
   "gitlabApiBaseLabel": {
-    "message": "گٹ لیب API کا بنیادی URL"
+    "message": "گٹ لیب API کا بنیادی URL",
+    "description": "Label for the GitLab API base URL input."
   },
   "gitlabApiBaseApply": {
-    "message": "لاگو کریں"
+    "message": "لاگو کریں",
+    "description": "Button that applies the GitLab API base URL."
   },
   "gitlabApiBaseHelp": {
-    "message": "GitLab.com استعمال کرنے کے لیے یہ خانہ خالی چھوڑ دیں۔ اس سرور کا ٹوکن درج کرنے سے پہلے «لاگو کریں» کو منتخب کریں۔"
+    "message": "GitLab.com استعمال کرنے کے لیے یہ خانہ خالی چھوڑ دیں۔ اس سرور کا ٹوکن درج کرنے سے پہلے «لاگو کریں» کو منتخب کریں۔",
+    "description": "Help text for configuring the GitLab API base URL."
   },
   "gitlabApiBaseInvalid": {
-    "message": "گٹ لیب کا HTTPS URL درج کریں جو /api/v4 پر ختم ہو۔ DNS میزبان نام استعمال کریں۔"
+    "message": "گٹ لیب کا HTTPS URL درج کریں جو /api/v4 پر ختم ہو۔ DNS میزبان نام استعمال کریں۔",
+    "description": "Validation error for an invalid GitLab API base URL."
   },
   "gitlabApiBasePermissionDenied": {
-    "message": "گٹ لیب سرور تک رسائی کی اجازت دینے کے لیے گٹ لیب کی ترتیبات میں «لاگو کریں» کو منتخب کریں۔"
+    "message": "گٹ لیب سرور تک رسائی کی اجازت دینے کے لیے گٹ لیب کی ترتیبات میں «لاگو کریں» کو منتخب کریں۔",
+    "description": "Message shown when browser access to the GitLab instance is denied."
   },
   "gitlabApiBaseApplied": {
-    "message": "گٹ لیب سرور مقرر ہو گیا ہے۔"
+    "message": "گٹ لیب سرور مقرر ہو گیا ہے۔",
+    "description": "Status shown after the GitLab instance is saved."
   },
   "gitlabApiBaseSaveFailed": {
-    "message": "گٹ لیب کی ترتیبات محفوظ نہیں ہو سکیں۔ دوبارہ کوشش کریں۔"
+    "message": "گٹ لیب کی ترتیبات محفوظ نہیں ہو سکیں۔ دوبارہ کوشش کریں۔",
+    "description": "Error shown when GitLab settings cannot be saved."
   },
   "gitlabApiBaseConfigure": {
-    "message": "گٹ لیب سرور کی ترتیب"
+    "message": "گٹ لیب سرور کی ترتیب",
+    "description": "Link that opens the GitLab instance configuration."
   },
   "gitlabApiBaseChecking": {
-    "message": "گٹ لیب API کی جانچ ہو رہی ہے…"
+    "message": "گٹ لیب API کی جانچ ہو رہی ہے…",
+    "description": "Status shown while checking a GitLab API base URL."
   },
   "gitlabApiBaseUnreachable": {
-    "message": "گٹ لیب API تک رسائی نہیں ہو سکی۔ URL اور نیٹ ورک یا VPN کنکشن چیک کریں اور دوبارہ کوشش کریں۔"
+    "message": "گٹ لیب API تک رسائی نہیں ہو سکی۔ URL اور نیٹ ورک یا VPN کنکشن چیک کریں اور دوبارہ کوشش کریں۔",
+    "description": "Error shown when the GitLab API cannot be reached."
   },
   "gitlabRequestTimedOut": {
     "message": "گٹ لیب کی درخواست کا وقت ختم ہو گیا۔ اپنا نیٹ ورک یا VPN کنکشن چیک کریں اور دوبارہ کوشش کریں۔"

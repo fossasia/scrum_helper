@@ -84,34 +84,44 @@
         "message": "Чому рекомендується додати токен GitHub? Scrum Helper працює без токена GitHub, але додавання особистого токена доступу рекомендується для кращого досвіду."
     },
     "gitlabApiBaseLabel": {
-        "message": "Базова URL-адреса API GitLab"
+        "message": "Базова URL-адреса API GitLab",
+        "description": "Label for the GitLab API base URL input."
     },
     "gitlabApiBaseApply": {
-        "message": "Застосувати"
+        "message": "Застосувати",
+        "description": "Button that applies the GitLab API base URL."
     },
     "gitlabApiBaseHelp": {
-        "message": "Залиште поле порожнім, щоб використовувати GitLab.com. Натисніть «Застосувати», перш ніж вводити токен для цього екземпляра."
+        "message": "Залиште поле порожнім, щоб використовувати GitLab.com. Натисніть «Застосувати», перш ніж вводити токен для цього екземпляра.",
+        "description": "Help text for configuring the GitLab API base URL."
     },
     "gitlabApiBaseInvalid": {
-        "message": "Введіть HTTPS-адресу GitLab, що закінчується на /api/v4. Використовуйте ім’я хоста DNS."
+        "message": "Введіть HTTPS-адресу GitLab, що закінчується на /api/v4. Використовуйте ім’я хоста DNS.",
+        "description": "Validation error for an invalid GitLab API base URL."
     },
     "gitlabApiBasePermissionDenied": {
-        "message": "Щоб дозволити доступ до екземпляра GitLab, натисніть «Застосувати» в налаштуваннях GitLab."
+        "message": "Щоб дозволити доступ до екземпляра GitLab, натисніть «Застосувати» в налаштуваннях GitLab.",
+        "description": "Message shown when browser access to the GitLab instance is denied."
     },
     "gitlabApiBaseApplied": {
-        "message": "Екземпляр GitLab налаштовано."
+        "message": "Екземпляр GitLab налаштовано.",
+        "description": "Status shown after the GitLab instance is saved."
     },
     "gitlabApiBaseSaveFailed": {
-        "message": "Не вдалося зберегти налаштування GitLab. Спробуйте ще раз."
+        "message": "Не вдалося зберегти налаштування GitLab. Спробуйте ще раз.",
+        "description": "Error shown when GitLab settings cannot be saved."
     },
     "gitlabApiBaseConfigure": {
-        "message": "Налаштувати екземпляр GitLab"
+        "message": "Налаштувати екземпляр GitLab",
+        "description": "Link that opens the GitLab instance configuration."
     },
     "gitlabApiBaseChecking": {
-        "message": "Перевірка API GitLab…"
+        "message": "Перевірка API GitLab…",
+        "description": "Status shown while checking a GitLab API base URL."
     },
     "gitlabApiBaseUnreachable": {
-        "message": "Не вдалося підключитися до API GitLab. Перевірте URL-адресу та з’єднання з мережею або VPN і спробуйте ще раз."
+        "message": "Не вдалося підключитися до API GitLab. Перевірте URL-адресу та з’єднання з мережею або VPN і спробуйте ще раз.",
+        "description": "Error shown when the GitLab API cannot be reached."
     },
     "gitlabRequestTimedOut": {
         "message": "Час очікування відповіді від GitLab вичерпано. Перевірте з’єднання з мережею або VPN і спробуйте ще раз."

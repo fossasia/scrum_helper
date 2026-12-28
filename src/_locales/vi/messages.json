@@ -84,34 +84,44 @@
         "message": "Tại sao nên thêm mã token GitHub? Scrum Helper hoạt động mà không cần mã token GitHub, nhưng việc thêm mã thông báo truy cập cá nhân được khuyến nghị để có trải nghiệm tốt hơn."
     },
     "gitlabApiBaseLabel": {
-        "message": "URL cơ sở của API GitLab"
+        "message": "URL cơ sở của API GitLab",
+        "description": "Label for the GitLab API base URL input."
     },
     "gitlabApiBaseApply": {
-        "message": "Áp dụng"
+        "message": "Áp dụng",
+        "description": "Button that applies the GitLab API base URL."
     },
     "gitlabApiBaseHelp": {
-        "message": "Để trống trường này nếu dùng GitLab.com. Chọn “Áp dụng” trước khi nhập token cho máy chủ này."
+        "message": "Để trống trường này nếu dùng GitLab.com. Chọn “Áp dụng” trước khi nhập token cho máy chủ này.",
+        "description": "Help text for configuring the GitLab API base URL."
     },
     "gitlabApiBaseInvalid": {
-        "message": "Nhập URL HTTPS của GitLab kết thúc bằng /api/v4. Sử dụng tên máy chủ DNS."
+        "message": "Nhập URL HTTPS của GitLab kết thúc bằng /api/v4. Sử dụng tên máy chủ DNS.",
+        "description": "Validation error for an invalid GitLab API base URL."
     },
     "gitlabApiBasePermissionDenied": {
-        "message": "Chọn “Áp dụng” trong phần cài đặt GitLab để cho phép truy cập máy chủ GitLab."
+        "message": "Chọn “Áp dụng” trong phần cài đặt GitLab để cho phép truy cập máy chủ GitLab.",
+        "description": "Message shown when browser access to the GitLab instance is denied."
     },
     "gitlabApiBaseApplied": {
-        "message": "Đã áp dụng cấu hình máy chủ GitLab."
+        "message": "Đã áp dụng cấu hình máy chủ GitLab.",
+        "description": "Status shown after the GitLab instance is saved."
     },
     "gitlabApiBaseSaveFailed": {
-        "message": "Không thể lưu cài đặt GitLab. Hãy thử lại."
+        "message": "Không thể lưu cài đặt GitLab. Hãy thử lại.",
+        "description": "Error shown when GitLab settings cannot be saved."
     },
     "gitlabApiBaseConfigure": {
-        "message": "Cấu hình máy chủ GitLab"
+        "message": "Cấu hình máy chủ GitLab",
+        "description": "Link that opens the GitLab instance configuration."
     },
     "gitlabApiBaseChecking": {
-        "message": "Đang kiểm tra API GitLab…"
+        "message": "Đang kiểm tra API GitLab…",
+        "description": "Status shown while checking a GitLab API base URL."
     },
     "gitlabApiBaseUnreachable": {
-        "message": "Không thể truy cập API GitLab. Kiểm tra URL và kết nối mạng hoặc VPN rồi thử lại."
+        "message": "Không thể truy cập API GitLab. Kiểm tra URL và kết nối mạng hoặc VPN rồi thử lại.",
+        "description": "Error shown when the GitLab API cannot be reached."
     },
     "gitlabRequestTimedOut": {
         "message": "Yêu cầu tới GitLab đã hết thời gian chờ. Kiểm tra kết nối mạng hoặc VPN rồi thử lại."
