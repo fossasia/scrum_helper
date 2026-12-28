@@ -131,7 +131,7 @@ describe('Landing page desktop download resolution', () => {
 	it.each([
 		['Linux arm64', 'Linux', 'helper_aarch64.AppImage'],
 		['Linux', 'Linux aarch64', 'helper_aarch64.AppImage'],
-		['Linux x86_64', 'Linux', 'helper_amd64.deb'],
+		['Linux x86-64', 'Linux', 'helper_amd64.deb'],
 	])('matches architecture before package format for %s on %s', async (userAgent, platform, expected) => {
 		const links = await bootLinux(userAgent, ['helper_amd64.deb', 'helper_aarch64.AppImage'], platform);
 		for (const link of links) {
@@ -140,30 +140,47 @@ describe('Landing page desktop download resolution', () => {
 		}
 	});
 
-	it('avoids guessing a package when the Linux CPU architecture is unknown', async () => {
-		const links = await bootLinux('Linux', ['helper_arm64.deb', 'helper_x64.deb']);
+	function expectLinuxReleaseLinks(links) {
 		for (const link of links) {
-			expect(link.href).toContain('/releases/latest');
+			expect(link.href).toBe('https://github.com/fossasia/scrum_helper/releases/latest');
 			expect(link.hasAttribute('download')).toBe(false);
 		}
+		expect(document.getElementById('download-description').innerText).toContain('Could not detect');
+	}
+
+	it.each(['Linux', 'Linux x86_64'])('avoids guessing a package for %s without client hints', async (userAgent) => {
+		const links = await bootLinux(userAgent, ['helper_arm64.deb', 'helper_x64.deb']);
+		expectLinuxReleaseLinks(links);
 	});
 
-	it('uses ARM64 client hints when the reduced Linux user agent reports x86_64', async () => {
-		const getHighEntropyValues = vi.fn().mockResolvedValue({ architecture: 'arm', bitness: '64' });
+	it.each([
+		['arm', 'helper_arm64.deb'],
+		['x86', 'helper_linux_x86-64.tar.gz'],
+	])('uses %s client hints when the reduced Linux user agent reports x86_64', async (architecture, expected) => {
+		const getHighEntropyValues = vi.fn().mockResolvedValue({ architecture, bitness: '64' });
 		vi.stubGlobal('navigator', { userAgentData: { getHighEntropyValues } });
-		const links = await bootLinux('Linux x86_64', ['helper_x64.deb', 'helper_arm64.deb']);
+		const links = await bootLinux('Linux x86_64', ['helper_linux_x86-64.tar.gz', 'helper_arm64.deb']);
+		expect(getHighEntropyValues).toHaveBeenCalledWith(['architecture', 'bitness']);
 		for (const link of links) {
-			expect(link.href).toBe('https://example.com/helper_arm64.deb');
+			expect(link.href).toBe(`https://example.com/${expected}`);
+			expect(link.hasAttribute('download')).toBe(true);
 		}
 	});
 
-	it('uses the reported architecture when the browser blocks client hints', async () => {
+	it.each([{ architecture: 'x86' }, { bitness: '64' }])('falls back for incomplete client hints %j', async (hints) => {
+		const getHighEntropyValues = vi.fn().mockResolvedValue(hints);
+		vi.stubGlobal('navigator', { userAgentData: { getHighEntropyValues } });
+		const links = await bootLinux('Linux x86_64', ['helper_amd64.deb']);
+		expect(getHighEntropyValues).toHaveBeenCalledWith(['architecture', 'bitness']);
+		expectLinuxReleaseLinks(links);
+	});
+
+	it('shows releases when the browser blocks client hints', async () => {
 		const getHighEntropyValues = vi.fn().mockRejectedValue(new Error('Permission denied'));
 		vi.stubGlobal('navigator', { userAgentData: { getHighEntropyValues } });
 		const links = await bootLinux('Linux x86_64', ['helper_arm64.deb', 'helper_linux_x64.tar.gz']);
-		for (const link of links) {
-			expect(link.href).toBe('https://example.com/helper_linux_x64.tar.gz');
-		}
+		expect(getHighEntropyValues).toHaveBeenCalledWith(['architecture', 'bitness']);
+		expectLinuxReleaseLinks(links);
 	});
 
 	const GITHUB_RELEASES_API_URL = 'https://api.github.com/repos/fossasia/scrum_helper/releases?per_page=15';
