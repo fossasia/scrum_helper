@@ -454,11 +454,7 @@ describe('GitLabHelper', () => {
 
 			const originalFetch = global.fetch;
 			global.fetch = vi.fn().mockImplementation((url) =>
-				Promise.resolve({
-					ok: true,
-					json: () => Promise.resolve(url.includes('/users?username=') ? [{ id: 1, username: 'testuser' }] : []),
-					headers: { get: () => null },
-				}),
+				ok(url.includes('/users?username=') ? [{ id: 1, username: 'testuser' }] : []),
 			);
 
 			try {
@@ -487,17 +483,9 @@ describe('GitLabHelper', () => {
 			const originalFetch = global.fetch;
 			global.fetch = vi.fn().mockImplementation((url) => {
 				if (url.includes('/users?username=')) {
-					return Promise.resolve({
-						ok: true,
-						json: () => Promise.resolve([{ id: 1, username: 'testuser' }]),
-						headers: { get: () => null },
-					});
+					return ok([{ id: 1, username: 'testuser' }]);
 				}
-				return Promise.resolve({
-					ok: true,
-					json: () => Promise.resolve([]),
-					headers: { get: () => null },
-				});
+				return ok([]);
 			});
 
 			try {
@@ -529,17 +517,9 @@ describe('GitLabHelper', () => {
 				}
 
 				if (url.includes('/users?username=')) {
-					return Promise.resolve({
-						ok: true,
-						json: () => Promise.resolve([{ id: 1, username: 'differentuser' }]),
-						headers: { get: () => null },
-					});
+					return ok([{ id: 1, username: 'differentuser' }]);
 				}
-				return Promise.resolve({
-					ok: true,
-					json: () => Promise.resolve([]),
-					headers: { get: () => null },
-				});
+				return ok([]);
 			});
 
 			try {
@@ -557,7 +537,6 @@ describe('GitLabHelper', () => {
 		});
 
 		describe('requests in flight', () => {
-			const ok = (body) => Promise.resolve({ ok: true, json: () => Promise.resolve(body), headers: { get: () => null } });
 			let originalFetch;
 			let releaseAlice;
 			let aliceStarted;
@@ -728,7 +707,7 @@ describe('GitLabHelper', () => {
 		});
 	});
 
-	const ok = (body) => Promise.resolve({ ok: true, json: () => Promise.resolve(body), headers: { get: () => null } });
+	const ok = (body, getHeader = () => null) => Promise.resolve({ ok: true, json: () => Promise.resolve(body), headers: { get: getHeader } });
 	const defaultProjects = [{ id: 7, path_with_namespace: 'g/p', web_url: 'https://gitlab.com/g/p' }];
 
 	// Mocks fetch for users and projects; `route(url)` may return a response for the MR/issue (or any other) URLs, else they get [].
@@ -969,7 +948,7 @@ describe('GitLabHelper', () => {
 		it('should stop after a bounded number of pages and not cache a truncated list', async () => {
 			const originalFetch = global.fetch;
 			const requested = [];
-			const fullPage = (url) => Promise.resolve({ ok: true, json: () => Promise.resolve(oldItems), headers: { get: (name) => (name.toLowerCase() === 'x-next-page' && url.includes('page=5') ? '6' : null) } });
+			const fullPage = (url) => ok(oldItems, (name) => (name.toLowerCase() === 'x-next-page' && url.includes('page=5') ? '6' : null));
 			mockGitlab(requested, {
 				route: (url) => {
 					if (/\/(merge_requests|issues)\?/.test(url)) return fullPage(url);
@@ -1017,7 +996,7 @@ describe('GitLabHelper', () => {
 
 		it('should cache normally when the fifth page is full but x-next-page is empty', async () => {
 			const originalFetch = global.fetch;
-			const lastPage = () => Promise.resolve({ ok: true, json: () => Promise.resolve(oldItems), headers: { get: (name) => (name.toLowerCase() === 'x-next-page' ? '' : null) } });
+			const lastPage = () => ok(oldItems, (name) => (name.toLowerCase() === 'x-next-page' ? '' : null));
 			mockGitlab([], {
 				route: (url) => {
 					if (/\/(merge_requests|issues)\?/.test(url)) return lastPage();
