@@ -1,7 +1,7 @@
 // GitLab API Helper for Scrum Helper Extension
 const DEFAULT_GITLAB_API_BASE_URL = 'https://gitlab.com/api/v4';
 // Bump when the query semantics change, so results cached (even in storage) by an older version are not reused
-const GITLAB_QUERY_VERSION = 'q2';
+const GITLAB_QUERY_VERSION = 'q3';
 
 function parseGitlabGroups(groupStr) {
 	if (!groupStr) return [];
@@ -143,6 +143,14 @@ function buildGitLabRateLimitError(res) {
 function throwIfGitLabRateLimited(res) {
 	const err = buildGitLabRateLimitError(res);
 	if (err) throw err;
+}
+
+// created_before is sent as the start of the day after endDate, so an item created in the last second (up to
+// 23:59:59.999Z) is still returned; the client-side range check then decides.
+function gitlabRangeEnd(endDate) {
+	const next = new Date(`${endDate}T00:00:00Z`);
+	next.setUTCDate(next.getUTCDate() + 1);
+	return next.toISOString().replace('.000Z', 'Z');
 }
 
 const GITLAB_PER_PAGE = 100;
@@ -330,6 +338,7 @@ class GitLabHelper {
 		if (token) {
 			headers['PRIVATE-TOKEN'] = token;
 		}
+		const rangeEndExclusive = gitlabRangeEnd(endDate);
 
 		try {
 			// Throttling 500ms to avoid burst
@@ -364,11 +373,11 @@ class GitLabHelper {
 					}
 
 					// Fetch group merge requests
-					const groupMRsUrl = `${this.baseUrl}/groups/${encodeURIComponent(group)}/merge_requests?author_username=${encodeURIComponent(username)}&updated_after=${startDate}T00:00:00Z&created_before=${endDate}T23:59:59Z&per_page=100&order_by=updated_at&sort=desc`;
+					const groupMRsUrl = `${this.baseUrl}/groups/${encodeURIComponent(group)}/merge_requests?author_username=${encodeURIComponent(username)}&updated_after=${startDate}T00:00:00Z&created_before=${rangeEndExclusive}&per_page=100&order_by=updated_at&sort=desc`;
 					allMergeRequests.push(...(await fetchGitLabPages(groupMRsUrl, headers)));
 
 					// Fetch group issues
-					const groupIssuesUrl = `${this.baseUrl}/groups/${encodeURIComponent(group)}/issues?author_username=${encodeURIComponent(username)}&updated_after=${startDate}T00:00:00Z&created_before=${endDate}T23:59:59Z&per_page=100&order_by=updated_at&sort=desc`;
+					const groupIssuesUrl = `${this.baseUrl}/groups/${encodeURIComponent(group)}/issues?author_username=${encodeURIComponent(username)}&updated_after=${startDate}T00:00:00Z&created_before=${rangeEndExclusive}&per_page=100&order_by=updated_at&sort=desc`;
 					allIssues.push(...(await fetchGitLabPages(groupIssuesUrl, headers)));
 				}
 
@@ -557,7 +566,7 @@ class GitLabHelper {
 				// Fetch merge requests from each project (works without auth for public projects)
 				for (const project of allProjects) {
 					try {
-						const projectMRsUrl = `${this.baseUrl}/projects/${project.id}/merge_requests?author_id=${userId}&updated_after=${startDate}T00:00:00Z&created_before=${endDate}T23:59:59Z&per_page=100&order_by=updated_at&sort=desc`;
+						const projectMRsUrl = `${this.baseUrl}/projects/${project.id}/merge_requests?author_id=${userId}&updated_after=${startDate}T00:00:00Z&created_before=${rangeEndExclusive}&per_page=100&order_by=updated_at&sort=desc`;
 						allMergeRequests = allMergeRequests.concat(await fetchGitLabPages(projectMRsUrl, headers));
 						// Add small delay to avoid rate limiting
 						await new Promise((resolve) => setTimeout(resolve, 100));
@@ -570,7 +579,7 @@ class GitLabHelper {
 				// Fetch issues from each project (works without auth for public projects)
 				for (const project of allProjects) {
 					try {
-						const projectIssuesUrl = `${this.baseUrl}/projects/${project.id}/issues?author_id=${userId}&updated_after=${startDate}T00:00:00Z&created_before=${endDate}T23:59:59Z&per_page=100&order_by=updated_at&sort=desc`;
+						const projectIssuesUrl = `${this.baseUrl}/projects/${project.id}/issues?author_id=${userId}&updated_after=${startDate}T00:00:00Z&created_before=${rangeEndExclusive}&per_page=100&order_by=updated_at&sort=desc`;
 						allIssues = allIssues.concat(await fetchGitLabPages(projectIssuesUrl, headers));
 						// Add small delay to avoid rate limiting
 						await new Promise((resolve) => setTimeout(resolve, 100));

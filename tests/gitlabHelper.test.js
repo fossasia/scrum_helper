@@ -425,7 +425,7 @@ describe('GitLabHelper', () => {
 	describe('fetchGitLabData caching behavior', () => {
 		it('should return in-memory cached data immediately when cacheKey and TTL match', async () => {
 			const cachedResult = { githubIssuesData: { items: [] }, githubPrsReviewData: { items: [] } };
-			const expectedKey = 'q2-https://gitlab.com/api/v4-testuser-2026-10-11-2026-10-15-noauth-noorg-nocommits-norepos';
+			const expectedKey = 'q3-https://gitlab.com/api/v4-testuser-2026-10-11-2026-10-15-noauth-noorg-nocommits-norepos';
 
 			helper.cache.data = cachedResult;
 			helper.cache.cacheKey = expectedKey;
@@ -472,7 +472,7 @@ describe('GitLabHelper', () => {
 
 		it('should fetch fresh data when a matching cache entry has expired', async () => {
 			const cachedResult = { githubIssuesData: { items: [] }, githubPrsReviewData: { items: [] } };
-			const expectedKey = 'q2-https://gitlab.com/api/v4-testuser-2026-10-11-2026-10-15-noauth-noorg-nocommits-norepos';
+			const expectedKey = 'q3-https://gitlab.com/api/v4-testuser-2026-10-11-2026-10-15-noauth-noorg-nocommits-norepos';
 
 			helper.cache.data = cachedResult;
 			helper.cache.cacheKey = expectedKey;
@@ -759,9 +759,36 @@ describe('GitLabHelper', () => {
 					expect(calls.some((u) => u.includes('/issues'))).toBe(true);
 					for (const url of calls) {
 						expect(url).toContain('updated_after=2026-10-11T00:00:00Z');
-						expect(url).toContain('created_before=2026-10-15T23:59:59Z');
+						expect(url).toContain('created_before=2026-10-16T00:00:00Z');
 						expect(url).not.toContain('created_after=');
 					}
+				} finally {
+					global.fetch = originalFetch;
+				}
+			});
+		}
+	});
+
+	describe('fetchGitLabData last second of the range', () => {
+		for (const [mode, org] of [
+			['group', 'g'],
+			['project', ''],
+		]) {
+			it(`should keep an item created at 23:59:59.500Z on the last day (${mode} mode)`, async () => {
+				const originalFetch = global.fetch;
+				const requested = [];
+				const lastSecond = { id: 9, iid: 90, created_at: '2026-10-15T23:59:59.500Z', updated_at: '2026-10-15T23:59:59.500Z' };
+				// Mimics the API bound: an item is returned only when created_at <= created_before
+				mockGitlab(requested, {
+					route: (url) => {
+						const before = new Date(/created_before=([^&]+)/.exec(url)?.[1] ?? '');
+						if (/\/(merge_requests|issues)\?/.test(url)) return ok(new Date(lastSecond.created_at) <= before ? [lastSecond] : []);
+					},
+				});
+				try {
+					const data = await helper.fetchGitLabData('testuser', '2026-10-11', '2026-10-15', null, org);
+					expect(requested.some((u) => u.includes('created_before=2026-10-16T00:00:00Z'))).toBe(true);
+					expect(data.issues.length + data.mergeRequests.length).toBeGreaterThan(0);
 				} finally {
 					global.fetch = originalFetch;
 				}
