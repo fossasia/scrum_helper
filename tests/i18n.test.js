@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 describe('i18n Localization Integrity', () => {
 	const localesDir = path.resolve(__dirname, '../src/_locales');
 	const enPath = path.join(localesDir, 'en', 'messages.json');
+	const popupPath = path.resolve(__dirname, '../src/popup.html');
 	const enMessages = JSON.parse(fs.readFileSync(enPath, 'utf8'));
 	const enKeys = Object.keys(enMessages);
 
@@ -19,6 +20,28 @@ describe('i18n Localization Integrity', () => {
 			expect(typeof enMessages[key].message).toBe('string');
 			expect(enMessages[key].message.trim().length).toBeGreaterThan(0);
 		}
+	});
+
+	it('popup translation references exist in the English locale', () => {
+		const popupHtml = fs.readFileSync(popupPath, 'utf8');
+		const missingReferences = [];
+		const referencePattern =
+			/\b(data-i18n-title|data-i18n-placeholder|data-i18n)\s*=\s*(["'])(.*?)\2/g;
+
+		for (const match of popupHtml.matchAll(referencePattern)) {
+			const attribute = match[1];
+			const key = match[3].trim();
+			const line = popupHtml.slice(0, match.index).split('\n').length;
+
+			if (key && !enKeys.includes(key)) {
+				missingReferences.push({ attribute, key, line });
+			}
+		}
+
+		expect(
+			missingReferences,
+			`Missing popup translation references: ${JSON.stringify(missingReferences)}`
+		).toEqual([]);
 	});
 
 	for (const locale of availableLocales) {
