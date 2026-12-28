@@ -26,7 +26,7 @@ if (typeof tailwind !== 'undefined') {
 	};
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
 	const osName = document.getElementById('os-name');
 	const osIcon = document.getElementById('os-icon');
 	const downloadTitle = document.getElementById('download-title');
@@ -71,7 +71,7 @@ document.addEventListener('DOMContentLoaded', () => {
 		if (osIcon) osIcon.className = 'fab fa-linux text-amber-500';
 		if (downloadTitle) downloadTitle.innerText = 'Download for Linux';
 		if (downloadDescription) {
-			downloadDescription.innerText = 'Packaged as Debian (.deb) packages for Linux distributions.';
+			downloadDescription.innerText = 'Check the release files for a package that matches your Linux system.';
 		}
 	} else {
 		if (osName) osName.innerText = isMobile ? 'Mobile Device' : 'Universal Builds';
@@ -152,22 +152,47 @@ document.addEventListener('DOMContentLoaded', () => {
 		};
 	}
 
-	/**
-	 * Selects the Linux package asset from GitHub release assets.
-	 * @param {Array<{name: string, browser_download_url: string}>} assets - Release assets array.
-	 * @returns {{url: string, format: string, label: string}|null} Selected Linux asset or null.
-	 */
-	function getLinuxAsset(assets) {
-		const deb = assets.find((a) => a.name.toLowerCase().endsWith('.deb'));
-		if (deb) return { url: deb.browser_download_url, format: '.deb', label: 'Linux (.deb)' };
-		const appImage = assets.find((a) => a.name.toLowerCase().endsWith('.appimage'));
-		if (appImage) return { url: appImage.browser_download_url, format: '.AppImage', label: 'Linux (.AppImage)' };
-		const tar = assets.find((a) => {
-			const n = a.name.toLowerCase();
-			return n.endsWith('.tar.gz') && n.includes('linux');
-		});
-		if (tar) return { url: tar.browser_download_url, format: '.tar.gz', label: 'Linux (.tar.gz)' };
+	function linuxArchitecture(value) {
+		if (/(?:^|[^a-z0-9])(?:aarch64|arm64)(?![a-z0-9])/i.test(value)) return 'ARM64';
+		if (/(?:^|[^a-z0-9])(?:amd64|x86_64|x64)(?![a-z0-9])/i.test(value)) return 'AMD64';
 		return null;
+	}
+
+	async function detectLinuxArchitecture() {
+		const reported = linuxArchitecture(`${userAgent} ${platform}`);
+		// Reduced user agents can report x86_64 even on ARM devices.
+		if (reported === 'ARM64' || !navigator.userAgentData?.getHighEntropyValues) return reported;
+		try {
+			const { architecture, bitness } = await navigator.userAgentData.getHighEntropyValues(['architecture', 'bitness']);
+			if (!architecture || !bitness) return reported;
+			if (bitness !== '64') return null;
+			if (architecture === 'arm') return 'ARM64';
+			if (architecture === 'x86') return 'AMD64';
+			return null;
+		} catch {
+			// The browser may restrict access to client hints.
+			return reported;
+		}
+	}
+
+	const linuxArch = detectedOS === 'linux' ? await detectLinuxArchitecture() : null;
+
+	// Prefer .deb over AppImage and tarballs only among compatible packages.
+	function getLinuxAsset(assets) {
+		const available = new Set();
+		for (const format of ['.deb', '.AppImage', '.tar.gz']) {
+			for (const asset of assets) {
+				const name = asset.name.toLowerCase();
+				if (!name.endsWith(format.toLowerCase())) continue;
+				if (format === '.tar.gz' && !name.includes('linux')) continue;
+				const arch = linuxArchitecture(name);
+				available.add(arch);
+				if (detectedOS === 'linux' && (!arch || arch !== linuxArch)) continue;
+				const label = arch ? `Linux ${arch} (${format})` : `Linux (${format})`;
+				return { url: asset.browser_download_url, label };
+			}
+		}
+		return available.size ? { available: [...available].filter(Boolean).join(', ') } : null;
 	}
 
 	/**
@@ -234,14 +259,26 @@ document.addEventListener('DOMContentLoaded', () => {
 			}
 		}
 
-		if (linuxAsset) {
+		if (linuxAsset && !linuxAsset.url) {
+			const label = document.getElementById('linux-download-label');
+			if (label) label.textContent = 'Linux releases';
+			const reason = linuxArch
+				? `No Linux package found for ${linuxArch}.`
+				: 'Could not detect your Linux architecture.';
+			const details = linuxAsset.available
+				? `This release lists builds for ${linuxAsset.available}.`
+				: 'Check the release files for compatibility.';
+			if (downloadDescription) downloadDescription.innerText = `${reason} ${details}`;
+			updateDownloadButton(LATEST_RELEASE_URL, 'fab fa-linux', 'View releases', false);
+		} else if (linuxAsset) {
 			setDirectDownloadLink(
 				document.getElementById('linux-download'),
 				document.getElementById('linux-download-label'),
 				linuxAsset,
 			);
 			if (detectedOS === 'linux') {
-				updateDownloadButton(linuxAsset.url, 'fab fa-linux', `Download for Linux (${linuxAsset.format})`, true);
+				if (downloadDescription) downloadDescription.innerText = `Selected for your ${linuxArch} system.`;
+				updateDownloadButton(linuxAsset.url, 'fab fa-linux', `Download for ${linuxAsset.label}`, true);
 			}
 		}
 
