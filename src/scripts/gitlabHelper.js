@@ -600,7 +600,7 @@ class GitLabHelper {
 				);
 
 				const sinceDate = new Date(startDate + 'T00:00:00Z');
-				const untilDate = new Date(endDate + 'T23:59:59Z');
+				const untilDate = new Date(endDate + 'T23:59:59.999Z');
 
 				for (const mr of openMRs) {
 					try {

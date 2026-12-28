@@ -64,3 +64,27 @@ describe('shouldIncludeGitlabMR', () => {
 		expect(window.shouldIncludeGitlabMR(item, false, start, end)).toBe(true);
 	});
 });
+
+describe('client filter end bound for GitLab issues and merge requests', () => {
+	const range = () =>
+		window.getIssueDateRange({ startingDate: '2026-10-01', endingDate: '2026-10-05' });
+	const inRange = (iso) => {
+		const { start, end } = range();
+		const d = new Date(iso);
+		return d >= start && d <= end;
+	};
+
+	it('should keep an issue created or updated at 23:59:59.500Z on the last day', () => {
+		expect(inRange('2026-10-05T23:59:59.500Z')).toBe(true);
+	});
+
+	it('should keep a merge request at 23:59:59.500Z on the last day', () => {
+		const { start, end } = range();
+		const item = { state: 'opened', updated_at: '2026-10-05T23:59:59.500Z', _allCommits: [] };
+		expect(window.shouldIncludeGitlabMR(item, false, start, end)).toBe(true);
+	});
+
+	it('should exclude an item at T00:00:00Z the day after the range', () => {
+		expect(inRange('2026-10-06T00:00:00Z')).toBe(false);
+	});
+});
