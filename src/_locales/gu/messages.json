@@ -1,0 +1,811 @@
+{
+  "appName": {
+    "message": "Scrum Helper",
+    "description": "The name of the extension."
+  },
+  "appDescription": {
+    "message": "પસંદ કરેલા સમયગાળા માટે તમારી Git પ્રવૃત્તિ આપમેળે મેળવીને તમારી વિકાસ પ્રગતિનો અહેવાલ આપો",
+    "description": "A brief description of what the extension does."
+  },
+  "disableLabel": {
+    "message": "અક્ષમ કરો",
+    "description": "Label for the toggle switch to disable the extension."
+  },
+  "enableLabel": {
+    "message": "સક્ષમ કરો",
+    "description": "Label for the toggle switch to enable the extension."
+  },
+  "projectNameLabel": {
+    "message": "પ્રોજેક્ટનું નામ (ઈમેઇલના વિષયમાં ઉપયોગ થશે)",
+    "description": "Label for the project name input field."
+  },
+  "projectNamePlaceholder": {
+    "message": "તમારા પ્રોજેક્ટનું નામ દાખલ કરો",
+    "description": "Placeholder text for the project name input."
+  },
+  "projectNameTooltip": {
+    "message": "આ પ્રોજેક્ટનું નામ તમારા ઈમેઇલની વિષય પંક્તિમાં આ રીતે દેખાશે: \"[Scrum] Project Name - Date\". છોડવા માટે ખાલી રાખો.",
+    "description": "Tooltip explaining how the project name is used in the email subject."
+  },
+  "githubUsernameLabel": {
+    "message": "તમારું GitHub વપરાશકર્તાનામ",
+    "description": "Label for the GitHub username input field."
+  },
+  "gitlabUsernameLabel": {
+    "message": "તમારું GitLab વપરાશકર્તાનામ",
+    "description": "Label for the GitLab username input field."
+  },
+  "gitlabUsernamePlaceholder": {
+    "message": "તમારા યોગદાન મેળવવા માટે આવશ્યક",
+    "description": "Placeholder text for the GitLab username input."
+  },
+  "codebergUsernameLabel": {
+    "message": "તમારું Codeberg વપરાશકર્તાનામ",
+    "description": "Label for the Codeberg username input field."
+  },
+  "codebergUsernamePlaceholder": {
+    "message": "તમારા યોગદાન મેળવવા માટે આવશ્યક",
+    "description": "Placeholder text for the Codeberg username input."
+  },
+  "dropdownGithubUsernamePlaceholder": {
+    "message": "GitHub વપરાશકર્તાનામ",
+    "description": "Placeholder text for the GitHub username dropdown input."
+  },
+  "dropdownGitlabUsernamePlaceholder": {
+    "message": "GitLab વપરાશકર્તાનામ",
+    "description": "Placeholder text for the GitLab username dropdown input."
+  },
+  "dropdownCodebergUsernamePlaceholder": {
+    "message": "Codeberg વપરાશકર્તાનામ",
+    "description": "Placeholder text for the Codeberg username dropdown input."
+  },
+  "githubUsernamePlaceholder": {
+    "message": "તમારા યોગદાન મેળવવા માટે આવશ્યક",
+    "description": "Placeholder text for the GitHub username input."
+  },
+  "contributionsLabel": {
+    "message": "તમારા યોગદાન મેળવો:",
+    "description": "Label for the date range selection."
+  },
+  "last1DayLabel": {
+    "message": "પહેલાનો દિવસ",
+    "description": "Radio button option for the last 1 day."
+  },
+  "lastWeekLabel": {
+    "message": "પહેલાનું અઠવાડિયું",
+    "description": "Radio button option for the last 7 days."
+  },
+  "startDateLabel": {
+    "message": "થી:",
+    "description": "Label for the start date picker."
+  },
+  "endDateLabel": {
+    "message": "સુધી:",
+    "description": "Label for the end date picker."
+  },
+  "showOpenClosedLabel": {
+    "message": "PR ના સ્થિતિ લેબલ બતાવો",
+    "description": "Label for the checkbox to show PR labels."
+  },
+  "showOpenClosedTooltip": {
+    "message": "પસંદ કરેલ હોય તો, અહેવાલમાં PR અને issues માટે સ્થિતિના લેબલ (જેમ કે Open, Draft, Merged, Closed) દેખાશે."
+  },
+  "advancedFiltersLabel": {
+    "message": "અદ્યતન વિકલ્પો",
+    "description": "Heading for the advanced report options."
+  },
+  "blockersLabel": {
+    "message": "તમારી પ્રગતિ કરવામાં શું અવરોધ ઊભો કરી રહ્યું છે?",
+    "description": "Label for the input field for blockers."
+  },
+  "blockersPlaceholder": {
+    "message": "તમારું કારણ દાખલ કરો",
+    "description": "Placeholder text for the blockers input field."
+  },
+  "scrumReportLabel": {
+    "message": "Scrum અહેવાલ",
+    "description": "Heading for the Scrum Report section."
+  },
+  "generateReportButton": {
+    "message": "બનાવો",
+    "description": "Text for the 'Generate' button."
+  },
+  "copyReportButton": {
+    "message": "કૉપી કરો",
+    "description": "Text for the 'Copy' button."
+  },
+  "insertInEmailButton": {
+    "message": "ઈમેઇલમાં ઉમેરો",
+    "description": "Text for the 'Insert to Email' button."
+  },
+  "insertToEmailFailedError": {
+    "message": "અહેવાલ ઉમેરવા માટે ઈમેઇલ ટૅબ ખોલો (અથવા પહેલેથી ખુલ્લી મેઇલ ટૅબ ફરી લોડ કરો)",
+    "description": "Error message shown when no active email tab can receive insert action or when the mail tab needs reload."
+  },
+  "settingsOrgNameLabel": {
+    "message": "સંસ્થાનું નામ",
+    "description": "Label for the organization name input in settings."
+  },
+  "settingsOrgNamePlaceholder": {
+    "message": "સંસ્થાનું નામ દાખલ કરો",
+    "description": "Placeholder for the organization name input."
+  },
+  "orgNameTooltip": {
+    "message": "કઈ સંસ્થાની GitHub પ્રવૃત્તિ જોઈએ છે? પ્રવૃત્તિઓ મેળવવા માટે GitHub સંસ્થાનું નામ દાખલ કરો. બધી સંસ્થાઓની તમારી GitHub પ્રવૃત્તિ મેળવવા માટે ખાલી રાખો. એકથી વધુ સંસ્થાઓને અલ્પવિરામથી અલગ કરી શકાય છે (દા.ત. fossasia, google). સંસ્થાના નામમાં મોટા-નાના અક્ષરોનો ભેદ રાખવામાં આવતો નથી.",
+    "description": "Tooltip explaining the GitHub organization filter."
+  },
+  "gitlabOrgNamePlaceholder": {
+    "message": "ગ્રુપનું નામ દાખલ કરો",
+    "description": "Placeholder for the GitLab group name input."
+  },
+  "settingsGroupNameLabel": {
+    "message": "તમારા ગ્રુપનું નામ",
+    "description": "Label for the GitLab group name input."
+  },
+  "gitlabOrgNameTooltip": {
+    "message": "કયા ગ્રુપની GitLab પ્રવૃત્તિ જોઈએ છે? પ્રવૃત્તિઓ મેળવવા માટે GitLab ગ્રુપનું નામ દાખલ કરો. બધા ગ્રુપની તમારી GitLab પ્રવૃત્તિ મેળવવા માટે ખાલી રાખો. એકથી વધુ ગ્રુપને અલ્પવિરામથી અલગ કરી શકાય છે. ગ્રુપના નામમાં મોટા-નાના અક્ષરોનો ભેદ રાખવામાં આવતો નથી.",
+    "description": "Tooltip explaining the GitLab group filter."
+  },
+  "setButton": {
+    "message": "સેટ કરો",
+    "description": "Text for the 'Set' button for the organization."
+  },
+  "githubTokenLabel": {
+    "message": "તમારું GitHub ટોકન",
+    "description": "Label for the GitHub token input."
+  },
+  "githubTokenPlaceholder": {
+    "message": "પ્રમાણિત વિનંતીઓ કરવા માટે આવશ્યક",
+    "description": "Placeholder for the GitHub token input."
+  },
+  "githubTokenTooltip": {
+    "message": "<b>GitHub ટોકન ઉમેરવાની ભલામણ શા માટે કરવામાં આવે છે?</b><br>Scrum Helper GitHub ટોકન વિના પણ કાર્ય કરે છે, પરંતુ વધુ સારા અનુભવ માટે વ્યક્તિગત ઍક્સેસ ટોકન (classic) ઉમેરવાની ભલામણ કરવામાં આવે છે. તે API મર્યાદા વધારે છે, ખાનગી રેપોઝિટરીઝની ઍક્સેસ આપે છે (પરવાનગી હોય તો), અને ચોકસાઈ તથા ઝડપ સુધારે છે. ટોકન સ્થાનિક રીતે સંગ્રહિત થાય છે, અમને ક્યારેય મોકલાતું નથી અને તેનો ઉપયોગ માત્ર તમારો Git ડેટા મેળવવા માટે થાય છે.<br><br><b>ટોકન કેવી રીતે મેળવવું:</b><br>1. <a href=\"https://github.com/settings/tokens\" target=\"_blank\" rel=\"noopener noreferrer\">GitHub Developer Settings</a> પર જાઓ.<br>2. \"Generate new token\" પર ક્લિક કરો, classic token પસંદ કરો; ખાનગી રેપોઝિટરીઝ માટે repo scope પસંદ કરો.<br>3. તેને અહીં પેસ્ટ કરો.<br><i>તમારું ટોકન ગુપ્ત રાખો!</i>",
+    "description": "Tooltip for GitHub token explaining why it's needed."
+  },
+  "gitlabTokenLabel": {
+    "message": "તમારું GitLab ટોકન",
+    "description": "Label for the GitLab token input."
+  },
+  "gitlabTokenPlaceholder": {
+    "message": "ખાનગી પ્રોજેક્ટ્સ ઍક્સેસ કરવા માટે આવશ્યક",
+    "description": "Placeholder for the GitLab token input."
+  },
+  "gitlabTokenTooltip": {
+    "message": "<b>GitLab ટોકન શા માટે ઉમેરવું?</b><br>Scrum Helper જાહેર પ્રોજેક્ટ્સ માટે ટોકન વિના કાર્ય કરે છે, પરંતુ વ્યક્તિગત ઍક્સેસ ટોકન ખાનગી રેપોઝિટરીઝ અને વધુ સારી rate limits માટે સક્ષમ બનાવે છે. તમારું ટોકન સ્થાનિક રહે છે અને તેનો ઉપયોગ માત્ર તમારો GitLab ડેટા મેળવવા માટે થાય છે.<br><br><b>ટોકન કેવી રીતે મેળવવું:</b><br>1. <a href=\"https://gitlab.com/-/profile/personal_access_tokens\" target=\"_blank\" rel=\"noopener noreferrer\">GitLab Access Tokens</a> પર જાઓ.<br>2. \"Add new token\" પર ક્લિક કરો.<br>3. \"read_api\" અને \"read_user\" scopes પસંદ કરો.<br>4. તેને અહીં પેસ્ટ કરો.<br><i>તેને ગુપ્ત રાખો!</i>",
+    "description": "Tooltip for GitLab token explaining why it's needed."
+  },
+  "codebergTokenLabel": {
+    "message": "તમારું Codeberg ટોકન",
+    "description": "Label for the Codeberg token input."
+  },
+  "codebergTokenPlaceholder": {
+    "message": "ખાનગી પ્રોજેક્ટ્સ ઍક્સેસ કરવા માટે આવશ્યક",
+    "description": "Placeholder for the Codeberg token input."
+  },
+  "codebergTokenTooltip": {
+    "message": "<b>Codeberg ટોકન શા માટે ઉમેરવું?</b><br>Scrum Helper જાહેર પ્રોજેક્ટ્સ માટે ટોકન વિના કાર્ય કરે છે, પરંતુ વ્યક્તિગત ઍક્સેસ ટોકન ખાનગી રેપોઝિટરીઝ અને વધુ સારી rate limits માટે સક્ષમ બનાવે છે. તમારું ટોકન સ્થાનિક રહે છે અને તેનો ઉપયોગ માત્ર તમારો Codeberg ડેટા મેળવવા માટે થાય છે. ટોકનથી એકાઉન્ટની વ્યાપક ઍક્સેસ મળી શકે છે, તેથી જરૂરી હોય તેટલા જ મર્યાદિત scopes અને repository access પસંદ કરો.<br><br><b>ટોકન કેવી રીતે મેળવવું:</b><br>1. <a href=\"https://codeberg.org/user/settings/applications\" target=\"_blank\" rel=\"noopener noreferrer\">Codeberg Applications Settings</a> પર જાઓ.<br>2. \"Generate new token\" પર ક્લિક કરો.<br>3. તેની કૉપી કરીને અહીં પેસ્ટ કરો.<br><i>તેને ગુપ્ત રાખો!</i>",
+    "description": "Tooltip for Codeberg token explaining why it's needed."
+  },
+  "codebergApiBaseUrlLabel": {
+    "message": "Codeberg API બેઝ URL",
+    "description": "Label for the Codeberg API Base URL input."
+  },
+  "codebergApiBaseUrlPlaceholder": {
+    "message": "https://codeberg.org/api/v1",
+    "description": "Placeholder for the Codeberg API Base URL input."
+  },
+  "showCommitsLabel": {
+    "message": "ખુલ્લા PRs/ ડ્રાફ્ટ PRs પરના commits બતાવો",
+    "description": "Label for the checkbox to show commits in open PRs."
+  },
+  "showCommitsTooltip": {
+    "message": "પસંદ કરેલ હોય તો, અહેવાલમાં ખુલ્લા અથવા ડ્રાફ્ટ PRs પરના commits દેખાશે. GitHub ટોકન આવશ્યક છે.",
+    "description": "Tooltip explaining that GitHub Token is required to show commits."
+  },
+  "showCommitsTooltipGitLab": {
+    "message": "GitLab ટોકન આવશ્યક છે; તેને સેટિંગ્સમાં ઉમેરો."
+  },
+  "showCommitsTooltipCodeberg": {
+    "message": "Codeberg ટોકન આવશ્યક છે; તેને સેટિંગ્સમાં ઉમેરો."
+  },
+  "onlyIssuesLabel": {
+    "message": "અહેવાલમાં issues સામેલ કરો",
+    "description": "Label for the checkbox to only include issues in the report."
+  },
+  "onlyIssuesTooltip": {
+    "message": "પસંદ કરેલ હોય તો, અહેવાલમાં વપરાશકર્તા દ્વારા બનાવેલા અથવા તેને સોંપાયેલા issues સામેલ થશે.",
+    "description": "Tooltip explaining what checking the only issues checkbox does."
+  },
+  "onlyPRsLabel": {
+    "message": "અહેવાલમાં PRs સામેલ કરો",
+    "description": "Label for the checkbox to only include PRs in the report."
+  },
+  "onlyPRsTooltip": {
+    "message": "અહેવાલમાં ખુલ્લા PRs/ ડ્રાફ્ટ PRs સામેલ કરો",
+    "description": "Tooltip explaining what checking the only PRs checkbox does."
+  },
+  "cacheTTLLabel": {
+    "message": "Cache TTL દાખલ કરો",
+    "description": "Label for the cache time-to-live input."
+  },
+  "cacheTTLUnit": {
+    "message": "(મિનિટમાં)",
+    "description": "Unit for the cache TTL."
+  },
+  "cacheTTLPlaceholder": {
+    "message": "મિનિટમાં cache TTL લખો (ડિફૉલ્ટ 10 મિનિટ)",
+    "description": "Placeholder for the cache TTL input."
+  },
+  "cacheTTLTooltip": {
+    "message": "પુનરાવર્તિત વિનંતીઓ ટાળવા માટે અમે ડેટા cache કરીએ છીએ. ડિફૉલ્ટ રૂપે cache 10 મિનિટ પછી સમાપ્ત થાય છે. તમે અહીં તમારી પસંદગીનો સમય બદલી શકો છો. તરત નવો ડેટા મેળવવા માટે Refresh cache બટન પણ આપેલું છે.",
+    "description": "Tooltip explaining cache lifetime and manual refresh."
+  },
+  "refreshDataButton": {
+    "message": "ડેટા રિફ્રેશ કરો (cache અવગણો)",
+    "description": "Text for the button to refresh data, ignoring the cache."
+  },
+  "refreshDataInfo": {
+    "message": "તરત નવો ડેટા મેળવવા માટે આ બટનનો ઉપયોગ કરો.",
+    "description": "Informational text below the refresh button."
+  },
+  "noteTitle": {
+    "message": "નોંધ:",
+    "description": "Title for the notes section."
+  },
+  "viewCodeButton": {
+    "message": "કોડ જુઓ",
+    "description": "Text for the button to view the source code on GitHub."
+  },
+  "reportIssueButton": {
+    "message": "સમસ્યાની જાણ કરો",
+    "description": "Text for the button to report an issue on GitHub."
+  },
+  "repoFilterLabel": {
+    "message": "રેપોઝિટરી પ્રમાણે ફિલ્ટર કરો",
+    "description": "Label for the repository filter section."
+  },
+  "enableFilteringLabel": {
+    "message": "ફિલ્ટરિંગ સક્ષમ કરો",
+    "description": "Label for the checkbox to enable repository filtering."
+  },
+  "tokenRequiredWarning": {
+    "message": "રેપોઝિટરી ફિલ્ટરિંગ માટે GitHub ટોકન આવશ્યક છે. કૃપા કરીને સેટિંગ્સમાં ઉમેરો.",
+    "description": "Warning message shown when repo filtering is enabled without a token."
+  },
+  "tokenRequiredGitlabWarning": {
+    "message": "રેપોઝિટરી ફિલ્ટરિંગ માટે GitLab ટોકન આવશ્યક છે. કૃપા કરીને સેટિંગ્સમાં ઉમેરો.",
+    "description": "Warning message shown when GitLab repo filtering is enabled without a token."
+  },
+  "tokenRequiredShowCommitsWarning": {
+    "message": "ખુલ્લા અથવા ડ્રાફ્ટ PRs પરના commits બતાવવા માટે GitHub ટોકન આવશ્યક છે. કૃપા કરીને સેટિંગ્સમાં ઉમેરો.",
+    "description": "Warning message shown when show commits is enabled without a token."
+  },
+  "tokenRequiredNextPlansWarning": {
+    "message": "સોંપાયેલા issues મેળવવા માટે GitHub ટોકન આવશ્યક છે. કૃપા કરીને સેટિંગ્સમાં ઉમેરો.",
+    "description": "Warning message shown when next plans is enabled without a token."
+  },
+  "tokenRequiredNextPlansWarningCodeberg": {
+    "message": "સોંપાયેલા issues મેળવવા માટે Codeberg ટોકન આવશ્યક છે. કૃપા કરીને સેટિંગ્સમાં ઉમેરો.",
+    "description": "Warning message shown when next plans is enabled without a token on Codeberg."
+  },
+  "tokenRequiredNextPlansWarningGitLab": {
+    "message": "સોંપાયેલા issues મેળવવા માટે GitLab ટોકન આવશ્યક છે. કૃપા કરીને સેટિંગ્સમાં ઉમેરો.",
+    "description": "Warning message shown when next plans is enabled without a token on GitLab."
+  },
+  "onlyPrsRequiredShowCommitsWarning": {
+    "message": "commits બતાવવા માટે કૃપા કરીને અહેવાલમાં 'ખુલ્લા/ડ્રાફ્ટ PRs સામેલ કરો' ફિલ્ટર પસંદ કરો."
+  },
+  "regenerateNoticeText": {
+    "message": "વિકલ્પ બદલાયો છે. ફેરફારો લાગુ કરવા માટે કૃપા કરીને અહેવાલ ફરી બનાવો."
+  },
+  "tokenRequiredShowCommitsWarningGitLab": {
+    "message": "ખુલ્લા અથવા ડ્રાફ્ટ MRs પરના commits બતાવવા માટે GitLab ટોકન આવશ્યક છે. કૃપા કરીને સેટિંગ્સમાં ઉમેરો.",
+    "description": "Warning message shown when show commits is enabled without a token."
+  },
+  "tokenRequiredShowCommitsWarningCodeberg": {
+    "message": "ખુલ્લા અથવા ડ્રાફ્ટ PRs પરના commits બતાવવા માટે Codeberg ટોકન આવશ્યક છે. કૃપા કરીને સેટિંગ્સમાં ઉમેરો.",
+    "description": "Warning message shown when show commits is enabled without a token on Codeberg."
+  },
+  "repoSearchPlaceholder": {
+    "message": "ઉમેરવા માટે રેપોઝિટરી શોધો...",
+    "description": "Placeholder for the repository search input."
+  },
+  "repoPlaceholder": {
+    "message": "કોઈ રેપોઝિટરી પસંદ નથી (બધી સામેલ થશે)",
+    "description": "Placeholder text when no repositories are selected for filtering."
+  },
+  "repoCountNone": {
+    "message": "0 રેપોઝિટરી પસંદ કરેલી",
+    "description": "Text showing the count of selected repositories when it's zero."
+  },
+  "repoCount": {
+    "message": "$1 રેપોઝિટરી પસંદ કરેલી",
+    "description": "Text showing the count of selected repositories. $1 is a placeholder for the number."
+  },
+  "clearAllBtn": {
+    "message": "બધું સાફ કરો",
+    "description": "Clear all selected repositories."
+  },
+  "repoLoading": {
+    "message": "રેપોઝિટરીઝ લોડ થઈ રહી છે...",
+    "description": "Status message when repositories are being loaded."
+  },
+  "repoLoaded": {
+    "message": "$1 રેપોઝિટરીઝ લોડ થઈ ગઈ.",
+    "description": "Status message after repositories have been successfully loaded. $1 is a placeholder for the number."
+  },
+  "repoNotFound": {
+    "message": "કોઈ રેપોઝિટરી મળી નથી",
+    "description": "Message shown in the dropdown when a search yields no results."
+  },
+  "repoRefetching": {
+    "message": "રેપોઝિટરીઝ ફરી મેળવવામાં આવી રહી છે...",
+    "description": "Status message when repositories are being refetched."
+  },
+  "repoLoadFailed": {
+    "message": "રેપોઝિટરીઝ લોડ કરવામાં નિષ્ફળતા.",
+    "description": "Error message when repository loading fails."
+  },
+  "repoTokenPrivate": {
+    "message": "ટોકન અમાન્ય છે અથવા ખાનગી રેપોઝિટરીઝ માટે જરૂરી પરવાનગીઓ નથી.",
+    "description": "Error message when the token is invalid or lacks permissions."
+  },
+  "repoRefetchFailed": {
+    "message": "રેપોઝિટરીઝ ફરી મેળવવામાં નિષ્ફળતા.",
+    "description": "Error message when refetching repositories fails."
+  },
+  "orgSetMessage": {
+    "message": "સંસ્થા સફળતાપૂર્વક સેટ થઈ.",
+    "description": "Success toast message when an organization is set."
+  },
+  "orgClearedMessage": {
+    "message": "સંસ્થા દૂર કરવામાં આવી. બધી પ્રવૃત્તિઓ મેળવવા માટે 'બનાવો' પર ક્લિક કરો.",
+    "description": "Message shown when the organization is cleared."
+  },
+  "orgNotFoundMessage": {
+    "message": "GitHub પર સંસ્થા મળી નથી.",
+    "description": "Error toast message when an organization is not found."
+  },
+  "orgValidationErrorMessage": {
+    "message": "સંસ્થાની માન્યતા તપાસવામાં ભૂલ.",
+    "description": "Error toast message for general organization validation errors."
+  },
+  "refreshingButton": {
+    "message": "રિફ્રેશ થઈ રહ્યું છે...",
+    "description": "Text on the refresh button while it's in a loading state."
+  },
+  "cacheClearFailed": {
+    "message": "Cache સાફ કરવામાં નિષ્ફળતા.",
+    "description": "Error message when clearing the cache fails."
+  },
+  "madeWithLoveBy": {
+    "message": "Made with ❤️ by",
+    "description": "Footer credit text."
+  },
+  "generatingButton": {
+    "message": "બનાવવામાં આવી રહ્યું છે...",
+    "description": "Text shown on the generate button when the report is being created."
+  },
+  "copiedButton": {
+    "message": "કૉપી થઈ ગયું!",
+    "description": "Text shown on the copy button after a successful copy."
+  },
+  "orgChangedMessage": {
+    "message": "સંસ્થા બદલાઈ છે. GitHub પ્રવૃત્તિઓ મેળવવા માટે Generate બટન પર ક્લિક કરો.",
+    "description": "Message shown in the report area after the organization is changed."
+  },
+  "cacheClearedMessage": {
+    "message": "Cache સફળતાપૂર્વક સાફ થયું. નવો ડેટા મેળવવા માટે \"Generate\" પર ક્લિક કરો.",
+    "description": "Message shown in the report area after the cache is cleared."
+  },
+  "cacheExpiredMessage": {
+    "message": "Cache સમાપ્ત થઈ ગયું છે. નવો ડેટા મેળવવા માટે \"Generate\" પર ક્લિક કરો.",
+    "description": "Message shown when the cached data has expired and user needs to regenerate."
+  },
+  "cacheClearedButton": {
+    "message": "Cache સાફ થયું!",
+    "description": "Text on the refresh button after the cache is cleared."
+  },
+  "extensionDisabledMessage": {
+    "message": "એક્સ્ટેન્શન અક્ષમ છે. Scrum અહેવાલો બનાવવા માટે વિકલ્પોમાંથી તેને સક્ષમ કરો.",
+    "description": "Message shown when the extension is disabled."
+  },
+  "notePoint1": {
+    "message": "Pull requests બધા યોગદાનકર્તાઓની સૌથી તાજેતરની review પ્રવૃત્તિના આધારે મેળવવામાં આવે છે, માત્ર તમારી પોતાની પ્રવૃત્તિના આધારે નહીં. શેર કરતા પહેલાં બનાવેલા SCRUM અહેવાલની સમીક્ષા કરો અને તેમાં ફેરફાર કરીને ખાતરી કરો કે તે તમારા કાર્યને ચોક્કસ રીતે દર્શાવે છે.",
+    "description": "First point in the notes section."
+  },
+  "noteSeeIssue": {
+    "message": "આ issue જુઓ",
+    "description": "Link text for the GitHub issue in the notes."
+  },
+  "selectPlatformPlaceholder": {
+    "message": "પ્લેટફોર્મ પસંદ કરો",
+    "description": "Placeholder text displayed when no platform is selected."
+  },
+  "selectPlatformWarning": {
+    "message": "અહેવાલ બનાવતા પહેલાં કૃપા કરીને પ્લેટફોર્મ પસંદ કરો",
+    "description": "Warning message when trying to generate report without selecting any platform."
+  },
+  "platformLabel": {
+    "message": "પ્લેટફોર્મ",
+    "description": "Label for the platform selection header."
+  },
+  "usernameLabel": {
+    "message": "તમારું વપરાશકર્તાનામ",
+    "description": "Label for the username input header."
+  },
+  "onlyRevPRsLabel": {
+    "message": "અહેવાલમાં સમીક્ષા કરેલા PRs સામેલ કરો",
+    "description": "Label for the checkbox to include only reviewed PRs."
+  },
+  "onlyRevPRsTooltip": {
+    "message": "પસંદ કરેલ હોય તો, અહેવાલમાં તમારા દ્વારા સમીક્ષા કરાયેલા PRs સામેલ થશે. પસંદ કરેલી તારીખની મર્યાદામાં વાસ્તવિક review પ્રવૃત્તિ ચકાસવા માટે GitHub ટોકન આવશ્યક છે.",
+    "description": "Tooltip for the reviewed PRs filter checkbox."
+  },
+  "onlyMergedPRsLabel": {
+    "message": "અહેવાલમાં merge કરેલા PRs સામેલ કરો",
+    "description": "Label for the checkbox to include only merged PRs."
+  },
+  "onlyMergedPRsTooltip": {
+    "message": "પસંદ કરેલ હોય તો, અહેવાલમાં merge કરાયેલા PRs સામેલ થશે. merge થયેલા PR ની ચોક્કસ અને સંપૂર્ણ સ્થિતિ મેળવવા માટે સેટિંગ્સમાં GitHub ટોકન ઉમેરવાની ભલામણ છે.",
+    "description": "Tooltip for the merged PRs filter checkbox."
+  },
+  "tokenRequiredMergedPRsWarning": {
+    "message": "merge થયેલા PRs ચોક્કસ રીતે મેળવવા માટે GitHub ટોકનની ભલામણ છે. કૃપા કરીને સેટિંગ્સમાં ઉમેરો.",
+    "description": "Warning shown when merged PRs filter is enabled without a GitHub token."
+  },
+  "includeUpdatedPRsLabel": {
+    "message": "અહેવાલમાં અપડેટ થયેલા PRs સામેલ કરો",
+    "description": "Label for the checkbox to include updated PRs."
+  },
+  "includeUpdatedPRsTooltip": {
+    "message": "પસંદ કરેલ હોય તો, અહેવાલમાં પસંદ કરેલી તારીખની મર્યાદા પહેલાં ખોલેલા પાત્ર PRs સામેલ થશે (જે આ સમયગાળામાં બંધ/merge થયા હોય અથવા જેમાં commits થયા હોય). પસંદ ન કરેલ હોય તો, સમયગાળા દરમિયાન તમે ખોલેલા PRs જ સૂચિબદ્ધ થશે. સમીક્ષા કરેલા PRs અલગથી નિયંત્રિત થાય છે.",
+    "description": "Tooltip for the updated PRs filter checkbox."
+  },
+  "includeUpdatedIssuesLabel": {
+    "message": "અહેવાલમાં અપડેટ થયેલા issues સામેલ કરો",
+    "description": "Label for the checkbox to include updated issues."
+  },
+  "includeUpdatedIssuesTooltip": {
+    "message": "પસંદ કરેલ હોય તો, અહેવાલમાં પસંદ કરેલી તારીખની મર્યાદા પહેલાં ખોલેલા અને તે સમયગાળામાં પ્રવૃત્તિ ધરાવતા issues સામેલ થશે. પસંદ ન કરેલ હોય તો, સમયગાળા દરમિયાન તમે ખોલેલા issues જ સૂચિબદ્ધ થશે.",
+    "description": "Tooltip for the updated issues filter checkbox."
+  },
+  "usernameRequiredError": {
+    "message": "અહેવાલ બનાવવા માટે કૃપા કરીને તમારું વપરાશકર્તાનામ દાખલ કરો.",
+    "description": "Error shown when username is missing."
+  },
+  "githubUsernameRequiredError": {
+    "message": "કૃપા કરીને તમારું GitHub વપરાશકર્તાનામ દાખલ કરો",
+    "description": "Error shown when GitHub username is missing."
+  },
+  "gitlabUsernameRequiredError": {
+    "message": "કૃપા કરીને તમારું GitLab વપરાશકર્તાનામ દાખલ કરો",
+    "description": "Error shown when GitLab username is missing."
+  },
+  "codebergUsernameRequiredError": {
+    "message": "કૃપા કરીને તમારું Codeberg વપરાશકર્તાનામ દાખલ કરો",
+    "description": "Error shown when Codeberg username is missing."
+  },
+  "unknownPlatformError": {
+    "message": "અજ્ઞાત પ્લેટફોર્મ પસંદ કરાયું છે.",
+    "description": "Error shown when an unsupported platform is selected."
+  },
+  "gitlabFetchingError": {
+    "message": "GitLab ડેટા મેળવતી વખતે ભૂલ આવી.",
+    "description": "Error shown when GitLab data fetch fails."
+  },
+  "reportGenerationError": {
+    "message": "અહેવાલ બનાવતી વખતે ભૂલ આવી.",
+    "description": "Error when report generation fails."
+  },
+  "errorLabel": {
+    "message": "ભૂલ",
+    "description": "Prefix for repository fetch error messages; punctuation is added by the caller."
+  },
+  "githubUserNotFoundError": {
+    "message": "GitHub વપરાશકર્તા \"$1\" મળ્યો નથી.",
+    "description": "Error when GitHub user is not found."
+  },
+  "githubUserValidationError": {
+    "message": "GitHub વપરાશકર્તાની માન્યતા તપાસવામાં ભૂલ: $1 $2",
+    "description": "Error when validating GitHub user fails. $1=status, $2=statusText"
+  },
+  "invalidOrgOrRepoFilterError": {
+    "message": "સંસ્થા અથવા રેપોઝિટરીઝ ઍક્સેસ કરી શકાતી નથી - સંસ્થાનું નામ, Repo ફિલ્ટર અને ટોકનની પરવાનગીઓ ચકાસો.",
+    "description": "Error when GitHub rejects the search because the organization or repository filter cannot be searched."
+  },
+  "invalidSearchQueryError": {
+    "message": "શોધ ક્વેરી અથવા તારીખની મર્યાદા અમાન્ય છે. કૃપા કરીને તારીખનું ફોર્મેટ ચકાસો અને ફરી પ્રયાસ કરો.",
+    "description": "Error when the search query or date range is invalid."
+  },
+  "githubIssuesFetchError": {
+    "message": "GitHub issues મેળવવામાં ભૂલ: $1 $2",
+    "description": "Error when fetching GitHub issues fails. $1=status, $2=statusText"
+  },
+  "githubPRReviewFetchError": {
+    "message": "GitHub PR review ડેટા મેળવવામાં ભૂલ: $1 $2",
+    "description": "Error when fetching GitHub PR review data fails. $1=status, $2=statusText"
+  },
+  "githubUserFetchError": {
+    "message": "GitHub વપરાશકર્તાનો ડેટા મેળવવામાં ભૂલ: $1 $2",
+    "description": "Error when fetching GitHub user data fails. $1=status, $2=statusText"
+  },
+  "invalidTokenError": {
+    "message": "GitHub ટોકન અમાન્ય છે અથવા તેની સમયમર્યાદા પૂરી થઈ છે. કૃપા કરીને Scrum Helper સેટિંગ્સમાં તમારું ટોકન તપાસો અને ફરી પ્રયાસ કરો.",
+    "description": "Error for invalid or expired GitHub token."
+  },
+  "displayModeNotice": {
+    "message": "આગામી વખત શરૂ થશે ત્યારે એક્સ્ટેન્શન $1 મોડમાં ખુલશે.",
+    "description": "Notice for display mode change. $1=mode label"
+  },
+  "repoFilteringGithubOnly": {
+    "message": "રેપોઝિટરી ફિલ્ટરિંગ માત્ર GitHub માટે ઉપલબ્ધ છે.",
+    "description": "Shown when repo filtering is not available for other platforms."
+  },
+  "repoLoadingGithubOnly": {
+    "message": "રેપોઝિટરી લોડિંગ માત્ર GitHub માટે ઉપલબ્ધ છે.",
+    "description": "Shown when repo loading is not available for other platforms."
+  },
+  "repoFetchingGithubOnly": {
+    "message": "રેપોઝિટરી મેળવવાની સુવિધા માત્ર GitHub માટે ઉપલબ્ધ છે.",
+    "description": "Shown when repo fetching is not available for other platforms."
+  },
+  "loadingReposAutomatically": {
+    "message": "રેપોઝિટરીઝ આપમેળે લોડ થઈ રહી છે...",
+    "description": "Status message when repos are loading."
+  },
+  "gitlabUserFetchError": {
+    "message": "GitLab વપરાશકર્તા મેળવવામાં ભૂલ: $1 $2",
+    "description": "Error when fetching GitLab user fails. $1=status, $2=statusText"
+  },
+  "gitlabUserNotFoundError": {
+    "message": "GitLab વપરાશકર્તા \"$1\" મળ્યો નથી.",
+    "description": "Error when GitLab user is not found. $1=username"
+  },
+  "gitlabMembershipError": {
+    "message": "GitLab સભ્યપદ પ્રોજેક્ટ્સ મેળવવામાં ભૂલ: $1 $2",
+    "description": "Error when fetching GitLab membership projects fails. $1=status, $2=statusText"
+  },
+  "gitlabContributedError": {
+    "message": "GitLab પર યોગદાન આપેલા પ્રોજેક્ટ્સ મેળવવામાં ભૂલ: $1 $2",
+    "description": "Error when fetching GitLab contributed projects fails. $1=status, $2=statusText"
+  },
+  "codebergUserFetchError": {
+    "message": "Codeberg વપરાશકર્તા મેળવવામાં ભૂલ: $1 $2",
+    "description": "Error when fetching Codeberg user fails. $1=status, $2=statusText"
+  },
+  "codebergUserNotFoundError": {
+    "message": "Codeberg વપરાશકર્તા \"$1\" મળ્યો નથી.",
+    "description": "Error when Codeberg user is not found. $1=username"
+  },
+  "codebergUserValidationError": {
+    "message": "Codeberg વપરાશકર્તાની માન્યતા તપાસવામાં ભૂલ: $1 $2",
+    "description": "Error when validating Codeberg user fails. $1=status, $2=statusText"
+  },
+  "usernameMissingError": {
+    "message": "વપરાશકર્તાનામ આવશ્યક છે.",
+    "description": "Error shown when username is missing."
+  },
+  "generateReportTooltip": {
+    "message": "Ctrl+G",
+    "description": "Tooltip shortcut for the Generate button. Dynamically replaced with Cmd+G on macOS."
+  },
+  "copyReportTooltip": {
+    "message": "Ctrl+Shift+Y",
+    "description": "Tooltip shortcut for the Copy button. Dynamically replaced with Cmd+Shift+Y on macOS."
+  },
+  "generatingReportNotification": {
+    "message": "અહેવાલ બનાવવામાં આવી રહ્યો છે...",
+    "description": "Notification shown when report generation is triggered via keyboard shortcut."
+  },
+  "copyingReportNotification": {
+    "message": "અહેવાલ કૉપી થઈ રહ્યો છે...",
+    "description": "Notification shown when report copy is triggered via keyboard shortcut."
+  },
+  "copiedReportNotification": {
+    "message": "અહેવાલ કૉપી થઈ ગયો!",
+    "description": "Notification shown when report is successfully copied via keyboard shortcut."
+  },
+  "insertInEmailTooltip": {
+    "message": "Ctrl+Shift+M",
+    "description": "Tooltip shortcut for the Insert in Email button. Dynamically replaced with Cmd+Shift+M on macOS."
+  },
+  "insertingInEmailNotification": {
+    "message": "અહેવાલ ઈમેઇલમાં ઉમેરવામાં આવી રહ્યો છે...",
+    "description": "Notification shown when report insertion into email is triggered via keyboard shortcut."
+  },
+  "insertedInEmailNotification": {
+    "message": "અહેવાલ ઈમેઇલમાં ઉમેરાઈ ગયો!",
+    "description": "Notification shown when report is successfully inserted into email."
+  },
+  "reportAlreadyInserted": {
+    "message": "અહેવાલ પહેલેથી ઉમેરાયેલો છે!",
+    "description": "Notification shown when the report has already been inserted in the current session."
+  },
+  "rateLimitError": {
+    "message": "GitHub API ની વિનંતી મર્યાદા વટાવી ગઈ છે. કૃપા કરીને પછીથી ફરી પ્રયાસ કરો અથવા Scrum Helper સેટિંગ્સમાં તમારું GitHub ટોકન ઉમેરો/તપાસો.",
+    "description": "Error shown when GitHub API rate limit is exceeded."
+  },
+  "rateLimitWarningMessage": {
+    "message": "GitHub ની વિનંતી મર્યાદાને કારણે કેટલોક ડેટા ઉપલબ્ધ ન પણ હોય. કૃપા કરીને સેટિંગ્સમાં તમારું GitHub ટોકન ઉમેરો અથવા તપાસો.",
+    "description": "Warning message shown below buttons when rate limit is exceeded."
+  },
+  "includeBlockersLabel": {
+    "message": "અહેવાલમાં અવરોધો સામેલ કરો",
+    "description": "Label for checkbox to include blockers in the scrum report."
+  },
+  "includeBlockersTooltip": {
+    "message": "પસંદ કરેલ હોય તો, અહેવાલમાં અવરોધોનો વિભાગ સામેલ થશે.",
+    "description": "Tooltip text explaining the include blockers option."
+  },
+  "includeNextPlansLabel": {
+    "message": "ઈમેઇલના પ્રશ્ન 2 માં સોંપાયેલા ખુલ્લા issues સામેલ કરો",
+    "description": "Label for checkbox to include next plans in second question of report."
+  },
+  "includeNextPlansTooltip": {
+    "message": "તે પસંદ કરીને ઈમેઇલના પ્રશ્ન 2 માં ઉમેરો. GitHub ટોકન આવશ્યક છે.",
+    "description": "Tooltip text explaining the include next plans option."
+  },
+  "includeNextPlansTooltipCodeberg": {
+    "message": "તે પસંદ કરીને ઈમેઇલના પ્રશ્ન 2 માં ઉમેરો. Codeberg ટોકન આવશ્યક છે.",
+    "description": "Tooltip text explaining the include next plans option for Codeberg."
+  },
+  "includeNextPlansTooltipGitLab": {
+    "message": "તે પસંદ કરીને ઈમેઇલના પ્રશ્ન 2 માં ઉમેરો. GitLab ટોકન આવશ્યક છે.",
+    "description": "Tooltip text explaining the include next plans option on GitLab."
+  },
+  "fetchingIssuesSpinner": {
+    "message": "તમને સોંપાયેલા issues મેળવવામાં આવી રહ્યા છે...",
+    "description": "Loading message shown when fetching assigned issues."
+  },
+  "noIssuesFound": {
+    "message": "સોંપાયેલા કોઈ ખુલ્લા issues મળ્યા નથી",
+    "description": "Empty state message for assigned issues."
+  },
+  "showingIssuesFromAll": {
+    "message": "આમાંથી issues બતાવી રહ્યા છીએ: બધી રેપોઝિટરીઝ",
+    "description": "Scope line above the assigned issues list when no repository filter is active."
+  },
+  "showingIssuesFromSelected": {
+    "message": "આમાંથી issues બતાવી રહ્યા છીએ: $1 રેપોઝિટરીઝ",
+    "description": "Scope line above the assigned issues list when a repository filter is active. $1 is a comma-separated list such as '2 GitHub, 1 GitLab'."
+  },
+  "allReposOnPlatform": {
+    "message": "બધી $1",
+    "description": "Entry in the scope list for a platform that has no repository filter. $1 is the platform name."
+  },
+  "githubTokenRequiredNextPlans": {
+    "message": "સોંપાયેલા issues મેળવવા માટે GitHub ટોકન આવશ્યક છે. કૃપા કરીને સેટિંગ્સમાં ઉમેરો.",
+    "description": "Error message when no token is present."
+  },
+  "gitlabTokenRequiredNextPlans": {
+    "message": "સોંપાયેલા issues મેળવવા માટે GitLab ટોકન આવશ્યક છે. કૃપા કરીને સેટિંગ્સમાં ઉમેરો.",
+    "description": "Error message when no token is present on GitLab."
+  },
+  "failedToFetchIssues": {
+    "message": "સોંપાયેલા issues મેળવવામાં નિષ્ફળતા.",
+    "description": "Error message when fetching fails."
+  },
+  "repoFilterTooltip": {
+    "message": "GitHub ટોકન આવશ્યક છે.<br>રેપોઝિટરી સૂચિ અપડેટ કરવા માટે,<br>Refresh data બટન પર ક્લિક કરો.",
+    "description": "Tooltip message displayed for GitHub repository filter option."
+  },
+  "repoFilterTooltipGitLab": {
+    "message": "GitLab ટોકન આવશ્યક છે.<br>રેપોઝિટરી સૂચિ અપડેટ કરવા માટે,<br>Refresh data બટન પર ક્લિક કરો.",
+    "description": "Tooltip message displayed for GitLab repository filter option."
+  },
+  "smtpSenderEmailLabel": {
+    "message": "મોકલનારનું ઈમેઇલ"
+  },
+  "smtpSenderEmailPlaceholder": {
+    "message": "sender@example.com"
+  },
+  "smtpHostLabel": {
+    "message": "SMTP હોસ્ટ"
+  },
+  "smtpHostPlaceholder": {
+    "message": "smtp.example.com"
+  },
+  "smtpPortLabel": {
+    "message": "SMTP પોર્ટ"
+  },
+  "smtpPortPlaceholder": {
+    "message": "587"
+  },
+  "smtpUsernameLabel": {
+    "message": "SMTP વપરાશકર્તાનામ"
+  },
+  "smtpUsernamePlaceholder": {
+    "message": "username@example.com"
+  },
+  "smtpPasswordLabel": {
+    "message": "SMTP પાસવર્ડ"
+  },
+  "smtpPasswordPlaceholder": {
+    "message": "તમારો SMTP પાસવર્ડ દાખલ કરો"
+  },
+  "smtpRecipientsLabel": {
+    "message": "પ્રાપ્તકર્તાઓ"
+  },
+  "smtpRecipientsPlaceholder": {
+    "message": "recipient1@example.com, recipient2@example.com"
+  },
+  "smtpGmailHint": {
+    "message": "Gmail માટે તમારે તમારા સામાન્ય પાસવર્ડને બદલે app password વાપરવો આવશ્યક છે."
+  },
+  "smtpSecurityWarning": {
+    "message": "નોંધ: તમારો પાસવર્ડ એન્ક્રિપ્શન વિના સ્થાનિક સ્ટોરેજમાં સંગ્રહિત થાય છે. ખાતરી કરો કે તમારું ઉપકરણ સુરક્ષિત છે."
+  },
+  "smtpMissingFieldsError": {
+    "message": "કૃપા કરીને પહેલાં મેઇલની બધી સેટિંગ્સ ગોઠવો."
+  },
+  "smtpInvalidEmailError": {
+    "message": "અમાન્ય ઈમેઇલ સરનામું: $1"
+  },
+  "smtpSendSuccess": {
+    "message": "ઈમેઇલ દ્વારા અહેવાલ સફળતાપૂર્વક મોકલાયો!"
+  },
+  "smtpPartialSuccess": {
+    "message": "$1/$2 ને મોકલાયો; નિષ્ફળ: $3"
+  },
+  "smtpSendFailed": {
+    "message": "ઈમેઇલ મોકલવામાં નિષ્ફળતા: "
+  },
+  "smtpSendError": {
+    "message": "ભૂલ આવી: "
+  },
+  "sendingButton": {
+    "message": "મોકલાઈ રહ્યું છે..."
+  },
+  "sendEmailButton": {
+    "message": "ઈમેઇલ મોકલો"
+  },
+  "mailSettingsTitle": {
+    "message": "મેઇલ સેટિંગ્સ"
+  },
+  "sentButton": {
+    "message": "મોકલાઈ ગયું"
+  },
+  "homeTitle": {
+    "message": "હોમ"
+  },
+  "settingsTitle": {
+    "message": "સેટિંગ્સ"
+  },
+  "extensionSettingsHeading": {
+    "message": "એક્સ્ટેન્શન સેટિંગ્સ",
+    "description": "Heading for general extension settings section."
+  },
+  "displayModeLabel": {
+    "message": "ડિસ્પ્લે મોડ",
+    "description": "Label for the extension display mode selector."
+  },
+  "displayModeTooltip": {
+    "message": "તમે તેના આઇકન પર ક્લિક કરો ત્યારે Scrum Helper કેવી રીતે ખુલશે તે પસંદ કરો. Side Panel તેને તમારા પેજની બાજુમાં સ્થિર રાખે છે. Popup એક તરતી વિન્ડો ખોલે છે.",
+    "description": "Tooltip explaining side panel and popup display modes."
+  },
+  "smtpSenderEmailTooltip": {
+    "message": "જે ઈમેઇલ સરનામાં પરથી અહેવાલ મોકલાશે (દા.ત. તમારું ઈમેઇલ સરનામું)."
+  },
+  "smtpHostTooltip": {
+    "message": "તમારા SMTP સર્વરનું સરનામું (દા.ત. smtp.gmail.com અથવા smtp.mail.yahoo.com)."
+  },
+  "smtpPortTooltip": {
+    "message": "તમારા SMTP સર્વર દ્વારા ઉપયોગમાં લેવાતો પોર્ટ નંબર. સામાન્ય રીતે 465 (SSL માટે) અથવા 587 (TLS/STARTTLS માટે)."
+  },
+  "smtpUsernameTooltip": {
+    "message": "તમારા SMTP સર્વર માટેનું વપરાશકર્તાનામ અથવા લૉગિન ઈમેઇલ સરનામું."
+  },
+  "smtpPasswordTooltip": {
+    "message": "તમારા SMTP સર્વર સાથે પ્રમાણિત થવા માટે વપરાતો પાસવર્ડ અથવા app-specific પાસવર્ડ. ચેતવણી: એન્ક્રિપ્શન વિનાના સ્થાનિક સ્ટોરેજમાં સંગ્રહિત થાય છે."
+  },
+  "smtpRecipientsTooltip": {
+    "message": "અલ્પવિરામથી અલગ કરેલા પ્રાપ્તકર્તાઓના ઈમેઇલ સરનામાંઓની સૂચિ (દા.ત. recipient1@example.com, recipient2@example.com)."
+  },
+  "smtpPresetsLabel": {
+    "message": "ઝડપી પ્રીસેટ્સ"
+  },
+  "smtpPresetsTooltip": {
+    "message": "સામાન્ય ઈમેઇલ સેવાઓ માટે SMTP હોસ્ટ અને પોર્ટ સેટિંગ્સ આપમેળે ગોઠવવા માટે પ્રીસેટ પસંદ કરો."
+  }
+}
