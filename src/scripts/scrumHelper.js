@@ -2380,7 +2380,7 @@ function allIncluded(outputTarget = 'email') {
 		}
 
 		const startDateTime = new Date(startDate + 'T00:00:00Z');
-		const endDateTime = new Date(endDate + 'T23:59:59Z');
+		const endDateTime = new Date(endDate + 'T23:59:59.999Z');
 
 		log('Filtering PR reviews by date range:', { startDate, endDate, startDateTime, endDateTime });
 
@@ -2478,7 +2478,7 @@ function allIncluded(outputTarget = 'email') {
 				// 1. Created yesterday, OR
 				// 2. Updated yesterday AND the user actually commented yesterday
 				const yesterday = new Date(startDate + 'T00:00:00Z');
-				const today = new Date(endDate + 'T23:59:59Z');
+				const today = new Date(endDate + 'T23:59:59.999Z');
 
 				const wasCreatedYesterday = createdDate >= yesterday && createdDate <= today;
 				const wasUpdatedYesterday = itemDate >= yesterday && itemDate <= today;

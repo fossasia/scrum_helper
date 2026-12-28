@@ -87,4 +87,9 @@ describe('client filter end bound for GitLab issues and merge requests', () => {
 	it('should exclude an item at T00:00:00Z the day after the range', () => {
 		expect(inRange('2026-10-06T00:00:00Z')).toBe(false);
 	});
+
+	it('should end the client filter bound at the last millisecond of the end day', () => {
+		const { end } = window.getIssueDateRange({ startingDate: '2026-10-15', endingDate: '2026-10-16' });
+		expect(end.toISOString()).toBe('2026-10-16T23:59:59.999Z');
+	});
 });
