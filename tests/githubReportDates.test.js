@@ -24,13 +24,14 @@ describe('GitHub report calendar dates', () => {
 		};
 	}
 
-	async function generateReport(now, selectedTimeframe, items = [], commits = []) {
+	async function generateReport(now, selectedTimeframe, { items = [], commits = [], reviewed = [] } = {}) {
 		vi.stubEnv('TZ', 'America/Los_Angeles');
 		vi.resetModules();
 		await import('../src/scripts/scrumHelper.js');
 		vi.useFakeTimers();
 		vi.setSystemTime(new Date(now));
 		const settings = { platform: 'github', githubUsername: 'octocat', selectedTimeframe, showCommits: true };
+		if (reviewed.length) settings.githubToken = 'test-token';
 		if (!selectedTimeframe) {
 			Object.assign(settings, { yesterdayContribution: false, startingDate: '2026-03-07', endingDate: '2026-03-08' });
 		}
@@ -45,6 +46,7 @@ describe('GitHub report calendar dates', () => {
 				return Response.json({ data: { pr0: { pullRequest: { commits: { nodes } } } } });
 			}
 			const query = new URL(url).searchParams.get('q');
+			if (query?.startsWith('reviewed-by:')) return Response.json({ items: reviewed });
 			return Response.json({ items: query?.startsWith('author:') ? items : [] });
 		});
 		vi.stubGlobal('fetch', requests);
@@ -79,17 +81,37 @@ describe('GitHub report calendar dates', () => {
 	});
 
 	it('includes only issues from the selected spring-forward day in the popup', async () => {
-		const { report } = await generateReport('2026-03-09T00:30:00', 'yesterdayContribution', [
-			issue(1, 'Previous evening', '2026-03-08T03:00:00Z'),
-			issue(2, 'Transition day', '2026-03-08T12:00:00Z'),
-			issue(3, 'Late evening', '2026-03-09T06:30:00Z'),
-			issue(4, 'Next midnight', '2026-03-09T07:00:00Z'),
-		]);
+		const { report } = await generateReport('2026-03-09T00:30:00', 'yesterdayContribution', {
+			items: [
+				issue(1, 'Previous evening', '2026-03-08T03:00:00Z'),
+				issue(2, 'Transition day', '2026-03-08T12:00:00Z'),
+				issue(3, 'Late evening', '2026-03-09T06:30:00Z'),
+				issue(4, 'Next midnight', '2026-03-09T07:00:00Z'),
+			],
+		});
 
 		expect(report.textContent).toContain('Transition day');
 		expect(report.textContent).toContain('Late evening');
 		expect(report.textContent).not.toContain('Previous evening');
 		expect(report.textContent).not.toContain('Next midnight');
+	});
+
+	it('filters submitted reviews at local midnight after the spring-forward day', async () => {
+		const reviewed = ['Evening review', 'Midnight review'].map((title, index) => ({
+			...issue(index + 1, title, '2026-03-08T18:00:00Z'),
+			pull_request: {},
+			user: { login: 'other' },
+			html_url: `https://github.com/octocat/demo/pull/${index + 1}`,
+		}));
+		const reviews = vi.fn(async (_owner, _repo, number) => [
+			{ user: { login: 'octocat' }, submitted_at: number === 1 ? '2026-03-09T06:30:00Z' : '2026-03-09T07:00:00Z' },
+		]);
+		vi.stubGlobal('githubFetchPrReviews', reviews);
+
+		const { report } = await generateReport('2026-03-09T00:30:00', 'yesterdayContribution', { reviewed });
+		expect(reviews).toHaveBeenCalledTimes(2);
+		expect(report.textContent).toContain('Evening review');
+		expect(report.textContent).not.toContain('Midnight review');
 	});
 
 	it('passes the selected fall-back week to the commit fetcher', async () => {
@@ -101,15 +123,13 @@ describe('GitHub report calendar dates', () => {
 			html_url: 'https://github.com/octocat/demo/pull/3',
 		};
 
-		const { report } = await generateReport(
-			'2026-11-01T23:30:00',
-			'weeklyContribution',
-			[pr],
-			[
+		const { report } = await generateReport('2026-11-01T23:30:00', 'weeklyContribution', {
+			items: [pr],
+			commits: [
 				{ messageHeadline: 'Late Sunday', committedDate: '2026-11-02T07:30:00Z' },
 				{ messageHeadline: 'Monday morning', committedDate: '2026-11-02T08:00:00Z' },
 			],
-		);
+		});
 
 		expect(report.textContent).toContain('Late Sunday');
 		expect(report.textContent).not.toContain('Monday morning');
