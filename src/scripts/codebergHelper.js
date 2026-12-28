@@ -358,42 +358,12 @@ class CodebergHelper {
 	}
 
 	async fetchAllPaginatedWithDateLimit(url, headers, startDateLimit) {
-		let page = 1;
-		const limit = 50;
-		const results = [];
-		const limitDate = startDateLimit ? new Date(startDateLimit + 'T00:00:00Z') : new Date(0);
+		if (!startDateLimit) return this.fetchAllPaginated(url, headers);
 
-		while (true) {
-			const sep = url.includes('?') ? '&' : '?';
-			const paged = `${url}${sep}limit=${limit}&page=${page}&sort=updated&order=desc`;
-
-			const res = await fetch(paged, { headers });
-			if (!res.ok) {
-				const rateErr = buildCodebergRateLimitError(res);
-				if (rateErr) throw rateErr;
-				throw new Error(`Codeberg API request failed (${res.status}).`);
-			}
-
-			const data = await res.json();
-			if (!Array.isArray(data)) {
-				throw new TypeError('Expected a Codeberg API array response.');
-			}
-			if (data.length === 0) break;
-
-			results.push(...data);
-
-			const lastItem = data[data.length - 1];
-			const lastUpdated = new Date(lastItem.updated_at || lastItem.created_at);
-			if (lastUpdated < limitDate) {
-				break;
-			}
-
-			const hasNextPage = res.headers?.get('Link')?.includes('rel="next"');
-			if (!hasNextPage && data.length < limit) break;
-			page++;
-		}
-
-		return results;
+		// Results come back in creation order, so let the API filter by update date
+		// instead of stopping at the first old item
+		const sep = url.includes('?') ? '&' : '?';
+		return this.fetchAllPaginated(`${url}${sep}since=${startDateLimit}T00:00:00Z`, headers);
 	}
 
 	getTokenMarker(token) {
