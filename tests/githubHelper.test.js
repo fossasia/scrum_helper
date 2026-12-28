@@ -726,6 +726,44 @@ describe('GitHubHelper', () => {
 			expect(browser.storage.local.set).toHaveBeenCalledWith({ includeNextPlans: false });
 		});
 
+		it.each([
+			['gitlab', 'gitlabToken'],
+			['codeberg', 'codebergToken'],
+		])('checkTokenForNextPlans keeps Next Plans enabled for a %s-only user with a token', (platform, tokenId) => {
+			document.body.insertAdjacentHTML(
+				'beforeend',
+				`<input type="checkbox" id="platformCheck-github" />
+				<input type="checkbox" id="platformCheck-${platform}" checked />
+				<input type="text" id="${tokenId}" value="valid-token" />`,
+			);
+			const checkbox = document.getElementById('includeNextPlans');
+			checkbox.checked = true;
+
+			// updatePlatformUI() in popup.js calls this global version on popup
+			// open, platform toggle and Generate, with persistState: true.
+			window.checkTokenForNextPlans({ showWarning: false, persistState: true });
+
+			expect(checkbox.checked).toBe(true);
+			expect(browser.storage.local.set).not.toHaveBeenCalledWith({ includeNextPlans: false });
+		});
+
+		it('checkTokenForNextPlans unchecks when only an inactive platform has a token', () => {
+			document.body.insertAdjacentHTML(
+				'beforeend',
+				`<input type="checkbox" id="platformCheck-github" />
+				<input type="checkbox" id="platformCheck-gitlab" checked />
+				<input type="text" id="gitlabToken" />`,
+			);
+			const checkbox = document.getElementById('includeNextPlans');
+			checkbox.checked = true;
+			document.getElementById('githubToken').value = 'valid-token';
+
+			window.checkTokenForNextPlans({ showWarning: false, persistState: true });
+
+			expect(checkbox.checked).toBe(false);
+			expect(browser.storage.local.set).toHaveBeenCalledWith({ includeNextPlans: false });
+		});
+
 		it('checkTokenForMergedPRs shows warning if token is empty and preserves checkbox', () => {
 			const checkbox = document.getElementById('onlyMergedPRs');
 			const warning = document.getElementById('tokenWarningForMergedPRs');
