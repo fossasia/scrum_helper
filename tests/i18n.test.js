@@ -7,6 +7,8 @@ describe('i18n Localization Integrity', () => {
 	const enPath = path.join(localesDir, 'en', 'messages.json');
 	const enMessages = JSON.parse(fs.readFileSync(enPath, 'utf8'));
 	const enKeys = Object.keys(enMessages);
+	const popupPath = path.resolve(__dirname, '../src/popup.html');
+	const i18nAttributes = ['data-i18n', 'data-i18n-title', 'data-i18n-placeholder'];
 
 	const availableLocales = fs
 		.readdirSync(localesDir)
@@ -19,6 +21,35 @@ describe('i18n Localization Integrity', () => {
 			expect(typeof enMessages[key].message).toBe('string');
 			expect(enMessages[key].message.trim().length).toBeGreaterThan(0);
 		}
+	});
+
+	it('all popup i18n references exist in the English locale', () => {
+		const popupHtml = fs.readFileSync(popupPath, 'utf8');
+		const openingTags = popupHtml.match(/<[^>]+>/g) || [];
+		const missingReferences = [];
+
+		for (const tag of openingTags) {
+			for (const attribute of i18nAttributes) {
+				const attributePattern = new RegExp(
+					`(?:^|\\s)${attribute}\\s*=\\s*(?:["']([^"']*)["']|([^\\s>]+))`,
+					'is'
+				);
+				const match = tag.match(attributePattern);
+
+				if (match) {
+					const key = (match[1] ?? match[2]).trim();
+					if (key && !Object.hasOwn(enMessages, key)) {
+						missingReferences.push({ attribute, key });
+					}
+				}
+			}
+		}
+
+		const missingReferenceDetails = missingReferences
+			.map(({ attribute, key }) => `${attribute}="${key}"`)
+			.join('\n');
+
+		expect(missingReferenceDetails, 'Popup i18n references missing from the English locale').toBe('');
 	});
 
 	for (const locale of availableLocales) {
