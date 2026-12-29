@@ -143,6 +143,14 @@ function throwIfGitLabRateLimited(res) {
 	if (err) throw err;
 }
 
+/**
+ * Returns true when a non-OK project/MR response should mark the fetch incomplete.
+ * Skips 403/404 because projects commonly disable issues or MRs on GitLab.
+ */
+function shouldFlagGitLabPartialFailure(res) {
+	return Boolean(res && !res.ok && res.status !== 403 && res.status !== 404);
+}
+
 class GitLabHelper {
 	constructor(apiBaseUrl = DEFAULT_GITLAB_API_BASE_URL) {
 		this.baseUrl = normalizeGitLabApiBaseUrl(apiBaseUrl);
@@ -531,7 +539,7 @@ class GitLabHelper {
 						if (projectMRsRes.ok) {
 							const projectMRs = await projectMRsRes.json();
 							allMergeRequests = allMergeRequests.concat(projectMRs);
-						} else if (projectMRsRes.status >= 500) {
+						} else if (shouldFlagGitLabPartialFailure(projectMRsRes)) {
 							hasPartialFailure = true;
 						}
 						// Add small delay to avoid rate limiting
@@ -552,7 +560,7 @@ class GitLabHelper {
 						if (projectIssuesRes.ok) {
 							const projectIssues = await projectIssuesRes.json();
 							allIssues = allIssues.concat(projectIssues);
-						} else if (projectIssuesRes.status >= 500) {
+						} else if (shouldFlagGitLabPartialFailure(projectIssuesRes)) {
 							hasPartialFailure = true;
 						}
 						// Add small delay to avoid rate limiting
@@ -595,7 +603,7 @@ class GitLabHelper {
 									messageHeadline: commit.title || commit.message,
 									committedDate: commit.committed_date || commit.created_at || commit.authored_date,
 								}));
-						} else if (commitsRes.status >= 500) {
+						} else if (shouldFlagGitLabPartialFailure(commitsRes)) {
 							hasPartialFailure = true;
 						}
 						// Add small delay to avoid rate limiting

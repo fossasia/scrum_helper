@@ -489,10 +489,12 @@ describe('scrumHelper report persistence on incomplete fetches', () => {
 			throw new Error(`Unexpected fetch: ${url}`);
 		};
 
+		const toastSpy = vi.spyOn(window, 'scrumHelperToast');
+
 		window.generateScrumReport();
 		await waitForReportIdle();
 
-		expect(document.getElementById('scrumReport').innerHTML).toContain('#16');
+		expect(toastSpy).toHaveBeenCalledWith(expect.stringContaining('GitHub search results are incomplete'), expect.any(Object));
 		expect(storage.store.githubCache).toBeUndefined();
 		expect(storage.store.lastScrumReportHtml).toBeUndefined();
 	});
@@ -587,6 +589,47 @@ describe('scrumHelper report persistence on incomplete fetches', () => {
 		expect(storage.store.gitlabCache?.data).toBeTruthy();
 		expect(storage.store.lastScrumReportHtml).toContain('#4');
 		expect(storage.store.gitlabLastScrumReportHtml).toContain('#4');
+	});
+
+	it('marks GitLab non-403/404 client errors incomplete and skips cache and HTML persistence', async () => {
+		storage.store.platform = 'gitlab';
+		storage.store.selectedPlatforms = ['gitlab'];
+		storage.store.gitlabUsername = 'alice';
+		storage.store.lastScrumReportHtml = '<div>Old GitLab report</div>';
+		storage.store.gitlabLastScrumReportHtml = '<div>Old GitLab report</div>';
+
+		fetchImpl = async (url) => {
+			if (url.includes('/api/v4/users?username=alice')) {
+				return new Response(JSON.stringify([{ id: 1, username: 'alice', name: 'Alice' }]), {
+					status: 200,
+					headers: { 'Content-Type': 'application/json' },
+				});
+			}
+			if (url.includes('/users/1/projects')) {
+				return new Response(JSON.stringify([{ id: 101, name: 'repo-a', path_with_namespace: 'org/repo-a' }]), {
+					status: 200,
+					headers: { 'Content-Type': 'application/json' },
+				});
+			}
+			if (url.includes('/users/1/contributed_projects')) {
+				return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+			}
+			if (url.includes('/projects/101/merge_requests')) {
+				return new Response(JSON.stringify({ message: 'Bad Request' }), { status: 400 });
+			}
+			if (url.includes('/projects/101/issues')) {
+				return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+			}
+			throw new Error(`Unexpected fetch: ${url}`);
+		};
+
+		window.generateScrumReport();
+		await waitForReportIdle();
+
+		expect(window.gitlabHelper.lastFetchIncomplete).toBe(true);
+		expect(storage.store.gitlabCache).toBeUndefined();
+		expect(storage.store.lastScrumReportHtml).toBeUndefined();
+		expect(storage.store.gitlabLastScrumReportHtml).toBeUndefined();
 	});
 
 	it('marks Codeberg partial search failure incomplete and skips cache and HTML persistence', async () => {
