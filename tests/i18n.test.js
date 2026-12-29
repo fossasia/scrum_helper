@@ -4,6 +4,11 @@ import { parseAst } from 'vite';
 import { describe, expect, it } from 'vitest';
 
 const POPUP_TRANSLATION_ATTRIBUTES = ['data-i18n', 'data-i18n-title', 'data-i18n-placeholder'];
+const DATASET_TRANSLATION_ATTRIBUTES = {
+	i18n: 'data-i18n',
+	i18nTitle: 'data-i18n-title',
+	i18nPlaceholder: 'data-i18n-placeholder',
+};
 
 function getStaticStringValue(node) {
 	if (!node) {
@@ -47,41 +52,120 @@ function extractHtmlTranslationReferences(html, attributes = POPUP_TRANSLATION_A
 	);
 }
 
+function getMemberPropertyName(memberExpression) {
+	if (!memberExpression || memberExpression.type !== 'MemberExpression') {
+		return null;
+	}
+	if (memberExpression.computed) {
+		return getStaticStringValue(memberExpression.property);
+	}
+	return memberExpression.property?.type === 'Identifier' ? memberExpression.property.name : null;
+}
+
+function resolveSetAttributeTargets(node, allowedAttributes) {
+	const collect = (expr) => {
+		if (!expr) {
+			return [null];
+		}
+		if (expr.type === 'ConditionalExpression') {
+			return [...collect(expr.consequent), ...collect(expr.alternate)];
+		}
+		const staticValue = getStaticStringValue(expr);
+		if (staticValue !== null) {
+			return allowedAttributes.has(staticValue) ? [staticValue] : [];
+		}
+		return [null];
+	};
+	return [...new Set(collect(node))];
+}
+
+function resolveDatasetAttributes(propertyNode, computed, allowedAttributes) {
+	const mapProperty = (name) => {
+		if (!name || !Object.hasOwn(DATASET_TRANSLATION_ATTRIBUTES, name)) {
+			return [];
+		}
+		const mapped = DATASET_TRANSLATION_ATTRIBUTES[name];
+		return allowedAttributes.has(mapped) ? [mapped] : [];
+	};
+
+	if (!computed) {
+		return propertyNode?.type === 'Identifier' ? mapProperty(propertyNode.name) : [];
+	}
+
+	const collectComputed = (expr) => {
+		if (!expr) {
+			return [];
+		}
+		if (expr.type === 'ConditionalExpression') {
+			return [...collectComputed(expr.consequent), ...collectComputed(expr.alternate)];
+		}
+		return mapProperty(getStaticStringValue(expr));
+	};
+	return [...new Set(collectComputed(propertyNode))];
+}
+
+function extractSetAttributeReferences(node, allowedAttributes) {
+	if (node.type !== 'CallExpression' || getMemberPropertyName(node.callee) !== 'setAttribute') {
+		return [];
+	}
+	if (node.arguments.length < 2) {
+		return [];
+	}
+	const attributes = resolveSetAttributeTargets(node.arguments[0], allowedAttributes);
+	if (attributes.length === 0) {
+		return [];
+	}
+	const key = getStaticStringValue(node.arguments[1]);
+	return attributes.map((attribute) => ({ attribute, key }));
+}
+
+function extractDatasetAssignmentReferences(node, allowedAttributes) {
+	if (
+		node.type !== 'AssignmentExpression' ||
+		node.operator !== '=' ||
+		node.left?.type !== 'MemberExpression' ||
+		getMemberPropertyName(node.left.object) !== 'dataset'
+	) {
+		return [];
+	}
+	const attributes = resolveDatasetAttributes(node.left.property, node.left.computed, allowedAttributes);
+	if (attributes.length === 0) {
+		return [];
+	}
+	const key = getStaticStringValue(node.right);
+	return attributes.map((attribute) => ({ attribute, key }));
+}
+
 function extractRuntimeTranslationReferences(scriptSource, attributes = POPUP_TRANSLATION_ATTRIBUTES) {
 	const allowedAttributes = new Set(attributes);
 	const ast = parseAst(scriptSource);
 	const references = [];
 
 	walkAst(ast, (node) => {
-		if (node.type !== 'CallExpression' || node.callee?.type !== 'MemberExpression') {
-			return;
-		}
-		const methodName = node.callee.computed
-			? getStaticStringValue(node.callee.property)
-			: node.callee.property?.type === 'Identifier'
-				? node.callee.property.name
-				: null;
-		if (methodName !== 'setAttribute' || node.arguments.length < 2) {
-			return;
-		}
-		const attribute = getStaticStringValue(node.arguments[0]);
-		if (!attribute || !allowedAttributes.has(attribute)) {
-			return;
-		}
-		const key = getStaticStringValue(node.arguments[1]);
-		references.push({ attribute, key });
+		references.push(
+			...extractSetAttributeReferences(node, allowedAttributes),
+			...extractDatasetAssignmentReferences(node, allowedAttributes),
+		);
 	});
 
 	return references;
 }
 
 function findInvalidTranslationReferences(references, messages) {
-	return references.filter(({ key }) => typeof key !== 'string' || !key.trim() || !Object.hasOwn(messages, key));
+	return references.filter(
+		({ attribute, key }) =>
+			typeof attribute !== 'string' || typeof key !== 'string' || !key.trim() || !Object.hasOwn(messages, key),
+	);
 }
 
 function formatInvalidTranslationMessage(invalidReferences) {
 	return invalidReferences
 		.map(({ attribute, key }) => {
+			if (typeof attribute !== 'string') {
+				return typeof key === 'string'
+					? `setAttribute uses an unresolved dynamic attribute name (key: "${key}")`
+					: 'setAttribute uses an unresolved dynamic attribute name';
+			}
 			if (typeof key !== 'string') {
 				return `${attribute} uses a non-static runtime translation key`;
 			}
@@ -216,6 +300,136 @@ describe('i18n Localization Integrity', () => {
 					'data-i18n-title uses a non-static runtime translation key',
 				].join('\n'),
 			);
+		});
+
+		it('flags unresolved dynamic attribute names without flagging unrelated static attributes', () => {
+			const script = `
+				el.setAttribute(attrName, 'missingKey');
+				el.setAttribute(attrName, 'appName');
+				el.setAttribute('role', 'img');
+				el.setAttribute('aria-label', 'notATranslationKey');
+			`;
+			const references = extractRuntimeTranslationReferences(script);
+			const invalidReferences = findInvalidTranslationReferences(references, enMessages);
+
+			expect(references).toEqual([
+				{ attribute: null, key: 'missingKey' },
+				{ attribute: null, key: 'appName' },
+			]);
+			expect(invalidReferences).toEqual([
+				{ attribute: null, key: 'missingKey' },
+				{ attribute: null, key: 'appName' },
+			]);
+			expect(formatInvalidTranslationMessage(invalidReferences)).toBe(
+				[
+					'setAttribute uses an unresolved dynamic attribute name (key: "missingKey")',
+					'setAttribute uses an unresolved dynamic attribute name (key: "appName")',
+				].join('\n'),
+			);
+		});
+
+		it('inspects conditional ternary attribute names and validates supported branches', () => {
+			const script = `
+				el.setAttribute(isGitLab ? 'data-i18n' : 'data-i18n-title', 'missingKey');
+				el.setAttribute(isGitLab ? 'data-i18n-placeholder' : 'aria-label', 'missingPlaceholderKey');
+				el.setAttribute(isGitLab ? 'role' : 'tabindex', '0');
+			`;
+			const references = extractRuntimeTranslationReferences(script);
+			const invalidReferences = findInvalidTranslationReferences(references, enMessages);
+
+			expect(references).toEqual([
+				{ attribute: 'data-i18n', key: 'missingKey' },
+				{ attribute: 'data-i18n-title', key: 'missingKey' },
+				{ attribute: 'data-i18n-placeholder', key: 'missingPlaceholderKey' },
+			]);
+			expect(invalidReferences).toEqual([
+				{ attribute: 'data-i18n', key: 'missingKey' },
+				{ attribute: 'data-i18n-title', key: 'missingKey' },
+				{ attribute: 'data-i18n-placeholder', key: 'missingPlaceholderKey' },
+			]);
+		});
+
+		it('extracts and flags missing keys from static dataset assignments', () => {
+			const script = `
+				el.dataset.i18n = 'missingKey';
+				el.dataset.i18nTitle = 'missingTitleKey';
+				el.dataset.i18nPlaceholder = 'missingPlaceholderKey';
+				el.dataset.wasChecked = 'true';
+			`;
+			const references = extractRuntimeTranslationReferences(script);
+			const invalidReferences = findInvalidTranslationReferences(references, enMessages);
+
+			expect(references).toEqual([
+				{ attribute: 'data-i18n', key: 'missingKey' },
+				{ attribute: 'data-i18n-title', key: 'missingTitleKey' },
+				{ attribute: 'data-i18n-placeholder', key: 'missingPlaceholderKey' },
+			]);
+			expect(invalidReferences).toEqual(references);
+			expect(formatInvalidTranslationMessage(invalidReferences)).toBe(
+				[
+					'data-i18n="missingKey" is missing from en/messages.json',
+					'data-i18n-title="missingTitleKey" is missing from en/messages.json',
+					'data-i18n-placeholder="missingPlaceholderKey" is missing from en/messages.json',
+				].join('\n'),
+			);
+		});
+
+		it('extracts and validates computed dataset property assignments', () => {
+			const script = `
+				el.dataset['i18n'] = 'missingKey';
+				el.dataset['i18nTitle'] = 'missingTitleKey';
+				el.dataset[\`i18nPlaceholder\`] = 'missingPlaceholderKey';
+			`;
+			const references = extractRuntimeTranslationReferences(script);
+			const invalidReferences = findInvalidTranslationReferences(references, enMessages);
+
+			expect(references).toEqual([
+				{ attribute: 'data-i18n', key: 'missingKey' },
+				{ attribute: 'data-i18n-title', key: 'missingTitleKey' },
+				{ attribute: 'data-i18n-placeholder', key: 'missingPlaceholderKey' },
+			]);
+			expect(invalidReferences).toEqual(references);
+		});
+
+		it('accepts valid dataset translation references while ignoring reads', () => {
+			const script = `
+				const current = el.dataset.i18n;
+				el.dataset.i18n = 'appName';
+				el.dataset['i18nTitle'] = 'showCommitsToolti\\u0070';
+				el.dataset.i18nPlaceholder = 'selectPlatformPlaceholder';
+			`;
+			const references = extractRuntimeTranslationReferences(script);
+			expect(references).toEqual([
+				{ attribute: 'data-i18n', key: 'appName' },
+				{ attribute: 'data-i18n-title', key: 'showCommitsTooltip' },
+				{ attribute: 'data-i18n-placeholder', key: 'selectPlatformPlaceholder' },
+			]);
+			expect(findInvalidTranslationReferences(references, enMessages)).toEqual([]);
+		});
+
+		it('handles mixed static and dynamic runtime references together', () => {
+			const script = `
+				el.setAttribute('data-i18n', 'appName');
+				el.dataset.i18nTitle = 'homeTitle';
+				el.setAttribute(attrName, 'appName');
+				el.setAttribute(isGitLab ? 'data-i18n' : 'data-i18n-title', 'appName');
+				el.dataset['i18nPlaceholder'] = dynamicPlaceholderKey;
+			`;
+			const references = extractRuntimeTranslationReferences(script);
+			const invalidReferences = findInvalidTranslationReferences(references, enMessages);
+
+			expect(references).toEqual([
+				{ attribute: 'data-i18n', key: 'appName' },
+				{ attribute: 'data-i18n-title', key: 'homeTitle' },
+				{ attribute: null, key: 'appName' },
+				{ attribute: 'data-i18n', key: 'appName' },
+				{ attribute: 'data-i18n-title', key: 'appName' },
+				{ attribute: 'data-i18n-placeholder', key: null },
+			]);
+			expect(invalidReferences).toEqual([
+				{ attribute: null, key: 'appName' },
+				{ attribute: 'data-i18n-placeholder', key: null },
+			]);
 		});
 
 		it('flags empty translation references in both HTML and runtime JS', () => {
