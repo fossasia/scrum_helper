@@ -202,6 +202,45 @@ class GitLabHelper {
 		return getTokenMarker(token);
 	}
 
+	async fetchPaginatedList(url, headers) {
+		const items = [];
+		let page = 1;
+
+		while (true) {
+			const separator = url.includes('?') ? '&' : '?';
+			const res = await fetch(`${url}${separator}page=${page}`, { headers });
+			throwIfGitLabRateLimited(res);
+			if (!res.ok) {
+				const err = new Error(`GitLab API request failed (${res.status}).`);
+				err.status = res.status;
+				err.statusText = res.statusText;
+				throw err;
+			}
+
+			const data = await res.json();
+			if (!Array.isArray(data)) {
+				throw new TypeError('Expected a GitLab API array response.');
+			}
+			items.push(...data);
+
+			const nextPage = res.headers?.get?.('x-next-page');
+			if (nextPage) {
+				const parsedNextPage = Number.parseInt(nextPage, 10);
+				if (!Number.isSafeInteger(parsedNextPage) || parsedNextPage <= page) {
+					break;
+				}
+				page = parsedNextPage;
+				continue;
+			}
+			if (nextPage === '' || data.length < 100) {
+				break;
+			}
+			page++;
+		}
+
+		return items;
+	}
+
 	async fetchGitLabData(username, startDate, endDate, token = null, orgName = '') {
 		const call = ++this.calls;
 		const itemsLocal = await browser.storage.local.get([
@@ -305,29 +344,26 @@ class GitLabHelper {
 
 					// Fetch group projects for project mapping (including subgroups)
 					const groupProjectsUrl = `${this.baseUrl}/groups/${encodeURIComponent(group)}/projects?per_page=100&include_subgroups=true`;
-					const groupProjectsRes = await fetch(groupProjectsUrl, { headers });
-					throwIfGitLabRateLimited(groupProjectsRes);
-					if (groupProjectsRes.ok) {
-						const projects = await groupProjectsRes.json();
-						allProjects.push(...projects);
+					try {
+						allProjects.push(...(await this.fetchPaginatedList(groupProjectsUrl, headers)));
+					} catch (error) {
+						if (error?.rateLimited) throw error;
 					}
 
 					// Fetch group merge requests
 					const groupMRsUrl = `${this.baseUrl}/groups/${encodeURIComponent(group)}/merge_requests?author_username=${encodeURIComponent(username)}&created_after=${startDate}T00:00:00Z&created_before=${endDate}T23:59:59Z&per_page=100&order_by=updated_at&sort=desc`;
-					const groupMRsRes = await fetch(groupMRsUrl, { headers });
-					throwIfGitLabRateLimited(groupMRsRes);
-					if (groupMRsRes.ok) {
-						const mrs = await groupMRsRes.json();
-						allMergeRequests.push(...mrs);
+					try {
+						allMergeRequests.push(...(await this.fetchPaginatedList(groupMRsUrl, headers)));
+					} catch (error) {
+						if (error?.rateLimited) throw error;
 					}
 
 					// Fetch group issues
 					const groupIssuesUrl = `${this.baseUrl}/groups/${encodeURIComponent(group)}/issues?author_username=${encodeURIComponent(username)}&created_after=${startDate}T00:00:00Z&created_before=${endDate}T23:59:59Z&per_page=100&order_by=updated_at&sort=desc`;
-					const groupIssuesRes = await fetch(groupIssuesUrl, { headers });
-					throwIfGitLabRateLimited(groupIssuesRes);
-					if (groupIssuesRes.ok) {
-						const issues = await groupIssuesRes.json();
-						allIssues.push(...issues);
+					try {
+						allIssues.push(...(await this.fetchPaginatedList(groupIssuesUrl, headers)));
+					} catch (error) {
+						if (error?.rateLimited) throw error;
 					}
 				}
 
@@ -441,33 +477,29 @@ class GitLabHelper {
 
 				// Fetch all projects the user is a member of (including group projects)
 				const membershipProjectsUrl = `${this.baseUrl}/users/${userId}/projects?membership=true&per_page=100&order_by=updated_at&sort=desc`;
-				const membershipProjectsRes = await fetch(membershipProjectsUrl, { headers });
-				throwIfGitLabRateLimited(membershipProjectsRes);
-				if (!membershipProjectsRes.ok) {
+				let membershipProjects;
+				try {
+					membershipProjects = await this.fetchPaginatedList(membershipProjectsUrl, headers);
+				} catch (error) {
+					if (error?.rateLimited || error?.status == null) throw error;
 					throw new Error(
-						chrome?.i18n.getMessage('gitlabMembershipError', [
-							membershipProjectsRes.status,
-							membershipProjectsRes.statusText,
-						]) ||
-							`Error fetching GitLab membership projects: ${membershipProjectsRes.status} ${membershipProjectsRes.statusText}`,
+						chrome?.i18n.getMessage('gitlabMembershipError', [error.status, error.statusText]) ||
+							`Error fetching GitLab membership projects: ${error.status} ${error.statusText}`,
 					);
 				}
-				const membershipProjects = await membershipProjectsRes.json();
 
 				// Fetch all projects the user has contributed to (public, group, etc.)
 				const contributedProjectsUrl = `${this.baseUrl}/users/${userId}/contributed_projects?per_page=100&order_by=updated_at&sort=desc`;
-				const contributedProjectsRes = await fetch(contributedProjectsUrl, { headers });
-				throwIfGitLabRateLimited(contributedProjectsRes);
-				if (!contributedProjectsRes.ok) {
+				let contributedProjects;
+				try {
+					contributedProjects = await this.fetchPaginatedList(contributedProjectsUrl, headers);
+				} catch (error) {
+					if (error?.rateLimited || error?.status == null) throw error;
 					throw new Error(
-						chrome?.i18n.getMessage('gitlabContributedError', [
-							contributedProjectsRes.status,
-							contributedProjectsRes.statusText,
-						]) ||
-							`Error fetching GitLab contributed projects: ${contributedProjectsRes.status} ${contributedProjectsRes.statusText}`,
+						chrome?.i18n.getMessage('gitlabContributedError', [error.status, error.statusText]) ||
+							`Error fetching GitLab contributed projects: ${error.status} ${error.statusText}`,
 					);
 				}
-				const contributedProjects = await contributedProjectsRes.json();
 
 				// Merge and deduplicate projects by project id
 				const allProjectsMap = new Map();
@@ -517,12 +549,8 @@ class GitLabHelper {
 				for (const project of allProjects) {
 					try {
 						const projectMRsUrl = `${this.baseUrl}/projects/${project.id}/merge_requests?author_id=${userId}&created_after=${startDate}T00:00:00Z&created_before=${endDate}T23:59:59Z&per_page=100&order_by=updated_at&sort=desc`;
-						const projectMRsRes = await fetch(projectMRsUrl, { headers });
-						throwIfGitLabRateLimited(projectMRsRes);
-						if (projectMRsRes.ok) {
-							const projectMRs = await projectMRsRes.json();
-							allMergeRequests = allMergeRequests.concat(projectMRs);
-						}
+						const projectMRs = await this.fetchPaginatedList(projectMRsUrl, headers);
+						allMergeRequests = allMergeRequests.concat(projectMRs);
 						// Add small delay to avoid rate limiting
 						await new Promise((resolve) => setTimeout(resolve, 100));
 					} catch (error) {
@@ -535,12 +563,8 @@ class GitLabHelper {
 				for (const project of allProjects) {
 					try {
 						const projectIssuesUrl = `${this.baseUrl}/projects/${project.id}/issues?author_id=${userId}&created_after=${startDate}T00:00:00Z&created_before=${endDate}T23:59:59Z&per_page=100&order_by=updated_at&sort=desc`;
-						const projectIssuesRes = await fetch(projectIssuesUrl, { headers });
-						throwIfGitLabRateLimited(projectIssuesRes);
-						if (projectIssuesRes.ok) {
-							const projectIssues = await projectIssuesRes.json();
-							allIssues = allIssues.concat(projectIssues);
-						}
+						const projectIssues = await this.fetchPaginatedList(projectIssuesUrl, headers);
+						allIssues = allIssues.concat(projectIssues);
 						// Add small delay to avoid rate limiting
 						await new Promise((resolve) => setTimeout(resolve, 100));
 					} catch (error) {
@@ -565,22 +589,18 @@ class GitLabHelper {
 				for (const mr of openMRs) {
 					try {
 						const commitsUrl = `${this.baseUrl}/projects/${mr.project_id}/merge_requests/${mr.iid}/commits?per_page=100`;
-						const commitsRes = await fetch(commitsUrl, { headers });
-						throwIfGitLabRateLimited(commitsRes);
-						if (commitsRes.ok) {
-							const commits = await commitsRes.json();
-							mr._allCommits = commits
-								.filter((commit) => {
-									const commitDateStr = commit.committed_date || commit.created_at || commit.authored_date;
-									if (!commitDateStr) return false;
-									const commitDate = new Date(commitDateStr);
-									return commitDate >= sinceDate && commitDate <= untilDate;
-								})
-								.map((commit) => ({
-									messageHeadline: commit.title || commit.message,
-									committedDate: commit.committed_date || commit.created_at || commit.authored_date,
-								}));
-						}
+						const commits = await this.fetchPaginatedList(commitsUrl, headers);
+						mr._allCommits = commits
+							.filter((commit) => {
+								const commitDateStr = commit.committed_date || commit.created_at || commit.authored_date;
+								if (!commitDateStr) return false;
+								const commitDate = new Date(commitDateStr);
+								return commitDate >= sinceDate && commitDate <= untilDate;
+							})
+							.map((commit) => ({
+								messageHeadline: commit.title || commit.message,
+								committedDate: commit.committed_date || commit.created_at || commit.authored_date,
+							}));
 						// Add small delay to avoid rate limiting
 						await new Promise((resolve) => setTimeout(resolve, 100));
 					} catch (error) {
