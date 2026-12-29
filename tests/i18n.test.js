@@ -32,9 +32,9 @@ describe('i18n Localization Integrity', () => {
 		for (const attr of attributes) {
 			const elements = doc.querySelectorAll(`[${attr}]`);
 			for (const el of elements) {
-				const key = el.getAttribute(attr)?.trim();
-				if (!key || !enKeys.includes(key)) {
-					missingReferences.push(`${attr}="${key || ''}"`);
+				const key = el.getAttribute(attr);
+				if (!key || !key.trim() || !enKeys.includes(key)) {
+					missingReferences.push(`${attr}="${key ?? ''}"`);
 				}
 			}
 		}
