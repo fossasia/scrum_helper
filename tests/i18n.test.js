@@ -69,25 +69,26 @@ function extractRuntimeTranslationReferences(scriptSource, attributes = POPUP_TR
 			return;
 		}
 		const key = getStaticStringValue(node.arguments[1]);
-		if (key !== null) {
-			references.push({ attribute, key });
-		}
+		references.push({ attribute, key });
 	});
 
 	return references;
 }
 
 function findInvalidTranslationReferences(references, messages) {
-	return references.filter(({ key }) => !key.trim() || !Object.hasOwn(messages, key));
+	return references.filter(({ key }) => typeof key !== 'string' || !key.trim() || !Object.hasOwn(messages, key));
 }
 
 function formatInvalidTranslationMessage(invalidReferences) {
 	return invalidReferences
-		.map(({ attribute, key }) =>
-			key.trim()
+		.map(({ attribute, key }) => {
+			if (typeof key !== 'string') {
+				return `${attribute} uses a non-static runtime translation key`;
+			}
+			return key.trim()
 				? `${attribute}="${key}" is missing from en/messages.json`
-				: `${attribute} has an empty translation key`,
-		)
+				: `${attribute} has an empty translation key`;
+		})
 		.join('\n');
 }
 
@@ -189,6 +190,32 @@ describe('i18n Localization Integrity', () => {
 			const invalidReferences = findInvalidTranslationReferences(references, enMessages);
 
 			expect(invalidReferences).toEqual([{ attribute: 'data-i18n-title', key: 'newlyAddedMissingKey' }]);
+		});
+
+		it('flags non-static runtime translation keys instead of silently skipping them', () => {
+			const script = `
+				el.setAttribute('data-i18n', isGitLab ? 'missingGitLabKey' : 'missingGithubKey');
+				el.setAttribute('data-i18n-title', keyVariable);
+				el.setAttribute('data-i18n', 'appName');
+			`;
+			const references = extractRuntimeTranslationReferences(script);
+			const invalidReferences = findInvalidTranslationReferences(references, enMessages);
+
+			expect(references).toEqual([
+				{ attribute: 'data-i18n', key: null },
+				{ attribute: 'data-i18n-title', key: null },
+				{ attribute: 'data-i18n', key: 'appName' },
+			]);
+			expect(invalidReferences).toEqual([
+				{ attribute: 'data-i18n', key: null },
+				{ attribute: 'data-i18n-title', key: null },
+			]);
+			expect(formatInvalidTranslationMessage(invalidReferences)).toBe(
+				[
+					'data-i18n uses a non-static runtime translation key',
+					'data-i18n-title uses a non-static runtime translation key',
+				].join('\n'),
+			);
 		});
 
 		it('flags empty translation references in both HTML and runtime JS', () => {
