@@ -21,6 +21,30 @@ describe('i18n Localization Integrity', () => {
 		}
 	});
 
+	it('all popup.html translation references exist in en/messages.json', () => {
+		const popupPath = path.resolve(__dirname, '../src/popup.html');
+		const popupHtml = fs.readFileSync(popupPath, 'utf8');
+		const doc = new DOMParser().parseFromString(popupHtml, 'text/html');
+
+		const attributes = ['data-i18n', 'data-i18n-title', 'data-i18n-placeholder'];
+		const missingReferences = [];
+
+		for (const attr of attributes) {
+			const elements = doc.querySelectorAll(`[${attr}]`);
+			for (const el of elements) {
+				const key = el.getAttribute(attr)?.trim();
+				if (!key || !enKeys.includes(key)) {
+					missingReferences.push(`${attr}="${key || ''}"`);
+				}
+			}
+		}
+
+		expect(
+			missingReferences,
+			`Missing popup translation keys in en/messages.json: ${missingReferences.join(', ')}`
+		).toEqual([]);
+	});
+
 	for (const locale of availableLocales) {
 		describe(`Locale [${locale}]`, () => {
 			const localePath = path.join(localesDir, locale, 'messages.json');
