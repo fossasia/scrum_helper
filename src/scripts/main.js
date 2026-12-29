@@ -113,6 +113,28 @@ if (!window.reportIdentityUtils) {
 			return Array.from(new Set(list)).sort();
 		},
 
+		// Same hashed marker the platform cache keys use; raw tokens are
+		// never written into a persisted identity.
+		tokenMarker(token) {
+			if (!token) return 'noauth';
+			let hash = 0;
+			for (let i = 0; i < token.length; i++) {
+				hash = (hash << 5) - hash + token.charCodeAt(i);
+				hash |= 0;
+			}
+			return `auth-${Math.abs(hash).toString(16)}`;
+		},
+
+		normalizeBaseUrl(value, fallback) {
+			const raw = (typeof value === 'string' && value.trim() ? value.trim() : fallback).replace(/\/+$/, '');
+			try {
+				const parsed = new URL(raw);
+				return `${parsed.protocol.toLowerCase()}//${parsed.host.toLowerCase()}${parsed.pathname.replace(/\/+$/, '')}`;
+			} catch {
+				return raw.toLowerCase();
+			}
+		},
+
 		buildReportIdentity(source = {}) {
 			const platforms = this.normalizePlatforms(source.platforms ?? source.selectedPlatforms, source.platform ?? '');
 
@@ -168,6 +190,27 @@ if (!window.reportIdentityUtils) {
 				weeklyContribution: Boolean(srcFilters.weeklyContribution ?? source.weeklyContribution),
 				startingDate: srcFilters.startingDate ?? source.startingDate ?? '',
 				endingDate: srcFilters.endingDate ?? source.endingDate ?? '',
+				projectName: (srcFilters.projectName ?? source.projectName ?? '').trim(),
+				showOpenLabel: (srcFilters.showOpenLabel ?? source.showOpenLabel) !== false,
+			};
+
+			// A report fetched with one account's token (or from one
+			// instance) must not be restored as another's, so the identity
+			// carries hashed token markers and normalized instance URLs.
+			const srcAuthMarkers = source.authMarkers || {};
+			const authMarkers = {
+				github: srcAuthMarkers.github ?? this.tokenMarker(source.githubToken),
+				gitlab: srcAuthMarkers.gitlab ?? this.tokenMarker(source.gitlabToken),
+				codeberg: srcAuthMarkers.codeberg ?? this.tokenMarker(source.codebergToken),
+			};
+
+			const srcBaseUrls = source.baseUrls || {};
+			const baseUrls = {
+				gitlab: this.normalizeBaseUrl(srcBaseUrls.gitlab ?? source.gitlabBaseUrl, 'https://gitlab.com/api/v4'),
+				codeberg: this.normalizeBaseUrl(
+					srcBaseUrls.codeberg ?? source.codebergApiBaseUrl,
+					'https://codeberg.org/api/v1',
+				),
 			};
 
 			const srcCacheKeys = source.cacheKeys || {};
@@ -182,6 +225,8 @@ if (!window.reportIdentityUtils) {
 				usernames,
 				filters,
 				cacheKeys,
+				authMarkers,
+				baseUrls,
 			};
 		},
 
@@ -233,11 +278,19 @@ if (!window.reportIdentityUtils) {
 			if (Boolean(pf.weeklyContribution) !== Boolean(cf.weeklyContribution)) return false;
 			if ((pf.startingDate || '') !== (cf.startingDate || '')) return false;
 			if ((pf.endingDate || '') !== (cf.endingDate || '')) return false;
+			if ((pf.projectName || '').trim() !== (cf.projectName || '').trim()) return false;
+			if ((pf.showOpenLabel !== false) !== (cf.showOpenLabel !== false)) return false;
 
 			for (const p of cPlatforms) {
 				const pKey = persisted.cacheKeys?.[p] ?? null;
 				const cKey = current.cacheKeys?.[p] ?? null;
 				if (pKey !== cKey) return false;
+				// Identities saved before auth markers existed cannot prove
+				// which account fetched the report, so they never match.
+				if (!persisted.authMarkers?.[p] || persisted.authMarkers[p] !== current.authMarkers?.[p]) return false;
+				if (p === 'gitlab' || p === 'codeberg') {
+					if (!persisted.baseUrls?.[p] || persisted.baseUrls[p] !== current.baseUrls?.[p]) return false;
+				}
 			}
 
 			return true;
