@@ -4,11 +4,20 @@ import { parseAst } from 'vite';
 import { describe, expect, it } from 'vitest';
 
 const POPUP_TRANSLATION_ATTRIBUTES = ['data-i18n', 'data-i18n-title', 'data-i18n-placeholder'];
+const NON_TRANSLATION_LITERAL_VALUES = new Set(['true', 'false', 'null', 'undefined', 'none', 'auto']);
 const DATASET_TRANSLATION_ATTRIBUTES = {
 	i18n: 'data-i18n',
 	i18nTitle: 'data-i18n-title',
 	i18nPlaceholder: 'data-i18n-placeholder',
 };
+
+function isPotentialTranslationKey(value) {
+	return (
+		typeof value === 'string' &&
+		/^[A-Za-z][A-Za-z0-9_]*$/.test(value) &&
+		!NON_TRANSLATION_LITERAL_VALUES.has(value)
+	);
+}
 
 function getStaticStringValue(node) {
 	if (!node) {
@@ -62,10 +71,13 @@ function getMemberPropertyName(memberExpression) {
 	return memberExpression.property?.type === 'Identifier' ? memberExpression.property.name : null;
 }
 
-function resolveSetAttributeTargets(node, allowedAttributes) {
+function resolveSetAttributeTargets(node, allowedAttributes, valueNode) {
+	const valueString = getStaticStringValue(valueNode);
+	const shouldFlagUnresolvedAttribute = isPotentialTranslationKey(valueString);
+
 	const collect = (expr) => {
 		if (!expr) {
-			return [null];
+			return shouldFlagUnresolvedAttribute ? [null] : [];
 		}
 		if (expr.type === 'ConditionalExpression') {
 			return [...collect(expr.consequent), ...collect(expr.alternate)];
@@ -74,7 +86,7 @@ function resolveSetAttributeTargets(node, allowedAttributes) {
 		if (staticValue !== null) {
 			return allowedAttributes.has(staticValue) ? [staticValue] : [];
 		}
-		return [null];
+		return shouldFlagUnresolvedAttribute ? [null] : [];
 	};
 	return [...new Set(collect(node))];
 }
@@ -111,7 +123,7 @@ function extractSetAttributeReferences(node, allowedAttributes) {
 	if (node.arguments.length < 2) {
 		return [];
 	}
-	const attributes = resolveSetAttributeTargets(node.arguments[0], allowedAttributes);
+	const attributes = resolveSetAttributeTargets(node.arguments[0], allowedAttributes, node.arguments[1]);
 	if (attributes.length === 0) {
 		return [];
 	}
@@ -328,10 +340,32 @@ describe('i18n Localization Integrity', () => {
 			);
 		});
 
+		it('ignores generic dynamic setAttribute helpers and unrelated dynamic values', () => {
+			const script = `
+				function setAttr(el, name, value) {
+					el.setAttribute(name, value);
+				}
+				setAttr(el, 'role', 'button');
+				el.setAttribute(attrName, 42);
+				el.setAttribute(attrName, true);
+				el.setAttribute(attrName, prefix + suffix);
+				el.setAttribute(attrName, \`value-\${idx}\`);
+				el.setAttribute(attrName, 'true');
+				el.setAttribute(attrName, '0');
+				el.setAttribute(attrName, '100%');
+				el.setAttribute(attrName, 'hello world');
+				el.setAttribute(attrName, '');
+			`;
+			const references = extractRuntimeTranslationReferences(script);
+			expect(references).toEqual([]);
+			expect(findInvalidTranslationReferences(references, enMessages)).toEqual([]);
+		});
+
 		it('inspects conditional ternary attribute names and validates supported branches', () => {
 			const script = `
 				el.setAttribute(isGitLab ? 'data-i18n' : 'data-i18n-title', 'missingKey');
 				el.setAttribute(isGitLab ? 'data-i18n-placeholder' : 'aria-label', 'missingPlaceholderKey');
+				el.setAttribute(isGitLab ? dynamicAttr : 'data-i18n', 'missingKey');
 				el.setAttribute(isGitLab ? 'role' : 'tabindex', '0');
 			`;
 			const references = extractRuntimeTranslationReferences(script);
@@ -341,12 +375,10 @@ describe('i18n Localization Integrity', () => {
 				{ attribute: 'data-i18n', key: 'missingKey' },
 				{ attribute: 'data-i18n-title', key: 'missingKey' },
 				{ attribute: 'data-i18n-placeholder', key: 'missingPlaceholderKey' },
-			]);
-			expect(invalidReferences).toEqual([
+				{ attribute: null, key: 'missingKey' },
 				{ attribute: 'data-i18n', key: 'missingKey' },
-				{ attribute: 'data-i18n-title', key: 'missingKey' },
-				{ attribute: 'data-i18n-placeholder', key: 'missingPlaceholderKey' },
 			]);
+			expect(invalidReferences).toEqual(references);
 		});
 
 		it('extracts and flags missing keys from static dataset assignments', () => {
