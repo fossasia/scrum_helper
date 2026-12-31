@@ -391,15 +391,15 @@
     "description": "Text shown on the copy button after a successful copy."
   },
   "orgChangedMessage": {
-    "message": "સંસ્થા બદલાઈ છે. GitHub પ્રવૃત્તિઓ મેળવવા માટે Generate બટન પર ક્લિક કરો.",
+    "message": "સંસ્થા બદલાઈ છે. GitHub પ્રવૃત્તિઓ મેળવવા માટે 'બનાવો' બટન પર ક્લિક કરો.",
     "description": "Message shown in the report area after the organization is changed."
   },
   "cacheClearedMessage": {
-    "message": "Cache સફળતાપૂર્વક સાફ થયું. નવો ડેટા મેળવવા માટે \"Generate\" પર ક્લિક કરો.",
+    "message": "Cache સફળતાપૂર્વક સાફ થયું. નવો ડેટા મેળવવા માટે 'બનાવો' પર ક્લિક કરો.",
     "description": "Message shown in the report area after the cache is cleared."
   },
   "cacheExpiredMessage": {
-    "message": "Cache સમાપ્ત થઈ ગયું છે. નવો ડેટા મેળવવા માટે \"Generate\" પર ક્લિક કરો.",
+    "message": "Cache સમાપ્ત થઈ ગયું છે. નવો ડેટા મેળવવા માટે 'બનાવો' પર ક્લિક કરો.",
     "description": "Message shown when the cached data has expired and user needs to regenerate."
   },
   "cacheClearedButton": {
@@ -687,11 +687,11 @@
     "description": "Error message when fetching fails."
   },
   "repoFilterTooltip": {
-    "message": "GitHub ટોકન આવશ્યક છે.<br>રેપોઝિટરી સૂચિ અપડેટ કરવા માટે,<br>Refresh data બટન પર ક્લિક કરો.",
+    "message": "GitHub ટોકન આવશ્યક છે.<br>રેપોઝિટરી સૂચિ અપડેટ કરવા માટે,<br>'ડેટા રિફ્રેશ કરો (cache અવગણો)' બટન પર ક્લિક કરો.",
     "description": "Tooltip message displayed for GitHub repository filter option."
   },
   "repoFilterTooltipGitLab": {
-    "message": "GitLab ટોકન આવશ્યક છે.<br>રેપોઝિટરી સૂચિ અપડેટ કરવા માટે,<br>Refresh data બટન પર ક્લિક કરો.",
+    "message": "GitLab ટોકન આવશ્યક છે.<br>રેપોઝિટરી સૂચિ અપડેટ કરવા માટે,<br>'ડેટા રિફ્રેશ કરો (cache અવગણો)' બટન પર ક્લિક કરો.",
     "description": "Tooltip message displayed for GitLab repository filter option."
   },
   "smtpSenderEmailLabel": {
