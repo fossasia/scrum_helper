@@ -237,7 +237,7 @@
     "description": "Placeholder for the cache TTL input."
   },
   "cacheTTLTooltip": {
-    "message": "પુનરાવર્તિત વિનંતીઓ ટાળવા માટે અમે ડેટા cache કરીએ છીએ. ડિફૉલ્ટ રૂપે cache 10 મિનિટ પછી સમાપ્ત થાય છે. તમે અહીં તમારી પસંદગીનો સમય બદલી શકો છો. તરત નવો ડેટા મેળવવા માટે Refresh cache બટન પણ આપેલું છે.",
+    "message": "પુનરાવર્તિત વિનંતીઓ ટાળવા માટે અમે ડેટા cache કરીએ છીએ. ડિફૉલ્ટ રૂપે cache 10 મિનિટ પછી સમાપ્ત થાય છે. તમે અહીં તમારી પસંદગીનો સમય બદલી શકો છો. તરત નવો ડેટા મેળવવા માટે 'ડેટા રિફ્રેશ કરો (cache અવગણો)' બટન પણ આપેલું છે.",
     "description": "Tooltip explaining cache lifetime and manual refresh."
   },
   "refreshDataButton": {
