@@ -302,6 +302,14 @@
     "displayModeNotice": {
         "message": "ההרחבה תיפתח במצב $1 בהפעלה הבאה."
     },
+    "displayModeSidePanel": {
+        "message": "חלונית צד",
+        "description": "Display mode option, also used as the mode label in displayModeNotice."
+    },
+    "displayModePopup": {
+        "message": "חלון קופץ",
+        "description": "Display mode option, also used as the mode label in displayModeNotice."
+    },
     "repoFilteringGithubOnly": {
         "message": "סינון מאגרים זמין רק עבור GitHub."
     },

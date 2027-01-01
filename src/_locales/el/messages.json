@@ -300,7 +300,15 @@
         "message": "Μη έγκυρο ή ληγμένο διακριτικό GitHub. Ελέγξτε το διακριτικό σας στις ρυθμίσεις του Scrum Helper και δοκιμάστε ξανά."
     },
     "displayModeNotice": {
-        "message": "Η επέκταση θα ανοίξει σε λειτουργία $1 στην επόμενη εκκίνηση."
+        "message": "Η επέκταση θα ανοίξει στη λειτουργία «$1» στην επόμενη εκκίνηση."
+    },
+    "displayModeSidePanel": {
+        "message": "Πλευρικός πίνακας",
+        "description": "Display mode option, also used as the mode label in displayModeNotice."
+    },
+    "displayModePopup": {
+        "message": "Αναδυόμενο παράθυρο",
+        "description": "Display mode option, also used as the mode label in displayModeNotice."
     },
     "repoFilteringGithubOnly": {
         "message": "Το φιλτράρισμα αποθετηρίων είναι διαθέσιμο μόνο για το GitHub."

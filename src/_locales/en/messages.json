@@ -538,6 +538,14 @@
     "message": "The extension will open in $1 mode on the next launch.",
     "description": "Notice for display mode change. $1=mode label"
   },
+  "displayModeSidePanel": {
+    "message": "Side panel",
+    "description": "Display mode option, also used as the mode label in displayModeNotice."
+  },
+  "displayModePopup": {
+    "message": "Popup",
+    "description": "Display mode option, also used as the mode label in displayModeNotice."
+  },
   "repoFilteringGithubOnly": {
     "message": "Repository filtering is only available for GitHub.",
     "description": "Shown when repo filtering is not available for other platforms."

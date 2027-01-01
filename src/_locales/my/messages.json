@@ -302,6 +302,14 @@
     "displayModeNotice": {
         "message": "နောက်တစ်ကြိမ် ဖွင့်လှစ်သည့်အခါ extensionသည် $1 မုဒ်ဖြင့် ဖွင့်မည်ဖြစ်သည်။"
     },
+    "displayModeSidePanel": {
+        "message": "ဘေးဘောင်",
+        "description": "Display mode option, also used as the mode label in displayModeNotice."
+    },
+    "displayModePopup": {
+        "message": "ပေါ့ပ်အပ်",
+        "description": "Display mode option, also used as the mode label in displayModeNotice."
+    },
     "repoFilteringGithubOnly": {
         "message": "Repository filteringသည် GitHub အတွက်သာ ရရှိနိုင်ပါသည်။"
     },

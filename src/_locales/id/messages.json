@@ -302,6 +302,14 @@
     "displayModeNotice": {
         "message": "Ekstensi akan terbuka dalam mode $1 pada peluncuran berikutnya."
     },
+    "displayModeSidePanel": {
+        "message": "Panel Samping",
+        "description": "Display mode option, also used as the mode label in displayModeNotice."
+    },
+    "displayModePopup": {
+        "message": "Popup",
+        "description": "Display mode option, also used as the mode label in displayModeNotice."
+    },
     "repoFilteringGithubOnly": {
         "message": "Pemfilteran repositori hanya tersedia untuk GitHub."
     },

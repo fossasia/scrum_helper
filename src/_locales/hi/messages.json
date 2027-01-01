@@ -302,6 +302,14 @@
     "displayModeNotice": {
         "message": "एक्सटेंशन अगली बार शुरू होने पर $1 मोड में खुलेगा।"
     },
+    "displayModeSidePanel": {
+        "message": "साइड पैनल",
+        "description": "Display mode option, also used as the mode label in displayModeNotice."
+    },
+    "displayModePopup": {
+        "message": "पॉपअप",
+        "description": "Display mode option, also used as the mode label in displayModeNotice."
+    },
     "repoFilteringGithubOnly": {
         "message": "रिपॉज़िटरी फ़िल्टरिंग केवल GitHub के लिए उपलब्ध है।"
     },

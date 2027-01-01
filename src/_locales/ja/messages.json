@@ -302,6 +302,14 @@
     "displayModeNotice": {
         "message": "拡張機能は次回起動時に $1 モードで開きます。"
     },
+    "displayModeSidePanel": {
+        "message": "サイドパネル",
+        "description": "Display mode option, also used as the mode label in displayModeNotice."
+    },
+    "displayModePopup": {
+        "message": "ポップアップ",
+        "description": "Display mode option, also used as the mode label in displayModeNotice."
+    },
     "repoFilteringGithubOnly": {
         "message": "リポジトリのフィルタリングはGitHubでのみ利用可能です。"
     },

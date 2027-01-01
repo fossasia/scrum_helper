@@ -302,6 +302,14 @@
     "displayModeNotice": {
         "message": "తదుపరిసారి ప్రారంభించినప్పుడు పొడిగింపు $1 మోడ్‌లో తెరవబడుతుంది."
     },
+    "displayModeSidePanel": {
+        "message": "సైడ్ ప్యానెల్",
+        "description": "Display mode option, also used as the mode label in displayModeNotice."
+    },
+    "displayModePopup": {
+        "message": "పాప్అప్",
+        "description": "Display mode option, also used as the mode label in displayModeNotice."
+    },
     "repoFilteringGithubOnly": {
         "message": "రిపోజిటరీ వడపోత గిట్‌హబ్‌కు మాత్రమే అందుబాటులో ఉంది."
     },

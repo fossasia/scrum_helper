@@ -1772,7 +1772,7 @@ document.addEventListener('DOMContentLoaded', () => {
 				const mode = displayModeSelect.value;
 				browser.storage.local.set({ displayMode: mode });
 				// Show notice instead of applying immediately
-				const modeLabel = mode === 'popup' ? 'Popup' : 'Side Panel';
+				const modeLabel = displayModeSelect.options[displayModeSelect.selectedIndex].textContent;
 				if (displayModeNotice && displayModeNoticeText) {
 					displayModeNoticeText.textContent =
 						chrome?.i18n.getMessage('displayModeNotice', [modeLabel]) ||

@@ -300,7 +300,15 @@
         "message": "Ungültiges oder abgelaufenes GitHub-Token. Bitte überprüfen Sie Ihr Token in den Scrum Helper-Einstellungen und versuchen Sie es erneut."
     },
     "displayModeNotice": {
-        "message": "Die Erweiterung wird beim nächsten Start im $1-Modus geöffnet."
+        "message": "Die Erweiterung wird beim nächsten Start im Modus „$1“ geöffnet."
+    },
+    "displayModeSidePanel": {
+        "message": "Seitenleiste",
+        "description": "Display mode option, also used as the mode label in displayModeNotice."
+    },
+    "displayModePopup": {
+        "message": "Popup",
+        "description": "Display mode option, also used as the mode label in displayModeNotice."
     },
     "repoFilteringGithubOnly": {
         "message": "Repository-Filterung ist nur für GitHub verfügbar."

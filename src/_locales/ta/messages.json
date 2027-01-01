@@ -302,6 +302,14 @@
     "displayModeNotice": {
         "message": "அடுத்த துவக்கத்தில் நீட்டிப்பு $1 பயன்முறையில் திறக்கும்."
     },
+    "displayModeSidePanel": {
+        "message": "பக்க பேனல்",
+        "description": "Display mode option, also used as the mode label in displayModeNotice."
+    },
+    "displayModePopup": {
+        "message": "பாப்அப்",
+        "description": "Display mode option, also used as the mode label in displayModeNotice."
+    },
     "repoFilteringGithubOnly": {
         "message": "தொகுப்பு வடிகட்டுதல் GitHubக்கு மட்டுமே கிடைக்கும்."
     },
