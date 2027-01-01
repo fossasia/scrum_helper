@@ -21,8 +21,8 @@ class EmailClientAdapter {
 		if (!clientType) return false;
 		const elements = this.getEditorElements();
 		if (!elements || !elements.subject) return false;
-		const currentSubject = elements.subject.value || '';
-		const isReplySubject = currentSubject.startsWith('Re:') || currentSubject.startsWith('Fwd:');
+		const currentSubject = (elements.subject.value || '').trim();
+		const isReplySubject = /^(?:re|fwd|fw)(?:\[\d+\])?\s*:/i.test(currentSubject);
 		let isReplyContext = false;
 
 		switch (clientType) {
@@ -239,11 +239,9 @@ class EmailClientAdapter {
 
 		try {
 			const selection = window.getSelection();
-			if (selection && selection.rangeCount > 0) {
+			if (selection && selection.rangeCount > 0 && selection.isCollapsed) {
 				const range = selection.getRangeAt(0);
 				if (element.contains(range.startContainer)) {
-					range.deleteContents();
-
 					const parser = new DOMParser();
 					const parsedDoc = parser.parseFromString(sanitizedContent, 'text/html');
 					const body = parsedDoc.body;

@@ -1892,11 +1892,20 @@ function allIncluded(outputTarget = 'email') {
 			const interval = setInterval(() => {
 				const elements = window.emailClientAdapter?.getEditorElements();
 				if (elements && elements.subject && elements.body && !injected) {
-					elements.subject.value = activeEmailSubject;
-					elements.subject.dispatchEvent(new Event('input', { bubbles: true }));
-					window.emailClientAdapter.injectContent(elements.body, content, elements.eventTypes.contentChange);
-					injected = true;
-					clearInterval(interval);
+					if (window.emailClientAdapter?.isNewConversation?.()) {
+						elements.subject.value = activeEmailSubject;
+						elements.subject.dispatchEvent(new Event('input', { bubbles: true }));
+					}
+					if (
+						window.emailClientAdapter.injectContent(
+							elements.body,
+							content,
+							elements.eventTypes.contentChange,
+						)
+					) {
+						injected = true;
+						clearInterval(interval);
+					}
 				}
 			}, 200);
 			setTimeout(() => {
@@ -2234,8 +2243,15 @@ function allIncluded(outputTarget = 'email') {
 						obs.disconnect();
 						log('MutationObserver found the editor body. Injecting scrum content.');
 						const wrappedContent = `<div class="scrum-helper-report-wrapper">${content}</div>`;
-						window.emailClientAdapter.injectContent(elements.body, wrappedContent, elements.eventTypes.contentChange);
-						window.hasInjectedContent = true;
+						if (
+							window.emailClientAdapter.injectContent(
+								elements.body,
+								wrappedContent,
+								elements.eventTypes.contentChange,
+							)
+						) {
+							window.hasInjectedContent = true;
+						}
 						scrumGenerationInProgress = false;
 					}
 				}
@@ -3263,7 +3279,7 @@ async function injectIntoEmailEditor(content, subject) {
 			return true;
 		}
 
-		if (subject && currentElements.subject) {
+		if (subject && currentElements.subject && window.emailClientAdapter?.isNewConversation?.()) {
 			currentElements.subject.value = subject;
 			currentElements.subject.dispatchEvent(
 				new Event(currentElements.eventTypes?.subjectChange || 'input', { bubbles: true }),
@@ -3272,11 +3288,12 @@ async function injectIntoEmailEditor(content, subject) {
 
 		//for body
 		const wrappedContent = `<div class="scrum-helper-report-wrapper">${content}</div>`;
-		window.emailClientAdapter.injectContent(
+		const injected = window.emailClientAdapter.injectContent(
 			currentElements.body,
 			wrappedContent,
 			currentElements.eventTypes?.contentChange || 'input',
 		);
+		if (!injected) return false;
 		window.hasInjectedContent = true;
 		return true;
 	};
@@ -3312,6 +3329,7 @@ async function injectIntoEmailEditor(content, subject) {
 		}, 30000);
 	});
 }
+window.injectIntoEmailEditor = injectIntoEmailEditor;
 
 let selectedRepos = [];
 let useRepoFilter = false;
