@@ -251,6 +251,18 @@
     "tokenRequiredMergedPRsWarning": {
         "message": "విలీనం చేయబడిన పిఆర్‌ల ద్వారా వడపోయడానికి గిట్‌హబ్ టోకెన్ అవసరం. సెట్టింగ్‌లలో ఒకదాన్ని జోడించండి."
     },
+    "includeUpdatedPRsLabel": {
+        "message": "నవీకరించబడిన PRలను నివేదికలో చేర్చండి"
+    },
+    "includeUpdatedPRsTooltip": {
+        "message": "ఎంచుకుంటే, ఎంచుకున్న తేదీ పరిధికి ముందు తెరవబడి ఆ పరిధిలో కార్యాచరణ ఉన్న PRలు కూడా నివేదికలో చేర్చబడతాయి. ఎంపిక తీసివేస్తే, ఆ పరిధిలో మీరు తెరిచిన PRలు మాత్రమే జాబితా చేయబడతాయి. సమీక్షించిన PRలు విడిగా నియంత్రించబడతాయి."
+    },
+    "includeUpdatedIssuesLabel": {
+        "message": "నవీకరించబడిన ఇష్యూలను నివేదికలో చేర్చండి"
+    },
+    "includeUpdatedIssuesTooltip": {
+        "message": "ఎంచుకుంటే, ఎంచుకున్న తేదీ పరిధికి ముందు తెరవబడి ఆ పరిధిలో కార్యాచరణ ఉన్న ఇష్యూలు కూడా నివేదికలో చేర్చబడతాయి. ఎంపిక తీసివేస్తే, ఆ పరిధిలో మీరు తెరిచిన ఇష్యూలు మాత్రమే జాబితా చేయబడతాయి."
+    },
     "usernameRequiredError": {
         "message": "నివేదికను రూపొందించడానికి దయచేసి మీ వినియోగదారు పేరును నమోదు చేయండి."
     },
@@ -529,6 +541,18 @@
     "noIssuesFound": {
         "message": "కేటాయించిన ఓపెన్ సమస్యలు ఏవీ కనుగొనబడలేదు",
         "description": "Empty state message for assigned issues."
+    },
+    "showingIssuesFromAll": {
+        "message": "సమస్యలు చూపబడుతున్నవి: అన్ని రిపోజిటరీల నుండి",
+        "description": "Scope line above the assigned issues list when no repository filter is active."
+    },
+    "showingIssuesFromSelected": {
+        "message": "ఈ రిపోజిటరీల నుండి సమస్యలు చూపబడుతున్నాయి: $1",
+        "description": "Scope line above the assigned issues list when a repository filter is active. $1 is a comma-separated list such as '2 GitHub, 1 GitLab'."
+    },
+    "allReposOnPlatform": {
+        "message": "అన్ని $1",
+        "description": "Entry in the scope list for a platform that has no repository filter. $1 is the platform name."
     },
     "githubTokenRequiredNextPlans": {
         "message": "సమస్యలను పొందడానికి GitHub టోకెన్ అవసరం. సెట్టింగ్‌లలో జోడించండి.",

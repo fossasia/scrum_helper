@@ -19,13 +19,6 @@ function debounce(func, wait) {
 	};
 }
 
-function formatLocalDate(date) {
-	const year = date.getFullYear();
-	const month = String(date.getMonth() + 1).padStart(2, '0');
-	const day = String(date.getDate()).padStart(2, '0');
-	return `${year}-${month}-${day}`;
-}
-
 // Utility: Detect if the current OS is macOS
 function isMacOS() {
 	if (typeof navigator === 'undefined') {
@@ -79,23 +72,25 @@ function setupButtonTooltips() {
 	}
 }
 
+// scrumDateUtils comes from scrumHelper.js, which loads after popup.js in
+// popup.html, so these helpers must only be called after DOMContentLoaded.
 function getToday() {
 	const today = new Date();
-	return formatLocalDate(today);
+	return window.scrumDateUtils.formatLocalDate(today);
 }
 
 function getYesterday() {
 	const today = new Date();
 	const yesterday = new Date(today);
 	yesterday.setDate(today.getDate() - 1);
-	return formatLocalDate(yesterday);
+	return window.scrumDateUtils.formatLocalDate(yesterday);
 }
 
 function getWeekAgo() {
 	const today = new Date();
 	const weekAgo = new Date(today);
 	weekAgo.setDate(today.getDate() - 7);
-	return formatLocalDate(weekAgo);
+	return window.scrumDateUtils.formatLocalDate(weekAgo);
 }
 
 function applyI18n() {
@@ -745,6 +740,8 @@ document.addEventListener('DOMContentLoaded', () => {
 			'onlyPRs',
 			'onlyRevPRs',
 			'onlyMergedPRs',
+			'includeUpdatedPRs',
+			'includeUpdatedIssues',
 			'includeNextPlans',
 			'includeBlockers',
 			'selectedTimeframe',
@@ -818,7 +815,10 @@ document.addEventListener('DOMContentLoaded', () => {
 					legacyExpectedUser &&
 					storage.lastScrumReportCacheKey.startsWith(`${legacyExpectedUser}-`);
 			const legacyCacheKey = platformCaches[activePlatform]?.cacheKey ?? null;
+			const legacyUpdatedFiltersDisabled =
+				activePlatform === 'github' && (storage.includeUpdatedPRs === false || storage.includeUpdatedIssues === false);
 			isMatch =
+				!legacyUpdatedFiltersDisabled &&
 				(!storage.lastScrumReportCacheKey || storage.lastScrumReportCacheKey === legacyCacheKey) &&
 				Boolean(isLegacyUserMatch);
 		}
@@ -867,6 +867,8 @@ document.addEventListener('DOMContentLoaded', () => {
 		const onlyPRsCheckbox = document.getElementById('onlyPRs');
 		const onlyRevPRsCheckbox = document.getElementById('onlyRevPRs');
 		const onlyMergedPRsCheckbox = document.getElementById('onlyMergedPRs');
+		const includeUpdatedPRsCheckbox = document.getElementById('includeUpdatedPRs');
+		const includeUpdatedIssuesCheckbox = document.getElementById('includeUpdatedIssues');
 		const includeNextPlansCheckbox = document.getElementById('includeNextPlans');
 
 		const githubTokenInput = document.getElementById('githubToken');
@@ -896,6 +898,8 @@ document.addEventListener('DOMContentLoaded', () => {
 				'onlyPRs',
 				'onlyRevPRs',
 				'onlyMergedPRs',
+				'includeUpdatedPRs',
+				'includeUpdatedIssues',
 				'includeNextPlans',
 				'yesterdayContribution',
 				'weeklyContribution',
@@ -951,6 +955,16 @@ document.addEventListener('DOMContentLoaded', () => {
 					onlyMergedPRsCheckbox.checked = result.onlyMergedPRs;
 				} else {
 					onlyMergedPRsCheckbox.checked = true;
+				}
+				if (typeof result.includeUpdatedPRs !== 'undefined') {
+					includeUpdatedPRsCheckbox.checked = result.includeUpdatedPRs;
+				} else {
+					includeUpdatedPRsCheckbox.checked = true;
+				}
+				if (typeof result.includeUpdatedIssues !== 'undefined') {
+					includeUpdatedIssuesCheckbox.checked = result.includeUpdatedIssues;
+				} else {
+					includeUpdatedIssuesCheckbox.checked = true;
 				}
 				if (typeof result.includeNextPlans !== 'undefined') {
 					includeNextPlansCheckbox.checked = result.includeNextPlans;
@@ -1610,6 +1624,8 @@ document.addEventListener('DOMContentLoaded', () => {
 						persistState: true,
 					}),
 			},
+			{ el: includeUpdatedPRsCheckbox, key: 'includeUpdatedPRs' },
+			{ el: includeUpdatedIssuesCheckbox, key: 'includeUpdatedIssues' },
 			{
 				el: showCommitsCheckbox,
 				key: 'showCommits',
@@ -3085,9 +3101,15 @@ browser.storage.local.get(['selectedPlatforms', 'platform']).then((result) => {
 });
 
 // Tooltip bubble
+const popupRoot = document.getElementById('popupRoot');
 document.querySelectorAll('.tooltip-container').forEach((container) => {
 	const bubble = container.querySelector('.tooltip-bubble');
 	if (!bubble) return;
+
+	function clearTooltipPosition() {
+		bubble.style.left = '';
+		bubble.style.top = '';
+	}
 
 	function positionTooltip() {
 		const icon = container.querySelector('.question-icon') || container;
@@ -3114,14 +3136,9 @@ document.querySelectorAll('.tooltip-container').forEach((container) => {
 	container.addEventListener('mouseenter', positionTooltip);
 	container.addEventListener('focusin', positionTooltip);
 	container.addEventListener('mousemove', positionTooltip);
-	container.addEventListener('mouseleave', () => {
-		bubble.style.left = '';
-		bubble.style.top = '';
-	});
-	container.addEventListener('focusout', () => {
-		bubble.style.left = '';
-		bubble.style.top = '';
-	});
+	container.addEventListener('mouseleave', clearTooltipPosition);
+	container.addEventListener('focusout', clearTooltipPosition);
+	popupRoot?.addEventListener('scroll', clearTooltipPosition, { passive: true });
 });
 
 // Radio button click handlers with toggle functionality

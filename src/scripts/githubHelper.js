@@ -223,17 +223,21 @@ async function githubValidateToken(token) {
 		}
 		if (res.status === 403) {
 			const remaining = res.headers.get('x-ratelimit-remaining');
-			if (remaining === '0') {
-				const resetAt = window.rateLimitUtils?.extractRateLimitReset(res);
-				return resetAt != null ? { valid: true, rateLimited: true, resetAt } : { valid: true, rateLimited: true };
-			}
+
 			try {
 				const clone = res.clone();
 				const body = await clone.json();
+
 				if (body?.message?.toLowerCase().includes('bad credentials')) {
 					return { valid: false, status: 401, reason: 'invalid' };
 				}
 			} catch (e) {}
+
+			if (remaining === '0' || window.rateLimitUtils?.isRateLimitResponse(res)) {
+				const resetAt = window.rateLimitUtils?.extractRateLimitReset(res);
+				return resetAt != null ? { valid: true, rateLimited: true, resetAt } : { valid: true, rateLimited: true };
+			}
+
 			return { valid: false, status: 403, reason: 'forbidden' };
 		}
 		if (res.ok) {
@@ -747,21 +751,23 @@ async function fetchUserRepositories(username, token, org = '') {
 		try {
 			const storageData = await browser.storage.local.get(['startingDate', 'endingDate', 'yesterdayContribution']);
 
+			// Local calendar dates, like the report itself (toISOString() would give UTC dates)
 			let startDate;
 			let endDate;
 			if (storageData.yesterdayContribution) {
 				const today = new Date();
-				const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
-				startDate = yesterday.toISOString().split('T')[0];
-				endDate = today.toISOString().split('T')[0];
+				const yesterday = new Date(today);
+				yesterday.setDate(today.getDate() - 1);
+				startDate = window.formatLocalDate(yesterday);
+				endDate = window.formatLocalDate(today);
 			} else if (storageData.startingDate && storageData.endingDate) {
 				startDate = storageData.startingDate;
 				endDate = storageData.endingDate;
 			} else {
 				const today = new Date();
 				const lastWeek = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7);
-				startDate = lastWeek.toISOString().split('T')[0];
-				endDate = today.toISOString().split('T')[0];
+				startDate = window.formatLocalDate(lastWeek);
+				endDate = window.formatLocalDate(today);
 			}
 
 			dateRange = `+created:${startDate}..${endDate}`;
@@ -770,8 +776,8 @@ async function fetchUserRepositories(username, token, org = '') {
 			console.warn('Could not determine date range, using last 30 days:', err);
 			const today = new Date();
 			const thirtyDaysAgo = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 30);
-			const startDate = thirtyDaysAgo.toISOString().split('T')[0];
-			const endDate = today.toISOString().split('T')[0];
+			const startDate = window.formatLocalDate(thirtyDaysAgo);
+			const endDate = window.formatLocalDate(today);
 			dateRange = `+created:${startDate}..${endDate}`;
 		}
 		const orgPart = buildGithubOrgQuery(org);
@@ -981,6 +987,70 @@ async function githubFetchUser(username, token) {
 	return fetch(url, { headers });
 }
 
+async function githubFetchSearchPages(url, headers) {
+	const originalUrl = new URL(url);
+	const query = new URLSearchParams(originalUrl.searchParams);
+	query.delete('page');
+	query.sort();
+	const items = [];
+	const seenIds = new Set();
+	let metadata;
+	let response;
+	let page = 1;
+	while (page <= 10) {
+		response = await fetch(url, { headers });
+		if (!response.ok) return response;
+		const data = await response.clone().json();
+		if (data.incomplete_results || data.total_count > 1000) {
+			throw new Error(
+				'GitHub search results are incomplete. Narrow the date range or repository filter and try again.',
+			);
+		}
+		metadata = metadata || data;
+		for (const item of data.items) {
+			if (item.id != null) {
+				if (seenIds.has(item.id)) continue;
+				seenIds.add(item.id);
+			}
+			items.push(item);
+		}
+		const link = response.headers.get('Link') || '';
+		const next = link.match(/<([^>]+)>;\s*rel="next"/);
+		if (!next) {
+			if (page === 1) return response;
+			const resultHeaders = new Headers(response.headers);
+			resultHeaders.delete('Content-Length');
+			resultHeaders.delete('Content-Encoding');
+			resultHeaders.delete('ETag');
+			resultHeaders.delete('Last-Modified');
+			resultHeaders.delete('Link');
+			return new Response(JSON.stringify({ ...metadata, items }), {
+				status: response.status,
+				statusText: response.statusText,
+				headers: resultHeaders,
+			});
+		}
+		const nextUrl = new URL(next[1]);
+		const nextQuery = new URLSearchParams(nextUrl.searchParams);
+		nextQuery.delete('page');
+		nextQuery.sort();
+		if (
+			nextUrl.origin !== originalUrl.origin ||
+			nextUrl.pathname !== originalUrl.pathname ||
+			nextUrl.username ||
+			nextUrl.password ||
+			nextQuery.toString() !== query.toString() ||
+			nextUrl.searchParams.getAll('page').length !== 1 ||
+			Number(nextUrl.searchParams.get('page')) !== page + 1 ||
+			page === 10
+		) {
+			throw new Error('GitHub search pagination could not be completed. Narrow the date range and try again.');
+		}
+		url = nextUrl.href;
+		page++;
+	}
+}
+
 async function githubFetchIssues(username, token, startDate, endDate, orgName, repoQueries) {
 	const trimmed = typeof username === 'string' ? username.trim() : '';
 	if (!trimmed) {
@@ -1004,7 +1074,7 @@ async function githubFetchIssues(username, token, startDate, endDate, orgName, r
 	} else {
 		url = `https://api.github.com/search/issues?q=author%3A${encodedUser}${orgQuery}+updated%3A${startDate}..${endDate}&per_page=100`;
 	}
-	return fetch(url, { headers });
+	return githubFetchSearchPages(url, headers);
 }
 
 async function githubFetchReviews(username, token, startDate, endDate, orgName, repoQueries) {
@@ -1030,7 +1100,7 @@ async function githubFetchReviews(username, token, startDate, endDate, orgName, 
 	} else {
 		url = `https://api.github.com/search/issues?q=reviewed-by%3A${encodedUser}${orgQuery}+updated%3A${startDate}..${endDate}&per_page=100`;
 	}
-	return fetch(url, { headers });
+	return githubFetchSearchPages(url, headers);
 }
 
 async function githubFetchPullRequests(username, token, startDate, endDate, orgName, repoQueries) {
