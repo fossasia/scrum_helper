@@ -1,51 +1,67 @@
 # Frontend changes
 frontend:
-  - "src/**/*.html"
-  - "src/**/*.css"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/**/*.html"
+          - "src/**/*.css"
 
 # JavaScript changes
 javascript:
-  - "src/scripts/**/*.js"
-  - "src/**/*.js"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/scripts/**/*.js"
+          - "src/**/*.js"
 
 # Core functionality
 core:
-  - "src/scripts/scrumHelper.js"
-  - "src/scripts/emailClientAdapter.js"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/scripts/scrumHelper.js"
+          - "src/scripts/emailClientAdapter.js"
 
 # Documentation
 documentation:
-  - "**/*.md"
-  - "docs/**"
-  - "LICENSE"
-  - "README.md"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "**/*.md"
+          - "docs/**"
+          - "LICENSE"
+          - "README.md"
 
 # Configuration files
 config:
-  - ".github/**/*"
-  - "*.json"
-  - "*.yml"
-  - "*.yaml"
-  - "package.json"
-  - "package-lock.json"
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/**/*"
+          - "*.json"
+          - "*.yml"
+          - "*.yaml"
+          - "package.json"
+          - "package-lock.json"
 
 # Browser extension specific
 extension:
-  - "manifest.json"
-  - "src/popup.html"
-  - "src/scripts/main.js"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "manifest.json"
+          - "src/popup.html"
+          - "src/scripts/main.js"
 
 # Testing
 testing:
-  - "tests/**"
-  - "**/*.test.js"
-  - "**/*.spec.js"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "tests/**"
+          - "**/*.test.js"
+          - "**/*.spec.js"
 
 # Dependencies
 dependencies:
-  - "package.json"
-  - "package-lock.json"
-  - "yarn.lock"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "package.json"
+          - "package-lock.json"
+          - "yarn.lock"
 
 # Additional labels (manually applied, no patterns)
 bug: []
