@@ -106,7 +106,84 @@ describe('Landing page desktop download resolution', () => {
 		}
 	});
 
-const GITHUB_RELEASES_API_URL = 'https://api.github.com/repos/fossasia/scrum_helper/releases?per_page=15';
+	async function bootLinux(userAgent, filenames, platform = 'Linux') {
+		Object.defineProperty(navigator, 'userAgent', { value: userAgent, configurable: true });
+		Object.defineProperty(navigator, 'platform', { value: platform, configurable: true });
+		const assets = filenames.map((name) => ({ name, browser_download_url: `https://example.com/${name}` }));
+		vi.stubGlobal('fetch', vi.fn(async () => Response.json({ assets })));
+		await bootLandingScript();
+		return [document.getElementById('download-button'), document.getElementById('linux-download')];
+	}
+
+	it('shows release options on ARM64 Linux when only AMD64 packages are published', async () => {
+		const links = await bootLinux('Mozilla/5.0 (X11; Linux aarch64)', ['helper_amd64.deb', 'helper_amd64.AppImage']);
+
+		for (const link of links) {
+			expect(link.href).toBe('https://github.com/fossasia/scrum_helper/releases/latest');
+			expect(link.hasAttribute('download')).toBe(false);
+			expect(link.textContent).toMatch(/releases/i);
+		}
+		const description = document.getElementById('download-description').innerText;
+		expect(description).toContain('ARM64');
+		expect(description).toContain('AMD64');
+	});
+
+	it.each([
+		['Linux arm64', 'Linux', 'helper_aarch64.AppImage'],
+		['Linux', 'Linux aarch64', 'helper_aarch64.AppImage'],
+		['Linux x86-64', 'Linux', 'helper_amd64.deb'],
+	])('matches architecture before package format for %s on %s', async (userAgent, platform, expected) => {
+		const links = await bootLinux(userAgent, ['helper_amd64.deb', 'helper_aarch64.AppImage'], platform);
+		for (const link of links) {
+			expect(link.href).toBe(`https://example.com/${expected}`);
+			expect(link.hasAttribute('download')).toBe(true);
+		}
+	});
+
+	function expectLinuxReleaseLinks(links) {
+		for (const link of links) {
+			expect(link.href).toBe('https://github.com/fossasia/scrum_helper/releases/latest');
+			expect(link.hasAttribute('download')).toBe(false);
+		}
+		expect(document.getElementById('download-description').innerText).toContain('Could not detect');
+	}
+
+	it.each(['Linux', 'Linux x86_64'])('avoids guessing a package for %s without client hints', async (userAgent) => {
+		const links = await bootLinux(userAgent, ['helper_arm64.deb', 'helper_x64.deb']);
+		expectLinuxReleaseLinks(links);
+	});
+
+	it.each([
+		['arm', 'helper_arm64.deb'],
+		['x86', 'helper_linux_x86-64.tar.gz'],
+	])('uses %s client hints when the reduced Linux user agent reports x86_64', async (architecture, expected) => {
+		const getHighEntropyValues = vi.fn().mockResolvedValue({ architecture, bitness: '64' });
+		vi.stubGlobal('navigator', { userAgentData: { getHighEntropyValues } });
+		const links = await bootLinux('Linux x86_64', ['helper_linux_x86-64.tar.gz', 'helper_arm64.deb']);
+		expect(getHighEntropyValues).toHaveBeenCalledWith(['architecture', 'bitness']);
+		for (const link of links) {
+			expect(link.href).toBe(`https://example.com/${expected}`);
+			expect(link.hasAttribute('download')).toBe(true);
+		}
+	});
+
+	it.each([{ architecture: 'x86' }, { bitness: '64' }])('falls back for incomplete client hints %j', async (hints) => {
+		const getHighEntropyValues = vi.fn().mockResolvedValue(hints);
+		vi.stubGlobal('navigator', { userAgentData: { getHighEntropyValues } });
+		const links = await bootLinux('Linux x86_64', ['helper_amd64.deb']);
+		expect(getHighEntropyValues).toHaveBeenCalledWith(['architecture', 'bitness']);
+		expectLinuxReleaseLinks(links);
+	});
+
+	it('shows releases when the browser blocks client hints', async () => {
+		const getHighEntropyValues = vi.fn().mockRejectedValue(new Error('Permission denied'));
+		vi.stubGlobal('navigator', { userAgentData: { getHighEntropyValues } });
+		const links = await bootLinux('Linux x86_64', ['helper_arm64.deb', 'helper_linux_x64.tar.gz']);
+		expect(getHighEntropyValues).toHaveBeenCalledWith(['architecture', 'bitness']);
+		expectLinuxReleaseLinks(links);
+	});
+
+	const GITHUB_RELEASES_API_URL = 'https://api.github.com/repos/fossasia/scrum_helper/releases?per_page=15';
 
 	it('falls back to cached release assets when manifest fails and GitHub API is rate-limited (403)', async () => {
 		localStorage.setItem(
