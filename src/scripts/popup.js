@@ -376,7 +376,14 @@ document.addEventListener('DOMContentLoaded', () => {
 		}
 	};
 
-	function applyTheme(isDark) {
+	const themeSelect = document.getElementById('themeSelect');
+	const colorSchemeQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
+	let themePreference;
+
+	function applyTheme(preference) {
+		themePreference = preference === 'light' || preference === 'dark' ? preference : 'system';
+		themeSelect.value = themePreference;
+		const isDark = themePreference === 'system' ? Boolean(colorSchemeQuery?.matches) : themePreference === 'dark';
 		body.classList.toggle('dark-mode', isDark);
 		if (settingsIcon) {
 			settingsIcon.src = isDark ? 'icons/settings-night.png' : 'icons/settings-light.png';
@@ -386,13 +393,17 @@ document.addEventListener('DOMContentLoaded', () => {
 		}
 	}
 
-	if (typeof window.matchMedia === 'function') {
-		const colorSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
-		applyTheme(colorSchemeQuery.matches);
-		colorSchemeQuery.addEventListener('change', (e) => {
-			applyTheme(e.matches);
-		});
-	}
+	storageLocalGet('theme').then(({ theme }) => {
+		// A choice made while storage was loading takes precedence.
+		if (themePreference === undefined) applyTheme(theme);
+	});
+	themeSelect.addEventListener('change', () => {
+		applyTheme(themeSelect.value);
+		browser.storage.local.set({ theme: themePreference }).catch((err) => console.error('Failed to save theme:', err));
+	});
+	colorSchemeQuery?.addEventListener('change', () => {
+		if (themePreference === 'system') applyTheme('system');
+	});
 
 	if (toggleTokenBtn && githubTokenInput) {
 		toggleTokenBtn.addEventListener('click', () => {
@@ -553,6 +564,9 @@ document.addEventListener('DOMContentLoaded', () => {
 			typeof logRedaction === 'function' ? logRedaction(changes) : changes,
 			namespace,
 		);
+		if (namespace === 'local' && changes.theme && changes.theme.newValue !== themePreference) {
+			applyTheme(changes.theme.newValue);
+		}
 		if (changes.startingDate || changes.endingDate) {
 			console.log('[POPUP-DEBUG] Date changed in storage, triggering repo fetch.', {
 				startingDate: changes.startingDate?.newValue,
@@ -1292,6 +1306,7 @@ document.addEventListener('DOMContentLoaded', () => {
 			}
 			const reportHtml = sanitizeHtml(scrumReport.innerHTML);
 			const tempDiv = document.createElement('div');
+			tempDiv.className = 'report-copy';
 			tempDiv.innerHTML = reportHtml;
 			if (!(tempDiv.textContent || '').trim()) {
 				this._triggeredByShortcut = false;
@@ -1300,12 +1315,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
 			const darkMode = document.body.classList.contains('dark-mode');
 
-			//remove background styles
-			tempDiv.querySelectorAll('*').forEach((el) => {
-				const text = el.textContent?.trim().toLowerCase();
+			// A note typed directly in the editor has no element to carry the copy colors.
+			for (const node of tempDiv.childNodes) {
+				if (node.nodeType !== Node.TEXT_NODE || !node.textContent.trim()) continue;
+				const span = document.createElement('span');
+				node.replaceWith(span);
+				span.appendChild(node);
+			}
 
-				const isStatusBadge = el.classList.contains('State') || el.classList.contains('state');
-				if (isStatusBadge || text === 'open' || text === 'closed' || text === 'merged' || text === 'draft') {
+			tempDiv.querySelectorAll('*').forEach((el) => {
+				if (el.classList.contains('State') || el.classList.contains('state')) {
 					return;
 				}
 
@@ -1326,8 +1345,6 @@ document.addEventListener('DOMContentLoaded', () => {
 				}
 			});
 			document.body.appendChild(tempDiv);
-			tempDiv.style.position = 'absolute';
-			tempDiv.style.left = '-9999px';
 
 			const range = document.createRange();
 			range.selectNode(tempDiv);
