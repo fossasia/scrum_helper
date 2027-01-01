@@ -1305,11 +1305,16 @@ function allIncluded(outputTarget = 'email') {
 
 			if (isRateLimitResponse(issuesRes) || isRateLimitResponse(prRes)) {
 				window.githubRateLimitExceeded = true;
+				const previousReset = window.rateLimitResetByPlatform?.GitHub ?? null;
+
 				const resetAt =
-					(isRateLimitResponse(issuesRes) ? recordRateLimitReset(issuesRes, 'GitHub') : null) ??
-					(isRateLimitResponse(prRes) ? recordRateLimitReset(prRes, 'GitHub') : null) ??
-					window.rateLimitResetByPlatform?.GitHub ??
-					null;
+					window.rateLimitUtils?.getLatestRateLimitReset?.([issuesRes, prRes], previousReset) ?? previousReset;
+
+				if (resetAt !== null) {
+					window.rateLimitResetByPlatform ??= {};
+					window.rateLimitResetByPlatform.GitHub = resetAt;
+				}
+
 				window.showRateLimitWarning?.(resetAt, 'GitHub');
 			}
 
@@ -1450,7 +1455,8 @@ function allIncluded(outputTarget = 'email') {
 						log('Commit map returned from fetchCommitsForOpenPRs:', commitMap);
 						// Attach commits to PR objects
 						openPRs.forEach((pr) => {
-							pr._allCommits = commitMap[pr.number] || [];
+							const repositoryUrl = window.githubCommitRepositoryUrl(pr);
+							pr._allCommits = repositoryUrl ? commitMap[`${repositoryUrl}#${pr.number}`] || [] : [];
 							log(`Attached ${pr._allCommits.length} commits to PR #${pr.number}`);
 							if (pr._allCommits.length > 0) {
 								log(

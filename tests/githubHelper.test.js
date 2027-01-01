@@ -203,14 +203,40 @@ describe('GitHubHelper', () => {
 			}
 		});
 
+		it('should detect HTTP 403 secondary rate limits with Retry-After', async () => {
+			vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
+			const originalFetch = global.fetch;
+			global.fetch = vi.fn().mockResolvedValue({
+				ok: false,
+				status: 403,
+				headers: new Headers({
+					'x-ratelimit-remaining': '100',
+					'retry-after': '60',
+				}),
+			});
+
+			try {
+				const result = await window.githubValidateToken('rate-limited-token');
+				expect(result).toMatchObject({
+					valid: true,
+					rateLimited: true,
+				});
+				expect(result.resetAt).toBe(1_700_000_060);
+			} finally {
+				global.fetch = originalFetch;
+				vi.restoreAllMocks();
+			}
+		});
+
 		it('should detect bad credentials disguised as HTTP 403 and return invalid', async () => {
 			const originalFetch = global.fetch;
 			global.fetch = vi.fn().mockResolvedValue({
 				ok: false,
 				status: 403,
-				headers: {
-					get: () => '100',
-				},
+				headers: new Headers({
+					'x-ratelimit-remaining': '100',
+					'retry-after': '60',
+				}),
 				clone: () => ({
 					json: async () => ({ message: 'Bad credentials' }),
 				}),
@@ -229,9 +255,9 @@ describe('GitHubHelper', () => {
 			global.fetch = vi.fn().mockResolvedValue({
 				ok: false,
 				status: 403,
-				headers: {
-					get: () => '50',
-				},
+				headers: new Headers({
+					'x-ratelimit-remaining': '50',
+				}),
 				clone: () => ({
 					json: async () => ({ message: 'Resource blocked by admin policy' }),
 				}),
@@ -351,10 +377,9 @@ describe('GitHubHelper', () => {
 
 		it('should construct search URL with author, dates, and org query', async () => {
 			const originalFetch = global.fetch;
-			global.fetch = vi.fn().mockResolvedValue({
-				ok: true,
-				status: 200,
-			});
+			global.fetch = vi.fn().mockResolvedValue(
+				new Response(JSON.stringify({ total_count: 0, incomplete_results: false, items: [] })),
+			);
 
 			try {
 				await window.githubFetchIssues('testuser', 'token123', '2026-10-01', '2026-10-10', 'fossasia');
@@ -374,10 +399,9 @@ describe('GitHubHelper', () => {
 
 		it('should include repoQueries qualifier when specified', async () => {
 			const originalFetch = global.fetch;
-			global.fetch = vi.fn().mockResolvedValue({
-				ok: true,
-				status: 200,
-			});
+			global.fetch = vi.fn().mockResolvedValue(
+				new Response(JSON.stringify({ total_count: 0, incomplete_results: false, items: [] })),
+			);
 
 			try {
 				await window.githubFetchIssues(

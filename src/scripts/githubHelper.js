@@ -223,17 +223,21 @@ async function githubValidateToken(token) {
 		}
 		if (res.status === 403) {
 			const remaining = res.headers.get('x-ratelimit-remaining');
-			if (remaining === '0') {
-				const resetAt = window.rateLimitUtils?.extractRateLimitReset(res);
-				return resetAt != null ? { valid: true, rateLimited: true, resetAt } : { valid: true, rateLimited: true };
-			}
+
 			try {
 				const clone = res.clone();
 				const body = await clone.json();
+
 				if (body?.message?.toLowerCase().includes('bad credentials')) {
 					return { valid: false, status: 401, reason: 'invalid' };
 				}
 			} catch (e) {}
+
+			if (remaining === '0' || window.rateLimitUtils?.isRateLimitResponse(res)) {
+				const resetAt = window.rateLimitUtils?.extractRateLimitReset(res);
+				return resetAt != null ? { valid: true, rateLimited: true, resetAt } : { valid: true, rateLimited: true };
+			}
+
 			return { valid: false, status: 403, reason: 'forbidden' };
 		}
 		if (res.ok) {
@@ -983,6 +987,70 @@ async function githubFetchUser(username, token) {
 	return fetch(url, { headers });
 }
 
+async function githubFetchSearchPages(url, headers) {
+	const originalUrl = new URL(url);
+	const query = new URLSearchParams(originalUrl.searchParams);
+	query.delete('page');
+	query.sort();
+	const items = [];
+	const seenIds = new Set();
+	let metadata;
+	let response;
+	let page = 1;
+	while (page <= 10) {
+		response = await fetch(url, { headers });
+		if (!response.ok) return response;
+		const data = await response.clone().json();
+		if (data.incomplete_results || data.total_count > 1000) {
+			throw new Error(
+				'GitHub search results are incomplete. Narrow the date range or repository filter and try again.',
+			);
+		}
+		metadata = metadata || data;
+		for (const item of data.items) {
+			if (item.id != null) {
+				if (seenIds.has(item.id)) continue;
+				seenIds.add(item.id);
+			}
+			items.push(item);
+		}
+		const link = response.headers.get('Link') || '';
+		const next = link.match(/<([^>]+)>;\s*rel="next"/);
+		if (!next) {
+			if (page === 1) return response;
+			const resultHeaders = new Headers(response.headers);
+			resultHeaders.delete('Content-Length');
+			resultHeaders.delete('Content-Encoding');
+			resultHeaders.delete('ETag');
+			resultHeaders.delete('Last-Modified');
+			resultHeaders.delete('Link');
+			return new Response(JSON.stringify({ ...metadata, items }), {
+				status: response.status,
+				statusText: response.statusText,
+				headers: resultHeaders,
+			});
+		}
+		const nextUrl = new URL(next[1]);
+		const nextQuery = new URLSearchParams(nextUrl.searchParams);
+		nextQuery.delete('page');
+		nextQuery.sort();
+		if (
+			nextUrl.origin !== originalUrl.origin ||
+			nextUrl.pathname !== originalUrl.pathname ||
+			nextUrl.username ||
+			nextUrl.password ||
+			nextQuery.toString() !== query.toString() ||
+			nextUrl.searchParams.getAll('page').length !== 1 ||
+			Number(nextUrl.searchParams.get('page')) !== page + 1 ||
+			page === 10
+		) {
+			throw new Error('GitHub search pagination could not be completed. Narrow the date range and try again.');
+		}
+		url = nextUrl.href;
+		page++;
+	}
+}
+
 async function githubFetchIssues(username, token, startDate, endDate, orgName, repoQueries) {
 	const trimmed = typeof username === 'string' ? username.trim() : '';
 	if (!trimmed) {
@@ -1006,7 +1074,7 @@ async function githubFetchIssues(username, token, startDate, endDate, orgName, r
 	} else {
 		url = `https://api.github.com/search/issues?q=author%3A${encodedUser}${orgQuery}+updated%3A${startDate}..${endDate}&per_page=100`;
 	}
-	return fetch(url, { headers });
+	return githubFetchSearchPages(url, headers);
 }
 
 async function githubFetchReviews(username, token, startDate, endDate, orgName, repoQueries) {
@@ -1032,7 +1100,7 @@ async function githubFetchReviews(username, token, startDate, endDate, orgName, 
 	} else {
 		url = `https://api.github.com/search/issues?q=reviewed-by%3A${encodedUser}${orgQuery}+updated%3A${startDate}..${endDate}&per_page=100`;
 	}
-	return fetch(url, { headers });
+	return githubFetchSearchPages(url, headers);
 }
 
 async function githubFetchPullRequests(username, token, startDate, endDate, orgName, repoQueries) {
@@ -1052,6 +1120,13 @@ async function githubFetchPrReviews(owner, repo, prNumber, token) {
 	return res.json();
 }
 
+function githubCommitRepositoryUrl(pr) {
+	if (pr.repository_url) return pr.repository_url;
+
+	const pullUrl = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/\d+(?:[/?#]|$)/i.exec(pr.html_url || '');
+	return pullUrl ? `https://api.github.com/repos/${pullUrl[1]}/${pullUrl[2]}` : undefined;
+}
+
 async function githubFetchCommits(prs, githubToken, startDate, endDate) {
 	log(
 		'githubFetchCommits called with PRs:',
@@ -1061,12 +1136,15 @@ async function githubFetchCommits(prs, githubToken, startDate, endDate) {
 		'endDate:',
 		endDate,
 	);
-	if (!prs.length) return {};
+	const identifiedPRs = prs
+		.map((pr) => ({ number: pr.number, repositoryUrl: githubCommitRepositoryUrl(pr) }))
+		.filter(({ repositoryUrl }) => repositoryUrl);
+	if (!identifiedPRs.length) return {};
 	const since = new Date(startDate + 'T00:00:00Z').toISOString();
 	const until = new Date(endDate + 'T23:59:59Z').toISOString();
-	const queries = prs
+	const queries = identifiedPRs
 		.map((pr, idx) => {
-			const repoParts = pr.repository_url.split('/');
+			const repoParts = pr.repositoryUrl.split('/');
 			const owner = repoParts[repoParts.length - 2];
 			const repo = repoParts[repoParts.length - 1];
 			return `
@@ -1103,7 +1181,7 @@ async function githubFetchCommits(prs, githubToken, startDate, endDate) {
 	const data = await res.json();
 	log('githubFetchCommits response data:', data);
 	const commitMap = {};
-	prs.forEach((pr, idx) => {
+	identifiedPRs.forEach((pr, idx) => {
 		const prData = data.data && data.data[`pr${idx}`] && data.data[`pr${idx}`].pullRequest;
 		if (prData && prData.commits && prData.commits.nodes) {
 			const allCommits = prData.commits.nodes.map((n) => n.commit);
@@ -1116,9 +1194,9 @@ async function githubFetchCommits(prs, githubToken, startDate, endDate) {
 				log(`PR #${pr.number} commit "${commit.messageHeadline}" (${commit.committedDate}) - in range: ${isInRange}`);
 				return isInRange;
 			});
-			commitMap[pr.number] = filteredCommits;
+			commitMap[`${pr.repositoryUrl}#${pr.number}`] = filteredCommits;
 		} else {
-			commitMap[pr.number] = [];
+			commitMap[`${pr.repositoryUrl}#${pr.number}`] = [];
 		}
 	});
 	return commitMap;
@@ -1236,6 +1314,7 @@ window.githubFetchReviews = githubFetchReviews;
 window.githubFetchPrReviews = githubFetchPrReviews;
 window.githubFetchPullRequests = githubFetchPullRequests;
 window.githubFetchCommits = githubFetchCommits;
+window.githubCommitRepositoryUrl = githubCommitRepositoryUrl;
 window.githubFetchPrMergedStatusREST = githubFetchPrMergedStatusREST;
 window.githubValidateOrgOnBlur = validateOrgOnBlur;
 window.githubValidateToken = githubValidateToken;
