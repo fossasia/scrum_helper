@@ -370,50 +370,208 @@ document.addEventListener('DOMContentLoaded', () => {
 	}
 	fetchLatestRelease();
 
-	// Typewriter Effect for the Hero Badge (starts after 1 second of load)
-	setTimeout(() => {
-		const words = ['seconds.', 'clicks.', 'one go.'];
-		const badge = document.getElementById('hero-typing-badge');
-		if (!badge) return;
-		if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+	const reducedMotionQuery =
+		typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 
-		let wordIndex = 0;
-		let charIndex = badge.textContent.length;
-		let isDeleting = true;
+	/**
+	 * Collects landing page elements eligible for scroll-reveal animations.
+	 * @returns {Element[]} Unique list of target elements.
+	 */
+	function collectRevealTargets() {
+		return Array.from(document.querySelectorAll('.scroll-reveal'));
+	}
 
-		/**
-		 * Sequentially types and deletes phrases in the hero badge.
-		 * @returns {void}
-		 */
-		function type() {
-			const currentWord = words[wordIndex];
-			const fullText = badge.textContent;
+	/**
+	 * Marks an element as visible and settles its transition classes after reveal completes.
+	 * @param {Element} el - Target element to reveal.
+	 */
+	function revealElement(el) {
+		if (el.classList.contains('is-visible')) return;
+		el.classList.add('is-visible');
 
-			if (isDeleting) {
-				badge.textContent = fullText.slice(0, -1);
-				if (badge.textContent === '') {
-					isDeleting = false;
-					charIndex = 0;
-					setTimeout(type, 300); // pause before typing next word
-				} else {
-					setTimeout(type, 80);
-				}
+		let settled = false;
+		const settle = () => {
+			if (settled) return;
+			settled = true;
+			el.classList.add('is-settled');
+			el.removeEventListener('transitionend', onTransitionEnd);
+		};
+
+		const onTransitionEnd = (event) => {
+			if (event.target === el && event.propertyName === 'opacity') {
+				settle();
+			}
+		};
+
+		el.addEventListener('transitionend', onTransitionEnd);
+		setTimeout(settle, 850);
+	}
+
+	/**
+	 * Initializes lightweight IntersectionObserver scroll-reveal animations
+	 * while respecting prefers-reduced-motion.
+	 */
+	function initScrollReveal() {
+		const targets = collectRevealTargets();
+		if (targets.length === 0) return;
+
+		const showAllImmediately = () => {
+			for (const el of targets) {
+				el.classList.remove('scroll-reveal-delay-1', 'scroll-reveal-delay-2');
+				el.classList.add('is-visible', 'is-settled');
+			}
+		};
+
+		if (reducedMotionQuery?.matches || !('IntersectionObserver' in window)) {
+			showAllImmediately();
+			return;
+		}
+
+		// Turn on the hidden pre-reveal state only now that the observer runs,
+		// so a missing or failed script keeps all content visible.
+		document.documentElement.classList.add('js-scroll-reveal');
+
+		const viewportHeight = window.innerHeight || document.documentElement?.clientHeight || 0;
+		const revealCutoff = viewportHeight * 0.92;
+		const elementsToObserve = [];
+
+		for (const el of targets) {
+			const rect = el.getBoundingClientRect();
+			if (rect.top < revealCutoff) {
+				el.classList.remove('scroll-reveal-delay-1', 'scroll-reveal-delay-2');
+				el.classList.add('is-visible', 'is-settled');
 			} else {
-				badge.textContent = currentWord.slice(0, charIndex + 1);
-				charIndex++;
-				if (charIndex === currentWord.length) {
-					// finished typing word
-					isDeleting = true;
-					wordIndex = (wordIndex + 1) % words.length;
-					setTimeout(type, 3000); // wait 3 seconds before deleting
-				} else {
-					setTimeout(type, 100);
-				}
+				elementsToObserve.push(el);
 			}
 		}
 
-		type();
-	}, 1000);
+		if (elementsToObserve.length === 0) return;
+
+		const observer = new window.IntersectionObserver(
+			(entries) => {
+				for (const entry of entries) {
+					if (!entry.isIntersecting) continue;
+					revealElement(entry.target);
+					observer.unobserve(entry.target);
+				}
+			},
+			{
+				threshold: 0.05,
+				rootMargin: '0px 0px -24px 0px',
+			},
+		);
+
+		for (const el of elementsToObserve) {
+			observer.observe(el);
+		}
+
+		// Ensure anchor jumps reveal any elements scrolled past above the fold
+		window.addEventListener('hashchange', () => {
+			const currentViewportHeight = window.innerHeight || document.documentElement?.clientHeight || 0;
+			for (const el of elementsToObserve) {
+				if (el.classList.contains('is-visible')) continue;
+				if (el.getBoundingClientRect().top < currentViewportHeight) {
+					revealElement(el);
+					observer.unobserve(el);
+				}
+			}
+		});
+
+		// Reveal hidden containers immediately if a keyboard user tabs into a focusable descendant
+		document.addEventListener('focusin', (event) => {
+			const target = event.target;
+			if (!target || typeof target.closest !== 'function') return;
+			let hiddenReveal = target.closest('.scroll-reveal:not(.is-visible)');
+			while (hiddenReveal) {
+				revealElement(hiddenReveal);
+				observer.unobserve(hiddenReveal);
+				hiddenReveal = hiddenReveal.parentElement
+					? hiddenReveal.parentElement.closest('.scroll-reveal:not(.is-visible)')
+					: null;
+			}
+		});
+
+		if (typeof reducedMotionQuery?.addEventListener === 'function') {
+			reducedMotionQuery.addEventListener('change', (event) => {
+				if (!event.matches) return;
+				observer.disconnect();
+				showAllImmediately();
+			});
+		}
+	}
+
+	initScrollReveal();
+
+	// Typewriter Effect for the Hero Badge (starts after 1 second of load)
+	(() => {
+		const words = ['seconds.', 'clicks.', 'one go.'];
+		const badge = document.getElementById('hero-typing-badge');
+		if (!badge || reducedMotionQuery?.matches) return;
+
+		let typewriterTimerId = null;
+		let typewriterStopped = false;
+
+		if (typeof reducedMotionQuery?.addEventListener === 'function') {
+			reducedMotionQuery.addEventListener('change', (event) => {
+				if (!event.matches) return;
+				typewriterStopped = true;
+				if (typewriterTimerId !== null) {
+					clearTimeout(typewriterTimerId);
+					typewriterTimerId = null;
+				}
+				badge.textContent = words[0];
+			});
+		}
+
+		typewriterTimerId = setTimeout(() => {
+			typewriterTimerId = null;
+			if (typewriterStopped || reducedMotionQuery?.matches) {
+				badge.textContent = words[0];
+				return;
+			}
+
+			let wordIndex = 0;
+			let charIndex = badge.textContent.length;
+			let isDeleting = true;
+
+			/**
+			 * Sequentially types and deletes phrases in the hero badge.
+			 * @returns {void}
+			 */
+			function type() {
+				if (typewriterStopped || reducedMotionQuery?.matches) {
+					badge.textContent = words[0];
+					return;
+				}
+				const currentWord = words[wordIndex];
+				const fullText = badge.textContent;
+
+				if (isDeleting) {
+					badge.textContent = fullText.slice(0, -1);
+					if (badge.textContent === '') {
+						isDeleting = false;
+						charIndex = 0;
+						typewriterTimerId = setTimeout(type, 300); // pause before typing next word
+					} else {
+						typewriterTimerId = setTimeout(type, 80);
+					}
+				} else {
+					badge.textContent = currentWord.slice(0, charIndex + 1);
+					charIndex++;
+					if (charIndex === currentWord.length) {
+						// finished typing word
+						isDeleting = true;
+						wordIndex = (wordIndex + 1) % words.length;
+						typewriterTimerId = setTimeout(type, 3000); // wait 3 seconds before deleting
+					} else {
+						typewriterTimerId = setTimeout(type, 100);
+					}
+				}
+			}
+
+			type();
+		}, 1000);
+	})();
 
 	// Native integrations cards: pop in one by one the first time the row
 	// scrolls into view. Cards are visible by default in CSS, so any error
