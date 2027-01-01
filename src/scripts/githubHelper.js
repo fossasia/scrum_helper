@@ -1067,13 +1067,12 @@ async function githubFetchIssues(username, token, startDate, endDate, orgName, r
 		headers.Authorization = `token ${token}`;
 	}
 	const encodedUser = encodeURIComponent(trimmed);
-	const orgQuery = buildGithubOrgQuery(orgName);
-	let url;
-	if (repoQueries) {
-		url = `https://api.github.com/search/issues?q=author%3A${encodedUser}+${repoQueries}${orgQuery}+updated%3A${startDate}..${endDate}&per_page=100`;
-	} else {
-		url = `https://api.github.com/search/issues?q=author%3A${encodedUser}${orgQuery}+updated%3A${startDate}..${endDate}&per_page=100`;
-	}
+	const range = `${startDate}..${endDate}`;
+	// Advanced search ANDs repeated repo/org qualifiers, so they need an explicit OR.
+	const scope = `${repoQueries || ''}${buildGithubOrgQuery(orgName)}`.split('+').filter(Boolean).join('+OR+');
+	// GitHub only keeps the latest update time, so `updated` alone misses items touched again after the range.
+	const activity = `(created%3A${range}+OR+updated%3A${range}+OR+closed%3A${range})`;
+	const url = `https://api.github.com/search/issues?q=author%3A${encodedUser}${scope && `+(${scope})`}+${activity}&per_page=100&advanced_search=true`;
 	return githubFetchSearchPages(url, headers);
 }
 
