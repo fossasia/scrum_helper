@@ -1337,7 +1337,7 @@ document.addEventListener('DOMContentLoaded', () => {
 			}
 
 			tempDiv.querySelectorAll('*').forEach((el) => {
-				if (el.classList.contains('State') || el.classList.contains('state')) {
+				if (el.closest('.State, .state')) {
 					return;
 				}
 

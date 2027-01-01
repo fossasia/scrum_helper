@@ -127,7 +127,7 @@ describe('Popup theme', () => {
 		report.innerHTML =
 			'Draft<br><h3>Yesterday</h3><p>Reviewed <a style="color: white" href="https://example.org/pull/12">' +
 			'<span style="color: white">#12</span></a></p>' +
-			'<div class="State State--purple" style="color: #fff; background-color: #6f42c1">merged</div>';
+			'<div class="State State--purple" style="color: #fff; background-color: #6f42c1"><b>merged</b></div>';
 		report.dispatchEvent(new Event('input'));
 		const original = report.innerHTML;
 		choose('dark');
@@ -154,6 +154,7 @@ describe('Popup theme', () => {
 		expect(copy.querySelector('a span').style.color).toBe('#3f51b5');
 		expect(copy.querySelector('.State').style.color).toBe('#fff');
 		expect(copy.querySelector('.State').style.backgroundColor).toBe('#6f42c1');
+		expect(copy.querySelector('.State b').style.color).toBe('');
 		expect(document.querySelector('.report-copy')).toBeNull();
 		expect(window.getSelection().rangeCount).toBe(0);
 		expect(report.innerHTML).toBe(original);
