@@ -553,6 +553,9 @@ document.addEventListener('DOMContentLoaded', () => {
 			typeof logRedaction === 'function' ? logRedaction(changes) : changes,
 			namespace,
 		);
+		if (changes.orgName && !changes.startingDate && !changes.endingDate) {
+			window.PlatformRegistry.get('github')?.triggerRepoFetchIfEnabled();
+		}
 		if (changes.startingDate || changes.endingDate) {
 			console.log('[POPUP-DEBUG] Date changed in storage, triggering repo fetch.', {
 				startingDate: changes.startingDate?.newValue,
@@ -1949,6 +1952,7 @@ document.addEventListener('DOMContentLoaded', () => {
 			hideDropdown: () => hideDropdown(),
 			setAvailableRepos: (repos) => {
 				availableRepos = repos;
+				if (platform === 'github' && !repos.length) dropdown.replaceChildren();
 			},
 			getAvailableRepos: () => availableRepos,
 		};
@@ -2078,6 +2082,7 @@ document.addEventListener('DOMContentLoaded', () => {
 							chrome?.i18n.getMessage('loadingReposAutomatically') || 'Loading repos automatically...';
 					}
 
+					let repoCacheKey;
 					try {
 						const cacheData = await browser.storage.local.get(
 							platform === 'gitlab' ? [storageCacheKey, 'repoCache'] : [storageCacheKey],
@@ -2089,6 +2094,9 @@ document.addEventListener('DOMContentLoaded', () => {
 							'gitlabUsername',
 							'githubToken',
 							'gitlabToken',
+							'startingDate',
+							'endingDate',
+							'yesterdayContribution',
 							'orgName',
 							'gitlabGroupName',
 						]);
@@ -2104,13 +2112,15 @@ document.addEventListener('DOMContentLoaded', () => {
 						}
 
 						const org = platform === 'gitlab' ? items.gitlabGroupName || '' : items.orgName || '';
-						const repoCacheKey = makeRepoCacheKey(username, org, platform, items);
+						repoCacheKey = makeRepoCacheKey(username, org, platform, items);
 
 						const now = Date.now();
 						const cacheAge = cached?.timestamp ? now - cached.timestamp : Number.POSITIVE_INFINITY;
 						const cacheTTL = 10 * 60 * 1000;
 
-						if (cached && cached.cacheKey === repoCacheKey && cacheAge < cacheTTL) {
+						const cacheHit = cached?.cacheKey === repoCacheKey && cacheAge < cacheTTL;
+						helper?.setRepoScope?.(context, repoCacheKey, cacheHit);
+						if (cacheHit) {
 							availableRepos = cached.data;
 							if (statusLabel) {
 								statusLabel.textContent = browser.i18n.getMessage('repoLoaded', [availableRepos.length]);
@@ -2124,6 +2134,7 @@ document.addEventListener('DOMContentLoaded', () => {
 						if (helper && helper.fetchUserRepositories) {
 							const token = platform === 'gitlab' ? items.gitlabToken : items.githubToken;
 							const repos = await helper.fetchUserRepositories(username, token, org);
+							if (helper.setRepoScope && context.repoCacheKey !== repoCacheKey) return;
 							availableRepos = repos;
 							if (statusLabel) {
 								statusLabel.textContent = browser.i18n.getMessage('repoLoaded', [repos.length]);
@@ -2140,6 +2151,7 @@ document.addEventListener('DOMContentLoaded', () => {
 							}
 						}
 					} catch (err) {
+						if (helper?.setRepoScope && repoCacheKey && context.repoCacheKey !== repoCacheKey) return;
 						console.error(`Auto load ${platform} repos failed`, err);
 						const is401 =
 							err.status === 401 ||

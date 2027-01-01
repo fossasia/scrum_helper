@@ -1551,7 +1551,13 @@ function allIncluded(outputTarget = 'email') {
 			log('Repo fiter disabled, skipping fetch');
 			return [];
 		}
-		const items = await browser.storage.local.get(['githubToken', 'gitlabToken']);
+		const items = await browser.storage.local.get([
+			'githubToken',
+			'gitlabToken',
+			'startingDate',
+			'endingDate',
+			'yesterdayContribution',
+		]);
 		const repoCacheKey = makeRepoCacheKey(platformUsernameLocal, orgName, platform, items);
 
 		const now = Date.now();
@@ -1570,8 +1576,10 @@ function allIncluded(outputTarget = 'email') {
 			});
 		}
 
+		// A failed refresh must not leave stale repositories available to the report filter.
+		githubCache.repoData = null;
+		githubCache.repoTimeStamp = 0;
 		githubCache.repoFetching = true;
-		githubCache.repoCacheKey = repoCacheKey;
 
 		try {
 			log('Fetching repos automatically');
@@ -1586,6 +1594,7 @@ function allIncluded(outputTarget = 'email') {
 				repos = [];
 			}
 
+			githubCache.repoCacheKey = repoCacheKey;
 			githubCache.repoData = repos;
 			githubCache.repoTimeStamp = now;
 
