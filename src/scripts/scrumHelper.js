@@ -144,6 +144,48 @@ function resolveCacheTtlMs(cacheInput) {
 
 window.resolveCacheTtlMs = resolveCacheTtlMs;
 
+// Inclusive day-range bounds for the client-side issue filter (end is the last millisecond of the day).
+function getIssueDateRange({ yesterdayContribution, weeklyContribution, startingDate, endingDate, now = new Date() }) {
+	const startOf = (d) => new Date(formatLocalDate(d) + 'T00:00:00Z');
+	const endOf = (d) => new Date(formatLocalDate(d) + 'T23:59:59.999Z');
+	if (yesterdayContribution) {
+		const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+		return { start: startOf(yesterday), end: endOf(yesterday) };
+	}
+	if (weeklyContribution) {
+		const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+		return { start: startOf(weekAgo), end: endOf(now) };
+	}
+	if (startingDate && endingDate) {
+		return { start: new Date(startingDate + 'T00:00:00Z'), end: new Date(endingDate + 'T23:59:59.999Z') };
+	}
+	const lastWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7);
+	return { start: startOf(lastWeek), end: endOf(now) };
+}
+window.getIssueDateRange = getIssueDateRange;
+
+// An existing (not created in range) GitLab MR is kept, whatever its state (opened, closed, merged), when its
+// updated_at falls inside the range, or when it was merged and its merged_at falls inside the range.
+// Missing or invalid dates are ignored for that criterion.
+function shouldIncludeExistingGitlabMR(item, startDateFilter, endDateFilter) {
+	const inRange = (value) => {
+		if (!value) return false;
+		const date = new Date(value);
+		return !Number.isNaN(date.getTime()) && date >= startDateFilter && date <= endDateFilter;
+	};
+	return inRange(item.updated_at) || (item.state === 'merged' && inRange(item.merged_at));
+}
+
+window.shouldIncludeExistingGitlabMR = shouldIncludeExistingGitlabMR;
+
+// Decides whether a GitLab MR is reported. A new MR is always kept. An existing one must be updated or merged in
+// the range; commits in the range are not required, even when show commits is on.
+function shouldIncludeGitlabMR(item, isNewPR, startDateFilter, endDateFilter) {
+	return isNewPR || shouldIncludeExistingGitlabMR(item, startDateFilter, endDateFilter);
+}
+
+window.shouldIncludeGitlabMR = shouldIncludeGitlabMR;
+
 /**
  * Resolves the project name from the report item.
  * Returns the full repository name (org/repo).
@@ -2339,7 +2381,7 @@ function allIncluded(outputTarget = 'email') {
 		}
 
 		const startDateTime = new Date(startDate + 'T00:00:00Z');
-		const endDateTime = new Date(endDate + 'T23:59:59Z');
+		const endDateTime = new Date(endDate + 'T23:59:59.999Z');
 
 		log('Filtering PR reviews by date range:', { startDate, endDate, startDateTime, endDateTime });
 
@@ -2437,7 +2479,7 @@ function allIncluded(outputTarget = 'email') {
 				// 1. Created yesterday, OR
 				// 2. Updated yesterday AND the user actually commented yesterday
 				const yesterday = new Date(startDate + 'T00:00:00Z');
-				const today = new Date(endDate + 'T23:59:59Z');
+				const today = new Date(endDate + 'T23:59:59.999Z');
 
 				const wasCreatedYesterday = createdDate >= yesterday && createdDate <= today;
 				const wasUpdatedYesterday = itemDate >= yesterday && itemDate <= today;
@@ -2778,21 +2820,21 @@ function allIncluded(outputTarget = 'email') {
 					const today = new Date();
 					const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
 					startDateFilter = new Date(formatLocalDate(yesterday) + 'T00:00:00Z');
-					endDateFilter = new Date(formatLocalDate(yesterday) + 'T23:59:59Z');
+					endDateFilter = new Date(formatLocalDate(yesterday) + 'T23:59:59.999Z');
 				} else if (weeklyContribution) {
 					const today = new Date();
 					const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
 					startDateFilter = new Date(formatLocalDate(weekAgo) + 'T00:00:00Z');
-					endDateFilter = new Date(formatLocalDate(today) + 'T23:59:59Z');
+					endDateFilter = new Date(formatLocalDate(today) + 'T23:59:59.999Z');
 				} else if (startingDate && endingDate) {
 					startDateFilter = new Date(startingDate + 'T00:00:00Z');
-					endDateFilter = new Date(endingDate + 'T23:59:59Z');
+					endDateFilter = new Date(endingDate + 'T23:59:59.999Z');
 				} else {
 					// Default to last 7 days if no date range is set
 					const today = new Date();
 					const lastWeek = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7);
 					startDateFilter = new Date(formatLocalDate(lastWeek) + 'T00:00:00Z');
-					endDateFilter = new Date(formatLocalDate(today) + 'T23:59:59Z');
+					endDateFilter = new Date(formatLocalDate(today) + 'T23:59:59.999Z');
 				}
 
 				const isNewPR = prCreatedDate >= startDateFilter && prCreatedDate <= endDateFilter;
@@ -2827,16 +2869,10 @@ function allIncluded(outputTarget = 'email') {
 					prAction = isNewPR ? 'Made PR' : 'Updated PR';
 					log(`[PR DEBUG] Including PR #${number} as ${prAction}`);
 				} else if (itemPlatform === 'gitlab') {
-					// For existing MRs (not new), they must be open AND have commits in the date range (if showCommits is enabled)
-					if (!isNewPR) {
-						if (item.state !== 'opened') {
-							log(`[PR DEBUG] Skipping GitLab MR #${number} - existing MR but not open`);
-							continue;
-						}
-						if (showCommits && !hasCommitsInRange) {
-							log(`[PR DEBUG] Skipping GitLab MR #${number} - existing MR but no commits in date range`);
-							continue;
-						}
+					// See shouldIncludeGitlabMR for the inclusion rule.
+					if (!shouldIncludeGitlabMR(item, isNewPR, startDateFilter, endDateFilter)) {
+						log(`[PR DEBUG] Skipping GitLab MR #${number} - existing MR neither updated nor merged in range`);
+						continue;
 					}
 					prAction = isNewPR ? 'Made Merge Request' : 'Updated Merge Request';
 				} else if (itemPlatform === 'codeberg') {
@@ -2917,27 +2953,12 @@ function allIncluded(outputTarget = 'email') {
 				continue; // Prevent issue logic from overwriting PR li
 			} else {
 				// Compute date range for filtering
-				let issueStartDateFilter;
-				let issueEndDateFilter;
-				if (yesterdayContribution) {
-					const todayDate = new Date();
-					const yesterdayDate = new Date(todayDate.getTime() - 24 * 60 * 60 * 1000);
-					issueStartDateFilter = new Date(formatLocalDate(yesterdayDate) + 'T00:00:00Z');
-					issueEndDateFilter = new Date(formatLocalDate(yesterdayDate) + 'T23:59:59Z');
-				} else if (weeklyContribution) {
-					const todayDate = new Date();
-					const weekAgo = new Date(todayDate.getTime() - 7 * 24 * 60 * 60 * 1000);
-					issueStartDateFilter = new Date(formatLocalDate(weekAgo) + 'T00:00:00Z');
-					issueEndDateFilter = new Date(formatLocalDate(todayDate) + 'T23:59:59Z');
-				} else if (startingDate && endingDate) {
-					issueStartDateFilter = new Date(startingDate + 'T00:00:00Z');
-					issueEndDateFilter = new Date(endingDate + 'T23:59:59Z');
-				} else {
-					const todayDate = new Date();
-					const lastWeek = new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate() - 7);
-					issueStartDateFilter = new Date(formatLocalDate(lastWeek) + 'T00:00:00Z');
-					issueEndDateFilter = new Date(formatLocalDate(todayDate) + 'T23:59:59Z');
-				}
+				const { start: issueStartDateFilter, end: issueEndDateFilter } = getIssueDateRange({
+					yesterdayContribution,
+					weeklyContribution,
+					startingDate,
+					endingDate,
+				});
 
 				const issueCreatedDate = new Date(item.created_at);
 				const issueUpdatedDate = new Date(item.updated_at);
