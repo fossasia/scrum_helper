@@ -83,6 +83,61 @@
     "githubTokenTooltip": {
         "message": "Mengapa disarankan untuk menambahkan token GitHub? Scrum Helper berfungsi tanpa token GitHub, tetapi menambahkan token akses pribadi disarankan untuk pengalaman yang lebih baik."
     },
+    "gitlabApiBaseLabel": {
+        "message": "URL dasar API GitLab",
+        "description": "Label for the GitLab API base URL input."
+    },
+    "gitlabApiBaseApply": {
+        "message": "Terapkan",
+        "description": "Button that applies the GitLab API base URL."
+    },
+    "gitlabApiBaseHelp": {
+        "message": "Kosongkan kolom untuk menggunakan GitLab.com. Klik “Terapkan” sebelum memasukkan token untuk instans ini.",
+        "description": "Help text for configuring the GitLab API base URL."
+    },
+    "gitlabApiBaseInvalid": {
+        "message": "Masukkan URL HTTPS GitLab yang berakhiran /api/v4. Gunakan nama host DNS.",
+        "description": "Validation error for an invalid GitLab API base URL."
+    },
+    "gitlabApiBasePermissionDenied": {
+        "message": "Untuk mengizinkan akses ke instans GitLab, klik “Terapkan” di pengaturan GitLab.",
+        "description": "Message shown when browser access to the GitLab instance is denied."
+    },
+    "gitlabApiBaseApplied": {
+        "message": "Instans GitLab telah diterapkan.",
+        "description": "Status shown after the GitLab instance is saved."
+    },
+    "gitlabApiBaseSaveFailed": {
+        "message": "Pengaturan GitLab tidak dapat disimpan. Coba lagi.",
+        "description": "Error shown when GitLab settings cannot be saved."
+    },
+    "gitlabApiBaseConfigure": {
+        "message": "Konfigurasi instans GitLab",
+        "description": "Link that opens the GitLab instance configuration."
+    },
+    "gitlabApiBaseChecking": {
+        "message": "Memeriksa API GitLab…",
+        "description": "Status shown while checking a GitLab API base URL."
+    },
+    "gitlabApiBaseUnreachable": {
+        "message": "API GitLab tidak dapat dijangkau. Periksa URL dan koneksi jaringan atau VPN, lalu coba lagi.",
+        "description": "Error shown when the GitLab API cannot be reached."
+    },
+    "gitlabRequestTimedOut": {
+        "message": "Waktu tunggu permintaan GitLab habis. Periksa koneksi jaringan atau VPN Anda, lalu coba lagi."
+    },
+    "gitlabRequestConnectionFailed": {
+        "message": "Tidak dapat terhubung ke GitLab. Periksa koneksi jaringan atau VPN Anda, lalu coba lagi."
+    },
+    "gitlabRequestAccountChanged": {
+        "message": "Pengaturan GitLab telah berubah. Coba lagi dengan instans dan token saat ini."
+    },
+    "gitlabRequestOutsideBase": {
+        "message": "Permintaan GitLab berada di luar URL dasar API yang dikonfigurasi."
+    },
+    "gitlabGroupLookupFailed": {
+        "message": "Grup GitLab tidak dapat dicari (HTTP $1)."
+    },
     "gitlabTokenLabel": {
         "message": "Token GitLab Anda"
     },

@@ -83,6 +83,61 @@
     "githubTokenTooltip": {
         "message": "¿Por qué se recomienda agregar un token de GitHub? Scrum Helper funciona sin un token de GitHub, pero se recomienda agregar un token de acceso personal para una mejor experiencia."
     },
+    "gitlabApiBaseLabel": {
+        "message": "URL base de la API de GitLab",
+        "description": "Label for the GitLab API base URL input."
+    },
+    "gitlabApiBaseApply": {
+        "message": "Aplicar",
+        "description": "Button that applies the GitLab API base URL."
+    },
+    "gitlabApiBaseHelp": {
+        "message": "Deja el campo vacío para usar GitLab.com. Pulsa «Aplicar» antes de introducir un token para esta instancia.",
+        "description": "Help text for configuring the GitLab API base URL."
+    },
+    "gitlabApiBaseInvalid": {
+        "message": "Introduce una URL HTTPS de GitLab que termine en /api/v4. Usa un nombre de host DNS.",
+        "description": "Validation error for an invalid GitLab API base URL."
+    },
+    "gitlabApiBasePermissionDenied": {
+        "message": "Para permitir el acceso a la instancia de GitLab, pulsa «Aplicar» en la configuración de GitLab.",
+        "description": "Message shown when browser access to the GitLab instance is denied."
+    },
+    "gitlabApiBaseApplied": {
+        "message": "Instancia de GitLab aplicada.",
+        "description": "Status shown after the GitLab instance is saved."
+    },
+    "gitlabApiBaseSaveFailed": {
+        "message": "No se pudo guardar la configuración de GitLab. Inténtalo de nuevo.",
+        "description": "Error shown when GitLab settings cannot be saved."
+    },
+    "gitlabApiBaseConfigure": {
+        "message": "Configurar instancia de GitLab",
+        "description": "Link that opens the GitLab instance configuration."
+    },
+    "gitlabApiBaseChecking": {
+        "message": "Comprobando la API de GitLab…",
+        "description": "Status shown while checking a GitLab API base URL."
+    },
+    "gitlabApiBaseUnreachable": {
+        "message": "No se pudo acceder a la API de GitLab. Comprueba la URL y la conexión de red o VPN e inténtalo de nuevo.",
+        "description": "Error shown when the GitLab API cannot be reached."
+    },
+    "gitlabRequestTimedOut": {
+        "message": "Se agotó el tiempo de espera de la solicitud a GitLab. Comprueba tu conexión de red o VPN e inténtalo de nuevo."
+    },
+    "gitlabRequestConnectionFailed": {
+        "message": "No se pudo conectar con GitLab. Comprueba tu conexión de red o VPN e inténtalo de nuevo."
+    },
+    "gitlabRequestAccountChanged": {
+        "message": "La configuración de GitLab ha cambiado. Inténtalo de nuevo con la instancia y el token actuales."
+    },
+    "gitlabRequestOutsideBase": {
+        "message": "La solicitud a GitLab está fuera de la URL base de la API configurada."
+    },
+    "gitlabGroupLookupFailed": {
+        "message": "No se pudo consultar el grupo de GitLab (HTTP $1)."
+    },
     "gitlabTokenLabel": {
         "message": "Tu token de GitLab"
     },

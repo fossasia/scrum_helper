@@ -83,6 +83,61 @@
     "githubTokenTooltip": {
         "message": "Γιατί συνιστάται η προσθήκη GitHub token; Το Scrum Helper λειτουργεί χωρίς GitHub token, αλλά η προσθήκη ενός προσωπικού token πρόσβασης συνιστάται για καλύτερη εμπειρία."
     },
+    "gitlabApiBaseLabel": {
+        "message": "Βασική διεύθυνση URL του GitLab API",
+        "description": "Label for the GitLab API base URL input."
+    },
+    "gitlabApiBaseApply": {
+        "message": "Εφαρμογή",
+        "description": "Button that applies the GitLab API base URL."
+    },
+    "gitlabApiBaseHelp": {
+        "message": "Αφήστε το πεδίο κενό για το GitLab.com. Πατήστε «Εφαρμογή» πριν εισαγάγετε το token αυτής της εγκατάστασης.",
+        "description": "Help text for configuring the GitLab API base URL."
+    },
+    "gitlabApiBaseInvalid": {
+        "message": "Εισαγάγετε μια διεύθυνση HTTPS του GitLab που τελειώνει σε /api/v4. Χρησιμοποιήστε όνομα κεντρικού υπολογιστή DNS.",
+        "description": "Validation error for an invalid GitLab API base URL."
+    },
+    "gitlabApiBasePermissionDenied": {
+        "message": "Επιτρέψτε την πρόσβαση στην εγκατάσταση GitLab πατώντας «Εφαρμογή» στις ρυθμίσεις του GitLab.",
+        "description": "Message shown when browser access to the GitLab instance is denied."
+    },
+    "gitlabApiBaseApplied": {
+        "message": "Η εγκατάσταση GitLab εφαρμόστηκε.",
+        "description": "Status shown after the GitLab instance is saved."
+    },
+    "gitlabApiBaseSaveFailed": {
+        "message": "Δεν ήταν δυνατή η αποθήκευση των ρυθμίσεων του GitLab. Δοκιμάστε ξανά.",
+        "description": "Error shown when GitLab settings cannot be saved."
+    },
+    "gitlabApiBaseConfigure": {
+        "message": "Ρύθμιση εγκατάστασης GitLab",
+        "description": "Link that opens the GitLab instance configuration."
+    },
+    "gitlabApiBaseChecking": {
+        "message": "Έλεγχος του GitLab API…",
+        "description": "Status shown while checking a GitLab API base URL."
+    },
+    "gitlabApiBaseUnreachable": {
+        "message": "Δεν ήταν δυνατή η σύνδεση με το GitLab API. Ελέγξτε τη διεύθυνση URL και τη σύνδεση δικτύου ή VPN και δοκιμάστε ξανά.",
+        "description": "Error shown when the GitLab API cannot be reached."
+    },
+    "gitlabRequestTimedOut": {
+        "message": "Έληξε ο χρόνος αναμονής του αιτήματος στο GitLab. Ελέγξτε τη σύνδεση δικτύου ή VPN και δοκιμάστε ξανά."
+    },
+    "gitlabRequestConnectionFailed": {
+        "message": "Δεν ήταν δυνατή η σύνδεση με το GitLab. Ελέγξτε τη σύνδεση δικτύου ή VPN και δοκιμάστε ξανά."
+    },
+    "gitlabRequestAccountChanged": {
+        "message": "Οι ρυθμίσεις του GitLab άλλαξαν. Δοκιμάστε ξανά με την τρέχουσα εγκατάσταση και το τρέχον token."
+    },
+    "gitlabRequestOutsideBase": {
+        "message": "Το αίτημα προς το GitLab βρίσκεται εκτός της καθορισμένης βασικής διεύθυνσης URL του API."
+    },
+    "gitlabGroupLookupFailed": {
+        "message": "Δεν ήταν δυνατή η αναζήτηση της ομάδας GitLab (HTTP $1)."
+    },
     "gitlabTokenLabel": {
         "message": "Το GitLab token σας"
     },
