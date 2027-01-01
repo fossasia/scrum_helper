@@ -26,11 +26,10 @@ const smtpRecipientsElement = document.getElementById('smtpRecipients');
 if (!window.scrumDateRangeUtils) {
 	window.scrumDateRangeUtils = {
 		formatLocalDate(date) {
-			const year = date.getFullYear();
-			const month = String(date.getMonth() + 1).padStart(2, '0');
-			const day = String(date.getDate()).padStart(2, '0');
-
-			return `${year}-${month}-${day}`;
+			// scrumDateUtils comes from scrumHelper.js, which loads after
+			// main.js in popup.html, so this must only be called after
+			// DOMContentLoaded.
+			return window.scrumDateUtils.formatLocalDate(date);
 		},
 		getLocalTodayString() {
 			return this.formatLocalDate(new Date());
@@ -160,6 +159,8 @@ if (!window.reportIdentityUtils) {
 				onlyPRs: Boolean(srcFilters.onlyPRs ?? source.onlyPRs),
 				onlyRevPRs: Boolean(srcFilters.onlyRevPRs ?? source.onlyRevPRs),
 				onlyMergedPRs: Boolean(srcFilters.onlyMergedPRs ?? source.onlyMergedPRs),
+				includeUpdatedPRs: (srcFilters.includeUpdatedPRs ?? source.includeUpdatedPRs) !== false,
+				includeUpdatedIssues: (srcFilters.includeUpdatedIssues ?? source.includeUpdatedIssues) !== false,
 				includeNextPlans: Boolean(srcFilters.includeNextPlans ?? source.includeNextPlans),
 				includeBlockers: Boolean(srcFilters.includeBlockers ?? source.includeBlockers),
 				selectedTimeframe: srcFilters.selectedTimeframe ?? source.selectedTimeframe ?? '',
@@ -221,6 +222,10 @@ if (!window.reportIdentityUtils) {
 			if (Boolean(pf.onlyPRs) !== Boolean(cf.onlyPRs)) return false;
 			if (Boolean(pf.onlyRevPRs) !== Boolean(cf.onlyRevPRs)) return false;
 			if (Boolean(pf.onlyMergedPRs) !== Boolean(cf.onlyMergedPRs)) return false;
+			if (cPlatforms.includes('github')) {
+				if ((pf.includeUpdatedPRs !== false) !== (cf.includeUpdatedPRs !== false)) return false;
+				if ((pf.includeUpdatedIssues !== false) !== (cf.includeUpdatedIssues !== false)) return false;
+			}
 			if (Boolean(pf.includeNextPlans) !== Boolean(cf.includeNextPlans)) return false;
 			if (Boolean(pf.includeBlockers) !== Boolean(cf.includeBlockers)) return false;
 			if ((pf.selectedTimeframe || '') !== (cf.selectedTimeframe || '')) return false;

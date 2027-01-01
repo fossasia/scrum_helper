@@ -124,6 +124,9 @@ function formatLocalDate(date) {
 	return `${year}-${month}-${day}`;
 }
 
+// Shared with main.js and popup.js, which delegate to this single copy.
+window.scrumDateUtils = { formatLocalDate };
+
 function formatDate(dateString) {
 	const date = new Date(dateString);
 	const options = { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' };
@@ -131,6 +134,7 @@ function formatDate(dateString) {
 }
 
 window.formatDate = formatDate;
+window.formatLocalDate = formatLocalDate;
 
 // Converts cacheInput (minutes) to a TTL in ms, falling back to 10 minutes for invalid values.
 function resolveCacheTtlMs(cacheInput) {
@@ -471,6 +475,8 @@ function allIncluded(outputTarget = 'email') {
 	let onlyPRs = false;
 	let onlyRevPRs = false;
 	let onlyMergedPRs = false;
+	let includeUpdatedPRs = true;
+	let includeUpdatedIssues = true;
 	let includeBlockers = true;
 	let includeNextPlans = true;
 
@@ -529,6 +535,8 @@ function allIncluded(outputTarget = 'email') {
 				'onlyPRs',
 				'onlyRevPRs',
 				'onlyMergedPRs',
+				'includeUpdatedPRs',
+				'includeUpdatedIssues',
 				'includeNextPlans',
 			])
 			.then((items) => {
@@ -630,6 +638,8 @@ function allIncluded(outputTarget = 'email') {
 				onlyPRs = items.onlyPRs !== false;
 				onlyRevPRs = items.onlyRevPRs !== false;
 				onlyMergedPRs = items.onlyMergedPRs !== false;
+				includeUpdatedPRs = items.includeUpdatedPRs !== false;
+				includeUpdatedIssues = items.includeUpdatedIssues !== false;
 				includeBlockers = true;
 				includeNextPlans = items.includeNextPlans !== false;
 				console.log('[SCRUM-DEBUG] loaded flags:', {
@@ -637,6 +647,8 @@ function allIncluded(outputTarget = 'email') {
 					onlyPRs,
 					onlyRevPRs,
 					onlyMergedPRs,
+					includeUpdatedPRs,
+					includeUpdatedIssues,
 					includeBlockers,
 					includeNextPlans,
 				});
@@ -1288,11 +1300,16 @@ function allIncluded(outputTarget = 'email') {
 
 			if (isRateLimitResponse(issuesRes) || isRateLimitResponse(prRes)) {
 				window.githubRateLimitExceeded = true;
+				const previousReset = window.rateLimitResetByPlatform?.GitHub ?? null;
+
 				const resetAt =
-					(isRateLimitResponse(issuesRes) ? recordRateLimitReset(issuesRes, 'GitHub') : null) ??
-					(isRateLimitResponse(prRes) ? recordRateLimitReset(prRes, 'GitHub') : null) ??
-					window.rateLimitResetByPlatform?.GitHub ??
-					null;
+					window.rateLimitUtils?.getLatestRateLimitReset?.([issuesRes, prRes], previousReset) ?? previousReset;
+
+				if (resetAt !== null) {
+					window.rateLimitResetByPlatform ??= {};
+					window.rateLimitResetByPlatform.GitHub = resetAt;
+				}
+
 				window.showRateLimitWarning?.(resetAt, 'GitHub');
 			}
 
@@ -1433,7 +1450,8 @@ function allIncluded(outputTarget = 'email') {
 						log('Commit map returned from fetchCommitsForOpenPRs:', commitMap);
 						// Attach commits to PR objects
 						openPRs.forEach((pr) => {
-							pr._allCommits = commitMap[pr.number] || [];
+							const repositoryUrl = window.githubCommitRepositoryUrl(pr);
+							pr._allCommits = repositoryUrl ? commitMap[`${repositoryUrl}#${pr.number}`] || [] : [];
 							log(`Attached ${pr._allCommits.length} commits to PR #${pr.number}`);
 							if (pr._allCommits.length > 0) {
 								log(
@@ -2156,6 +2174,8 @@ function allIncluded(outputTarget = 'email') {
 								onlyPRs,
 								onlyRevPRs,
 								onlyMergedPRs,
+								includeUpdatedPRs,
+								includeUpdatedIssues,
 								includeNextPlans,
 								includeBlockers,
 								selectedTimeframe: storageItems?.selectedTimeframe,
@@ -2800,6 +2820,10 @@ function allIncluded(outputTarget = 'email') {
 							continue;
 						}
 					}
+					if (!isNewPR && !includeUpdatedPRs) {
+						log(`[PR DEBUG] Skipping PR #${number} - updated PRs disabled`);
+						continue;
+					}
 					prAction = isNewPR ? 'Made PR' : 'Updated PR';
 					log(`[PR DEBUG] Including PR #${number} as ${prAction}`);
 				} else if (itemPlatform === 'gitlab') {
@@ -2923,6 +2947,11 @@ function allIncluded(outputTarget = 'email') {
 				// Skip issues that were neither created nor updated within the selected date range
 				if (!isNewIssue && !isUpdatedInRange) {
 					log(`[ISSUE DEBUG] Skipping Issue #${number} - not created or updated in date range`);
+					continue;
+				}
+
+				if (itemPlatform === 'github' && !isNewIssue && !includeUpdatedIssues) {
+					log(`[ISSUE DEBUG] Skipping Issue #${number} - updated issues disabled`);
 					continue;
 				}
 
