@@ -425,6 +425,8 @@ function allIncluded(outputTarget = 'email') {
 	let scrumSubject = null;
 	let startingDate = '';
 	let endingDate = '';
+	let githubBounds;
+	let utcBounds;
 	let platformUsernameLocal = '';
 	const platformUsernames = {
 		github: '',
@@ -694,6 +696,11 @@ function allIncluded(outputTarget = 'email') {
 					}
 				}
 
+				// Resolve local preset boundaries separately: the UTC offset can change during the report.
+				// Custom dates and other platforms keep their existing UTC boundaries.
+				utcBounds = reportBounds('Z');
+				githubBounds = yesterdayContribution || weeklyContribution ? reportBounds('') : utcBounds;
+
 				activePlatforms = Array.isArray(items.selectedPlatforms) ? items.selectedPlatforms : platform ? [platform] : [];
 
 				if (activePlatforms.length === 0) {
@@ -923,6 +930,13 @@ function allIncluded(outputTarget = 'email') {
 		return formatLocalDate(today);
 	}
 
+	function reportBounds(zone) {
+		return {
+			start: new Date(startingDate + 'T00:00:00' + zone),
+			end: new Date(endingDate + 'T23:59:59' + zone),
+		};
+	}
+
 	// Global cache object
 	const githubCache = {
 		data: null,
@@ -1058,30 +1072,6 @@ function allIncluded(outputTarget = 'email') {
 		selectedRepos = Array.isArray(settings.selectedRepos) ? settings.selectedRepos : [];
 		showCommits = settings.showCommits || false;
 
-		// Get the correct date range for cache key
-		let startDateForCache;
-		let endDateForCache;
-		if (yesterdayContribution) {
-			const today = new Date();
-			const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
-			startDateForCache = formatLocalDate(yesterday);
-			endDateForCache = formatLocalDate(yesterday);
-		} else if (weeklyContribution) {
-			const today = new Date();
-			const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
-			startDateForCache = formatLocalDate(weekAgo);
-			endDateForCache = formatLocalDate(today);
-		} else if (startingDate && endingDate) {
-			startDateForCache = startingDate;
-			endDateForCache = endingDate;
-		} else {
-			// Default to last 7 days if no date range is set
-			const today = new Date();
-			const lastWeek = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7);
-			startDateForCache = formatLocalDate(lastWeek);
-			endDateForCache = formatLocalDate(today);
-		}
-
 		const repoMarker =
 			useRepoFilter && selectedRepos.length > 0
 				? selectedRepos
@@ -1096,7 +1086,10 @@ function allIncluded(outputTarget = 'email') {
 			.filter((s) => s && s !== 'all')
 			.sort()
 			.join(',');
-		const cacheKey = `${platformUsernameLocal}-${startDateForCache}-${endDateForCache}-${normalizedOrg || 'all'}-${commitMarker}-${repoMarker}`;
+		const useLocalDates = yesterdayContribution || weeklyContribution;
+		const searchStart = useLocalDates ? githubBounds.start.toISOString().replace('.000Z', 'Z') : startingDate;
+		const searchEnd = useLocalDates ? githubBounds.end.toISOString().replace('.000Z', 'Z') : endingDate;
+		const cacheKey = `${platformUsernameLocal}-${searchStart}-${searchEnd}-${normalizedOrg || 'all'}-${commitMarker}-${repoMarker}`;
 
 		log('Fetching Github data:', {
 			username: platformUsernameLocal,
@@ -1271,15 +1264,8 @@ function allIncluded(outputTarget = 'email') {
 			}
 
 			const [issuesRes, prRes, userRes] = await Promise.all([
-				githubFetchIssues(platformUsernameLocal, githubToken, startDateForCache, endDateForCache, orgName, repoQueries),
-				githubFetchReviews(
-					platformUsernameLocal,
-					githubToken,
-					startDateForCache,
-					endDateForCache,
-					orgName,
-					repoQueries,
-				),
+				githubFetchIssues(platformUsernameLocal, githubToken, searchStart, searchEnd, orgName, repoQueries),
+				githubFetchReviews(platformUsernameLocal, githubToken, searchStart, searchEnd, orgName, repoQueries),
 				userCheckRes, // Reuse the already validated user response
 			]);
 
@@ -1416,37 +1402,8 @@ function allIncluded(outputTarget = 'email') {
 				);
 				// Fetch commits for open PRs (batch) if showCommits is enabled
 				if (openPRs.length && showCommits) {
-					let startDateForCommits;
-					let endDateForCommits;
-					if (yesterdayContribution) {
-						const today = new Date();
-						const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
-						startDateForCommits = formatLocalDate(yesterday);
-						endDateForCommits = formatLocalDate(yesterday);
-					} else if (weeklyContribution) {
-						const today = new Date();
-						const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
-						startDateForCommits = formatLocalDate(weekAgo);
-						endDateForCommits = formatLocalDate(today);
-					} else if (startingDate && endingDate) {
-						startDateForCommits = startingDate;
-						endDateForCommits = endingDate;
-					} else {
-						// Default to last 7 days if no date range is set
-						const today = new Date();
-						const lastWeek = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7);
-						startDateForCommits = formatLocalDate(lastWeek);
-						endDateForCommits = formatLocalDate(today);
-					}
-
 					try {
-						const commitMap = await fetchCommitsForOpenPRs(
-							openPRs,
-							githubToken,
-							startDateForCommits,
-							endDateForCommits,
-							'github',
-						);
+						const commitMap = await fetchCommitsForOpenPRs(openPRs, githubToken, searchStart, searchEnd, 'github');
 						log('Commit map returned from fetchCommitsForOpenPRs:', commitMap);
 						// Attach commits to PR objects
 						openPRs.forEach((pr) => {
@@ -2314,34 +2271,8 @@ function allIncluded(outputTarget = 'email') {
 		githubPrsReviewDataProcessed = {};
 		let i;
 
-		// Get the date range for filtering
-		let startDate;
-		let endDate;
-		if (yesterdayContribution) {
-			const today = new Date();
-			const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
-			startDate = formatLocalDate(yesterday);
-			endDate = formatLocalDate(yesterday);
-		} else if (weeklyContribution) {
-			const today = new Date();
-			const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
-			startDate = formatLocalDate(weekAgo);
-			endDate = formatLocalDate(today);
-		} else if (startingDate && endingDate) {
-			startDate = startingDate;
-			endDate = endingDate;
-		} else {
-			// Default to last 7 days if no date range is set
-			const today = new Date();
-			const lastWeek = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7);
-			startDate = formatLocalDate(lastWeek);
-			endDate = formatLocalDate(today);
-		}
-
-		const startDateTime = new Date(startDate + 'T00:00:00Z');
-		const endDateTime = new Date(endDate + 'T23:59:59Z');
-
-		log('Filtering PR reviews by date range:', { startDate, endDate, startDateTime, endDateTime });
+		const startDate = startingDate;
+		const endDate = endingDate;
 
 		let filteredItems = items;
 		const ghItems = items.filter((i) => (i._platform || platform) === 'github');
@@ -2360,7 +2291,7 @@ function allIncluded(outputTarget = 'email') {
 							if (!review.user || !ghUser || review.user.login.toLowerCase() !== ghUser.toLowerCase()) return false;
 							if (!review.submitted_at) return false;
 							const submittedDate = new Date(review.submitted_at);
-							return submittedDate >= startDateTime && submittedDate <= endDateTime;
+							return submittedDate >= githubBounds.start && submittedDate <= githubBounds.end;
 						});
 
 						return { item, keep: hasValidReview };
@@ -2407,6 +2338,7 @@ function allIncluded(outputTarget = 'email') {
 			if (isAuthoredByUser || !item.pull_request) continue;
 
 			// Check if the PR was actually reviewed/commented on within the date range
+			const { start: startDateTime, end: endDateTime } = itemPlatform === 'github' ? githubBounds : utcBounds;
 			const itemDate = new Date(item.updated_at || item.created_at);
 			log(`PR #${item.number} - itemDate: ${itemDate}, startDateTime: ${startDateTime}, endDateTime: ${endDateTime}`);
 			if (itemDate < startDateTime || itemDate > endDateTime) {
@@ -2436,8 +2368,8 @@ function allIncluded(outputTarget = 'email') {
 				// For yesterday filter, only include PRs that were either:
 				// 1. Created yesterday, OR
 				// 2. Updated yesterday AND the user actually commented yesterday
-				const yesterday = new Date(startDate + 'T00:00:00Z');
-				const today = new Date(endDate + 'T23:59:59Z');
+				const yesterday = startDateTime;
+				const today = endDateTime;
 
 				const wasCreatedYesterday = createdDate >= yesterday && createdDate <= today;
 				const wasUpdatedYesterday = itemDate >= yesterday && itemDate <= today;
@@ -2567,12 +2499,6 @@ function allIncluded(outputTarget = 'email') {
 		}
 	}
 
-	function getDaysBetween(start, end) {
-		const d1 = new Date(start);
-		const d2 = new Date(end);
-		return Math.ceil((d2 - d1) / (1000 * 60 * 60 * 24));
-	}
-
 	async function fetchPrMergedStatusREST(owner, repo, number, headers) {
 		return githubFetchPrMergedStatusREST(owner, repo, number, githubToken);
 	}
@@ -2591,32 +2517,6 @@ function allIncluded(outputTarget = 'email') {
 		if (githubToken) headers.Authorization = `token ${githubToken}`;
 		let useMergedStatus = false;
 		let fallbackToSimple = false;
-
-		// Get the correct date range for days calculation
-		let startDateForRange;
-		let endDateForRange;
-		if (yesterdayContribution) {
-			const today = new Date();
-			const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
-			startDateForRange = formatLocalDate(yesterday);
-			endDateForRange = formatLocalDate(yesterday);
-		} else if (weeklyContribution) {
-			const today = new Date();
-			const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
-			startDateForRange = formatLocalDate(weekAgo);
-			endDateForRange = formatLocalDate(today);
-		} else if (startingDate && endingDate) {
-			startDateForRange = startingDate;
-			endDateForRange = endingDate;
-		} else {
-			// Default to last 7 days if no date range is set
-			const today = new Date();
-			const lastWeek = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7);
-			startDateForRange = formatLocalDate(lastWeek);
-			endDateForRange = formatLocalDate(today);
-		}
-
-		const daysRange = getDaysBetween(startDateForRange, endDateForRange);
 
 		useMergedStatus = true;
 
@@ -2753,6 +2653,7 @@ function allIncluded(outputTarget = 'email') {
 			}
 
 			log('[SCRUM-DEBUG] isMR:', isMR, 'platform:', itemPlatform, 'item:', item);
+			const { start: startDateFilter, end: endDateFilter } = itemPlatform === 'github' ? githubBounds : utcBounds;
 			const html_url = item.html_url;
 			const repository_url = item.repository_url;
 			const project = getProjectName(item, itemPlatform) || 'unknown';
@@ -2770,30 +2671,6 @@ function allIncluded(outputTarget = 'email') {
 				let prAction = '';
 
 				const prCreatedDate = new Date(item.created_at);
-
-				// Get the correct date range for filtering
-				let startDateFilter;
-				let endDateFilter;
-				if (yesterdayContribution) {
-					const today = new Date();
-					const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
-					startDateFilter = new Date(formatLocalDate(yesterday) + 'T00:00:00Z');
-					endDateFilter = new Date(formatLocalDate(yesterday) + 'T23:59:59Z');
-				} else if (weeklyContribution) {
-					const today = new Date();
-					const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
-					startDateFilter = new Date(formatLocalDate(weekAgo) + 'T00:00:00Z');
-					endDateFilter = new Date(formatLocalDate(today) + 'T23:59:59Z');
-				} else if (startingDate && endingDate) {
-					startDateFilter = new Date(startingDate + 'T00:00:00Z');
-					endDateFilter = new Date(endingDate + 'T23:59:59Z');
-				} else {
-					// Default to last 7 days if no date range is set
-					const today = new Date();
-					const lastWeek = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7);
-					startDateFilter = new Date(formatLocalDate(lastWeek) + 'T00:00:00Z');
-					endDateFilter = new Date(formatLocalDate(today) + 'T23:59:59Z');
-				}
 
 				const isNewPR = prCreatedDate >= startDateFilter && prCreatedDate <= endDateFilter;
 				const prUpdatedDate = new Date(item.updated_at);
@@ -2916,33 +2793,10 @@ function allIncluded(outputTarget = 'email') {
 				}
 				continue; // Prevent issue logic from overwriting PR li
 			} else {
-				// Compute date range for filtering
-				let issueStartDateFilter;
-				let issueEndDateFilter;
-				if (yesterdayContribution) {
-					const todayDate = new Date();
-					const yesterdayDate = new Date(todayDate.getTime() - 24 * 60 * 60 * 1000);
-					issueStartDateFilter = new Date(formatLocalDate(yesterdayDate) + 'T00:00:00Z');
-					issueEndDateFilter = new Date(formatLocalDate(yesterdayDate) + 'T23:59:59Z');
-				} else if (weeklyContribution) {
-					const todayDate = new Date();
-					const weekAgo = new Date(todayDate.getTime() - 7 * 24 * 60 * 60 * 1000);
-					issueStartDateFilter = new Date(formatLocalDate(weekAgo) + 'T00:00:00Z');
-					issueEndDateFilter = new Date(formatLocalDate(todayDate) + 'T23:59:59Z');
-				} else if (startingDate && endingDate) {
-					issueStartDateFilter = new Date(startingDate + 'T00:00:00Z');
-					issueEndDateFilter = new Date(endingDate + 'T23:59:59Z');
-				} else {
-					const todayDate = new Date();
-					const lastWeek = new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate() - 7);
-					issueStartDateFilter = new Date(formatLocalDate(lastWeek) + 'T00:00:00Z');
-					issueEndDateFilter = new Date(formatLocalDate(todayDate) + 'T23:59:59Z');
-				}
-
 				const issueCreatedDate = new Date(item.created_at);
 				const issueUpdatedDate = new Date(item.updated_at);
-				const isNewIssue = issueCreatedDate >= issueStartDateFilter && issueCreatedDate <= issueEndDateFilter;
-				const isUpdatedInRange = issueUpdatedDate >= issueStartDateFilter && issueUpdatedDate <= issueEndDateFilter;
+				const isNewIssue = issueCreatedDate >= startDateFilter && issueCreatedDate <= endDateFilter;
+				const isUpdatedInRange = issueUpdatedDate >= startDateFilter && issueUpdatedDate <= endDateFilter;
 
 				// Skip issues that were neither created nor updated within the selected date range
 				if (!isNewIssue && !isUpdatedInRange) {

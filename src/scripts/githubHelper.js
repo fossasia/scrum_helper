@@ -1140,8 +1140,8 @@ async function githubFetchCommits(prs, githubToken, startDate, endDate) {
 		.map((pr) => ({ number: pr.number, repositoryUrl: githubCommitRepositoryUrl(pr) }))
 		.filter(({ repositoryUrl }) => repositoryUrl);
 	if (!identifiedPRs.length) return {};
-	const since = new Date(startDate + 'T00:00:00Z').toISOString();
-	const until = new Date(endDate + 'T23:59:59Z').toISOString();
+	const sinceDate = new Date(startDate.includes('T') ? startDate : startDate + 'T00:00:00Z');
+	const untilDate = new Date(endDate.includes('T') ? endDate : endDate + 'T23:59:59Z');
 	const queries = identifiedPRs
 		.map((pr, idx) => {
 			const repoParts = pr.repositoryUrl.split('/');
@@ -1188,8 +1188,6 @@ async function githubFetchCommits(prs, githubToken, startDate, endDate) {
 			log(`PR #${pr.number} allCommits:`, allCommits);
 			const filteredCommits = allCommits.filter((commit) => {
 				const commitDate = new Date(commit.committedDate);
-				const sinceDate = new Date(since);
-				const untilDate = new Date(until);
 				const isInRange = commitDate >= sinceDate && commitDate <= untilDate;
 				log(`PR #${pr.number} commit "${commit.messageHeadline}" (${commit.committedDate}) - in range: ${isInRange}`);
 				return isInRange;
