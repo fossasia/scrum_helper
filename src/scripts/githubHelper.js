@@ -845,6 +845,7 @@ async function fetchUserRepositories(username, token, org = '') {
             }
         `;
 
+		const repoAliases = new Set();
 		const repoQueries = repoNames
 			.slice(0, 50)
 			.map((repoFullName, i) => {
@@ -852,8 +853,10 @@ async function fetchUserRepositories(username, token, org = '') {
 				if (parts.length !== 2) return '';
 				const owner = parts[0];
 				const repo = parts[1];
+				const alias = `repo${i}`;
+				repoAliases.add(alias);
 				return `
-                repo${i}: repository(owner: "${owner}", name: "${repo}") {
+                ${alias}: repository(owner: "${owner}", name: "${repo}") {
                     ... on Repository {
                         ${repoFields}
                     }
@@ -892,7 +895,15 @@ async function fetchUserRepositories(username, token, org = '') {
 
 			if (graphQLData.errors) {
 				console.error('GraphQL errors fetching repos:', graphQLData.errors);
-				return [];
+				// A repo that is gone or off limits comes back as null, and the others are still usable
+				const onlyUnreadableRepos = graphQLData.errors.every(
+					({ type, path }) =>
+						(type === 'NOT_FOUND' || type === 'FORBIDDEN') &&
+						Array.isArray(path) &&
+						path.length === 1 &&
+						repoAliases.has(path[0]),
+				);
+				if (!graphQLData.data || !onlyUnreadableRepos) return [];
 			}
 
 			const repos = Object.values(graphQLData.data)
