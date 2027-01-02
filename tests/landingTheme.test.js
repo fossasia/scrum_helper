@@ -163,7 +163,7 @@ describe('Landing page Part A: design tokens, pre-paint theme & dark mode toggle
 			expect(icon.classList.contains('text-brand-600')).toBe(false);
 		}
 
-		const sections = Array.from(parsedDoc.querySelectorAll('body > section'));
+		const sections = Array.from(parsedDoc.querySelectorAll('main > section'));
 		expect(sections.length).toBe(7);
 		for (const section of sections) {
 			expect(section.classList.contains('bg-white')).toBe(false);
