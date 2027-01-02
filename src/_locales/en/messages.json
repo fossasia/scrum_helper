@@ -776,6 +776,22 @@
     "message": "Extension settings",
     "description": "Heading for general extension settings section."
   },
+  "themeLabel": {
+    "message": "Theme",
+    "description": "Label for the theme selector."
+  },
+  "themeSystem": {
+    "message": "System",
+    "description": "Follow the browser or operating system color scheme."
+  },
+  "themeLight": {
+    "message": "Light",
+    "description": "Use a light background."
+  },
+  "themeDark": {
+    "message": "Dark",
+    "description": "Use a dark background."
+  },
   "displayModeLabel": {
     "message": "Display Mode",
     "description": "Label for the extension display mode selector."

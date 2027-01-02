@@ -656,6 +656,18 @@
         "message": "Cài đặt tiện ích",
         "description": "Heading for general extension settings section."
     },
+    "themeLabel": {
+        "message": "Giao diện"
+    },
+    "themeSystem": {
+        "message": "Hệ thống"
+    },
+    "themeLight": {
+        "message": "Sáng"
+    },
+    "themeDark": {
+        "message": "Tối"
+    },
     "displayModeLabel": {
         "message": "Chế độ hiển thị",
         "description": "Label for the extension display mode selector."

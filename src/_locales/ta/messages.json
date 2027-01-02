@@ -656,6 +656,18 @@
         "message": "நீட்டிப்பு அமைப்புகள்",
         "description": "Heading for general extension settings section."
     },
+    "themeLabel": {
+        "message": "தீம்"
+    },
+    "themeSystem": {
+        "message": "கணினி அமைப்பு"
+    },
+    "themeLight": {
+        "message": "வெளிர்"
+    },
+    "themeDark": {
+        "message": "அடர்"
+    },
     "displayModeLabel": {
         "message": "காட்சி முறை",
         "description": "Label for the extension display mode selector."

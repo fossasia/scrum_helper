@@ -15,7 +15,7 @@ Landing page: [https://fossasia.github.io/scrum_helper/](https://fossasia.github
 - Generates editable scrum updates based on your selected date range, grouped by repository.
 - Can add your assigned open issues to "What do I plan to do this week?".
 - Integrates directly with compose windows in Google Groups, Gmail, Yahoo Mail, and Outlook.
-- Follows your system's light or dark appearance automatically.
+- Follows your system theme by default, with separate light and dark options.
 
 ## How to install
 
@@ -177,8 +177,8 @@ Download the desktop application for Windows, macOS, or Linux from [GitHub Relea
     *   Switch between a persistent **Side panel** and a traditional **Popup** under **Extension settings**. Side panel is the default where the browser supports it.
     *   *Note: The older standard extension on/off toggle has been removed in favor of this UI flexibility.*
 
-8.  **Automatic Light/Dark Appearance**
-    *   The interface follows your browser/OS color scheme automatically; there is no separate theme toggle.
+8.  **Light and Dark Themes**
+    *   In **Settings** → **Extension settings** → **Theme**, choose **Light** or **Dark** to keep that appearance across sessions. Choose **System** (the default) to follow your browser or operating system.
 
 9.  **Smart Caching & Auto-Generation**
     *   **Auto-Load:** When you open the extension, it instantly restores your previously generated Scrum report if there is a healthy cache in memory.
@@ -192,7 +192,8 @@ Download the desktop application for Windows, macOS, or Linux from [GitHub Relea
 
 - Click the **Generate** button to generate the scrum preview (if not auto-generated).
 - Edit it in the window.
-- Copy the rich HTML using the **Copy** button, or click **Insert to email** to place it in an open compose window.
+- Use **Copy** to keep links and status badges readable on a white background, or **Insert to email** to place the report in an open compose window.
+- When copying a selection, choose **Light** in Settings if your editor keeps white text from the dark theme.
 
 ## Contributing
 

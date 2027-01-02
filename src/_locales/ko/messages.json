@@ -661,6 +661,18 @@
     "message": "확장 프로그램 설정",
     "description": "Heading for general extension settings section."
   },
+  "themeLabel": {
+    "message": "테마"
+  },
+  "themeSystem": {
+    "message": "시스템 설정"
+  },
+  "themeLight": {
+    "message": "라이트"
+  },
+  "themeDark": {
+    "message": "다크"
+  },
   "displayModeLabel": {
     "message": "표시 모드",
     "description": "Label for the extension display mode selector."

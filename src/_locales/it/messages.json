@@ -656,6 +656,18 @@
         "message": "Impostazioni dell'estensione",
         "description": "Heading for general extension settings section."
     },
+    "themeLabel": {
+        "message": "Tema"
+    },
+    "themeSystem": {
+        "message": "Sistema"
+    },
+    "themeLight": {
+        "message": "Chiaro"
+    },
+    "themeDark": {
+        "message": "Scuro"
+    },
     "displayModeLabel": {
         "message": "Modalità di visualizzazione",
         "description": "Label for the extension display mode selector."

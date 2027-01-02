@@ -656,6 +656,18 @@
         "message": "ఎక్స్‌టెన్షన్ సెట్టింగ్‌లు",
         "description": "Heading for general extension settings section."
     },
+    "themeLabel": {
+        "message": "థీమ్"
+    },
+    "themeSystem": {
+        "message": "సిస్టమ్"
+    },
+    "themeLight": {
+        "message": "లైట్"
+    },
+    "themeDark": {
+        "message": "డార్క్"
+    },
     "displayModeLabel": {
         "message": "డిస్ప్లే మోడ్",
         "description": "Label for the extension display mode selector."

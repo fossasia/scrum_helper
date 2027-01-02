@@ -602,6 +602,18 @@
     "extensionSettingsHeading": {
         "message": "扩展设置"
     },
+    "themeLabel": {
+        "message": "主题"
+    },
+    "themeSystem": {
+        "message": "跟随系统"
+    },
+    "themeLight": {
+        "message": "浅色"
+    },
+    "themeDark": {
+        "message": "深色"
+    },
     "displayModeLabel": {
         "message": "显示模式"
     },

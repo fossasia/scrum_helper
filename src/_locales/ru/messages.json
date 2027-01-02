@@ -656,6 +656,18 @@
         "message": "Настройки расширения",
         "description": "Heading for general extension settings section."
     },
+    "themeLabel": {
+        "message": "Тема"
+    },
+    "themeSystem": {
+        "message": "Системная"
+    },
+    "themeLight": {
+        "message": "Светлая"
+    },
+    "themeDark": {
+        "message": "Тёмная"
+    },
     "displayModeLabel": {
         "message": "Режим отображения",
         "description": "Label for the extension display mode selector."

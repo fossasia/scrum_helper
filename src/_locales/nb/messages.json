@@ -656,6 +656,18 @@
         "message": "Utvidelsesinnstillinger",
         "description": "Heading for general extension settings section."
     },
+    "themeLabel": {
+        "message": "Tema"
+    },
+    "themeSystem": {
+        "message": "System"
+    },
+    "themeLight": {
+        "message": "Lyst"
+    },
+    "themeDark": {
+        "message": "Mørkt"
+    },
     "displayModeLabel": {
         "message": "Visningsmodus",
         "description": "Label for the extension display mode selector."

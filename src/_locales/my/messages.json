@@ -656,6 +656,18 @@
         "message": "အပိုဆောင်း ဆက်တင်များ",
         "description": "Heading for general extension settings section."
     },
+    "themeLabel": {
+        "message": "အပြင်အဆင်"
+    },
+    "themeSystem": {
+        "message": "စနစ်အတိုင်း"
+    },
+    "themeLight": {
+        "message": "အလင်း"
+    },
+    "themeDark": {
+        "message": "အမှောင်"
+    },
     "displayModeLabel": {
         "message": "ပြသမှုမုဒ်",
         "description": "Label for the extension display mode selector."

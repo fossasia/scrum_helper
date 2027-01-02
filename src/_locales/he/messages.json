@@ -656,6 +656,18 @@
         "message": "הגדרות תוסף",
         "description": "Heading for general extension settings section."
     },
+    "themeLabel": {
+        "message": "ערכת נושא"
+    },
+    "themeSystem": {
+        "message": "מערכת"
+    },
+    "themeLight": {
+        "message": "בהירה"
+    },
+    "themeDark": {
+        "message": "כהה"
+    },
     "displayModeLabel": {
         "message": "מצב תצוגה",
         "description": "Label for the extension display mode selector."

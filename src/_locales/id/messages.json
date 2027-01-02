@@ -656,6 +656,18 @@
         "message": "Pengaturan ekstensi",
         "description": "Heading for general extension settings section."
     },
+    "themeLabel": {
+        "message": "Tema"
+    },
+    "themeSystem": {
+        "message": "Sistem"
+    },
+    "themeLight": {
+        "message": "Terang"
+    },
+    "themeDark": {
+        "message": "Gelap"
+    },
     "displayModeLabel": {
         "message": "Mode Tampilan",
         "description": "Label for the extension display mode selector."

@@ -376,7 +376,20 @@ document.addEventListener('DOMContentLoaded', () => {
 		}
 	};
 
-	function applyTheme(isDark) {
+	const themeSelect = document.getElementById('themeSelect');
+	const colorSchemeQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
+	let themePreference;
+
+	function applyTheme(preference) {
+		const previous = themePreference ?? 'system';
+		themePreference = preference === 'light' || preference === 'dark' ? preference : 'system';
+		if (themePreference !== previous) renderTheme();
+	}
+
+	function renderTheme() {
+		const theme = themePreference ?? 'system';
+		themeSelect.value = theme;
+		const isDark = theme === 'system' ? Boolean(colorSchemeQuery?.matches) : theme === 'dark';
 		body.classList.toggle('dark-mode', isDark);
 		if (settingsIcon) {
 			settingsIcon.src = isDark ? 'icons/settings-night.png' : 'icons/settings-light.png';
@@ -386,13 +399,24 @@ document.addEventListener('DOMContentLoaded', () => {
 		}
 	}
 
-	if (typeof window.matchMedia === 'function') {
-		const colorSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
-		applyTheme(colorSchemeQuery.matches);
-		colorSchemeQuery.addEventListener('change', (e) => {
-			applyTheme(e.matches);
-		});
+	function saveTheme(theme) {
+		// The popup and side panel can write concurrently. Queue each choice across views.
+		const save = () => browser.storage.local.set({ theme });
+		return navigator.locks?.request?.('scrum-helper-theme', save) ?? save();
 	}
+
+	renderTheme();
+	storageLocalGet('theme').then(({ theme }) => {
+		// A choice made while storage was loading takes precedence.
+		if (themePreference === undefined) applyTheme(theme);
+	});
+	themeSelect.addEventListener('change', () => {
+		applyTheme(themeSelect.value);
+		saveTheme(themePreference).catch((err) => console.error('Failed to save theme:', err));
+	});
+	colorSchemeQuery?.addEventListener('change', () => {
+		if (themeSelect.value === 'system') renderTheme();
+	});
 
 	if (toggleTokenBtn && githubTokenInput) {
 		toggleTokenBtn.addEventListener('click', () => {
@@ -553,6 +577,9 @@ document.addEventListener('DOMContentLoaded', () => {
 			typeof logRedaction === 'function' ? logRedaction(changes) : changes,
 			namespace,
 		);
+		if (namespace === 'local' && changes.theme) {
+			applyTheme(changes.theme.newValue);
+		}
 		if (changes.startingDate || changes.endingDate) {
 			console.log('[POPUP-DEBUG] Date changed in storage, triggering repo fetch.', {
 				startingDate: changes.startingDate?.newValue,
@@ -1292,6 +1319,7 @@ document.addEventListener('DOMContentLoaded', () => {
 			}
 			const reportHtml = sanitizeHtml(scrumReport.innerHTML);
 			const tempDiv = document.createElement('div');
+			tempDiv.className = 'report-copy';
 			tempDiv.innerHTML = reportHtml;
 			if (!(tempDiv.textContent || '').trim()) {
 				this._triggeredByShortcut = false;
@@ -1300,34 +1328,37 @@ document.addEventListener('DOMContentLoaded', () => {
 
 			const darkMode = document.body.classList.contains('dark-mode');
 
-			//remove background styles
-			tempDiv.querySelectorAll('*').forEach((el) => {
-				const text = el.textContent?.trim().toLowerCase();
+			// A note typed directly in the editor has no element to carry the copy colors.
+			for (const node of tempDiv.childNodes) {
+				if (node.nodeType !== Node.TEXT_NODE || !node.textContent.trim()) continue;
+				const span = document.createElement('span');
+				node.replaceWith(span);
+				span.appendChild(node);
+			}
 
-				const isStatusBadge = el.classList.contains('State') || el.classList.contains('state');
-				if (isStatusBadge || text === 'open' || text === 'closed' || text === 'merged' || text === 'draft') {
-					return;
-				}
+			tempDiv.querySelectorAll('*').forEach((el) => {
+				const badge = el.closest('.State, .state');
+				if (el === badge) return;
 
 				el.style.backgroundColor = 'transparent';
 				el.style.background = 'transparent';
 				el.style.backgroundImage = 'none';
+
+				// Formatted text inside a badge should show the badge's own background.
+				if (badge) return;
 
 				const inlineColor = (el.style.color || '').replace(/\s+/g, '').toLowerCase();
 				const isCommitHeadline =
 					el.classList.contains('commitMessageHeadline') ||
 					inlineColor === '#2563eb' ||
 					inlineColor === 'rgb(37,99,235)';
-				const isLink = el.tagName === 'A';
-
-				// Change color only if it is darkmode and not a commit headline and not a PR link
-				if (darkMode && !isCommitHeadline && !isLink) {
+				if (el.closest('a')) {
+					el.style.color = '#3f51b5';
+				} else if (darkMode && !isCommitHeadline) {
 					el.style.color = '#000';
 				}
 			});
 			document.body.appendChild(tempDiv);
-			tempDiv.style.position = 'absolute';
-			tempDiv.style.left = '-9999px';
 
 			const range = document.createRange();
 			range.selectNode(tempDiv);
@@ -1336,7 +1367,7 @@ document.addEventListener('DOMContentLoaded', () => {
 			selection.addRange(range);
 
 			try {
-				document.execCommand('copy');
+				if (!document.execCommand('copy')) throw new Error('Browser rejected the copy command');
 				if (this._triggeredByShortcut) {
 					const notificationKey =
 						browser?.i18n && browser.i18n.getMessage('copiedReportNotification')

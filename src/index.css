@@ -245,7 +245,17 @@ hr,
     font-size: 13px !important;
 }
 
-.dark-mode a {
+/* Copy the report outside the popup so links keep their light-background color. */
+.report-copy {
+    position: absolute;
+    left: -9999px;
+}
+
+.dark-mode .report-copy p {
+    color: #000 !important;
+}
+
+.dark-mode :where(#popupRoot) a {
     color: #00b7ff !important;
 }
 
@@ -580,7 +590,6 @@ hr,
 }
 
 #homeButton {
-    background: none;
     border: none;
     outline: none;
     cursor: pointer;
@@ -592,12 +601,39 @@ hr,
     font-size: 1.1875rem;
 }
 
+.popup-actions button:hover,
 #homeButton:active {
     background: #e5e7eb;
 }
 
+.dark-mode .popup-actions button:hover,
 .dark-mode #homeButton:active {
     background: #374151;
+}
+
+.dark-mode .popup-actions i,
+.dark-mode .extension-version {
+    color: #d1d5db;
+}
+
+.smtp-preset {
+    color: #1d4ed8;
+    background-color: #eff6ff;
+    border-color: #bfdbfe;
+}
+
+.smtp-preset:hover {
+    background-color: #dbeafe;
+}
+
+.dark-mode .smtp-preset {
+    color: #93c5fd;
+    background-color: rgba(30, 58, 138, 0.3);
+    border-color: rgba(30, 64, 175, 0.6);
+}
+
+.dark-mode .smtp-preset:hover {
+    background-color: rgba(30, 64, 175, 0.4);
 }
 
 .dark-mode .token-preview-char {
@@ -1088,8 +1124,8 @@ hr,
     color: #fde68a;
 }
 
-/* Display Mode Dropdown Styles */
-#displayModeSelect {
+/* Settings dropdowns */
+.settings-select {
     appearance: none;
     -webkit-appearance: none;
     -moz-appearance: none;
@@ -1105,7 +1141,7 @@ hr,
     transition: background-color 0.3s ease-in-out, border-color 0.3s ease-in-out, color 0.3s ease-in-out;
 }
 
-#displayModeSelect option {
+.settings-select option {
     padding: 8px 12px;
     font-size: 14px;
     background-color: #fff;
@@ -1113,27 +1149,26 @@ hr,
     border-radius: 14px;
 }
 
-#displayModeSelect option:hover,
-#displayModeSelect option:checked {
+.settings-select option:hover,
+.settings-select option:checked {
     background-color: #3b82f6;
     color: #fff;
 }
 
-/* Dark mode Display Mode Dropdown */
-.dark-mode #displayModeSelect {
+.dark-mode .settings-select {
     background-color: #404040 !important;
     border-color: #505050 !important;
     color: #ffffff !important;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
 }
 
-.dark-mode #displayModeSelect option {
+.dark-mode .settings-select option {
     background-color: #2d2d2d;
     color: #f3f4f6;
 }
 
-.dark-mode #displayModeSelect option:hover,
-.dark-mode #displayModeSelect option:checked {
+.dark-mode .settings-select option:hover,
+.dark-mode .settings-select option:checked {
     background-color: #3b82f6;
     color: #fff;
 }
