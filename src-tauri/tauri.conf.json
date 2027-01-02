@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "scrum-helper",
-  "version": "0.1.0",
+  "version": "../package.json",
   "identifier": "org.fossasia.scrum-helper",
   "build": {
     "frontendDist": "../dist/tauri",

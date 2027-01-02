@@ -72,6 +72,19 @@ describe('Popup version', () => {
 		expect(versionElement.textContent).toBe('');
 	});
 
+	it('keeps the Tauri app version in sync with the Chrome manifest', () => {
+		const tauriConfig = JSON.parse(readFileSync('src-tauri/tauri.conf.json', 'utf8'));
+		const manifest = JSON.parse(readFileSync('src/manifests/chrome.json', 'utf8'));
+		const packageJson = JSON.parse(readFileSync('package.json', 'utf8'));
+
+		const tauriVersion =
+			tauriConfig.version === '../package.json'
+				? packageJson.version
+				: tauriConfig.version;
+
+		expect(tauriVersion).toBe(manifest.version);
+	});
+
 	it('keeps the static website preview in sync with the Chrome manifest', () => {
 		const demo = readTemplate('docs/demo.html');
 		const manifest = JSON.parse(readFileSync('src/manifests/chrome.json', 'utf8'));
