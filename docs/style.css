@@ -618,7 +618,7 @@
 	z-index: 100;
 	padding: var(--space-xs) var(--space-sm);
 	border-radius: 0.375rem;
-	background-color: var(--color-primary, #2563eb);
+	background-color: var(--color-primary-btn, #2563eb);
 	color: #ffffff;
 }
 
