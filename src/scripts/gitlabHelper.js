@@ -143,6 +143,21 @@ function throwIfGitLabRateLimited(res) {
 	if (err) throw err;
 }
 
+/**
+ * Returns true when a non-OK project/MR response should mark the fetch incomplete.
+ * Skips 403/404 because projects commonly disable issues or MRs on GitLab.
+ */
+function shouldFlagGitLabPartialFailure(res) {
+	return Boolean(res && !res.ok && res.status !== 403 && res.status !== 404);
+}
+
+function hasGitLabNextLink(res) {
+	const link = res?.headers?.get?.('link');
+	return typeof link === 'string' && /;\s*rel=["']?next["']?/i.test(link);
+}
+
+const MAX_GITLAB_PAGINATION_PAGES = 20;
+
 class GitLabHelper {
 	constructor(apiBaseUrl = DEFAULT_GITLAB_API_BASE_URL) {
 		this.baseUrl = normalizeGitLabApiBaseUrl(apiBaseUrl);
@@ -156,6 +171,77 @@ class GitLabHelper {
 		};
 		this.calls = 0;
 		this.ownerCall = 0;
+	}
+
+	/**
+	 * Fetches a paginated GitLab list endpoint following X-Next-Page / Link headers.
+	 * Preserves the exact first-page URL for compatibility and marks incomplete if
+	 * a page fails, returns invalid data, or pagination stops at the safety cap.
+	 */
+	async fetchPaginatedList(
+		url,
+		headers,
+		{ maxPages = MAX_GITLAB_PAGINATION_PAGES, firstPageErrorMode = 'incomplete', buildFirstPageError = null } = {},
+	) {
+		let currentUrl = url;
+		let currentPage = 1;
+		const items = [];
+
+		for (;;) {
+			let res;
+			try {
+				res = await fetch(currentUrl, { headers });
+			} catch (err) {
+				if (currentPage === 1) throw err;
+				console.error(`Error fetching page ${currentPage} from ${url}:`, err);
+				return { items, incomplete: true };
+			}
+			throwIfGitLabRateLimited(res);
+			if (!res.ok) {
+				if (currentPage === 1 && firstPageErrorMode === 'throw') {
+					const message = buildFirstPageError
+						? buildFirstPageError(res)
+						: `GitLab API request failed: ${res.status} ${res.statusText}`;
+					throw new Error(message);
+				}
+				const incomplete =
+					currentPage === 1 && firstPageErrorMode === 'skip-403-404' ? shouldFlagGitLabPartialFailure(res) : true;
+				return { items, incomplete };
+			}
+
+			let data;
+			try {
+				data = await res.json();
+			} catch (err) {
+				if (currentPage === 1 && firstPageErrorMode === 'throw') throw err;
+				console.error(`Error parsing JSON from ${currentUrl}:`, err);
+				return { items, incomplete: true };
+			}
+			if (!Array.isArray(data)) {
+				return { items, incomplete: true };
+			}
+			items.push(...data);
+
+			const rawNext = res.headers?.get?.('x-next-page');
+			const trimmedNext = typeof rawNext === 'string' ? rawNext.trim() : '';
+			const hasExplicitNext = trimmedNext !== '' && trimmedNext !== '0';
+			const parsedNext = hasExplicitNext ? Number(trimmedNext) : null;
+			const hasNextLink = !hasExplicitNext && hasGitLabNextLink(res);
+
+			if (!hasExplicitNext && !hasNextLink) {
+				return { items, incomplete: false };
+			}
+
+			const nextPage = parsedNext ?? currentPage + 1;
+			if (!Number.isSafeInteger(nextPage) || nextPage <= currentPage || currentPage >= maxPages) {
+				return { items, incomplete: true };
+			}
+
+			const parsedUrl = new URL(url);
+			parsedUrl.searchParams.set('page', String(nextPage));
+			currentUrl = parsedUrl.toString();
+			currentPage = nextPage;
+		}
 	}
 
 	async getCacheTTL() {
@@ -249,6 +335,7 @@ class GitLabHelper {
 		const isCacheKeyMatch = this.cache.cacheKey === cacheKey;
 
 		if (this.cache.data && isCacheFresh && isCacheKeyMatch) {
+			this.lastFetchIncomplete = false;
 			return this.cache.data;
 		}
 
@@ -272,6 +359,7 @@ class GitLabHelper {
 			this.cache.fetching = true;
 			this.cache.cacheKey = cacheKey;
 			this.cache.queue = queue;
+			this.lastFetchIncomplete = false;
 		}
 
 		// Build headers with optional token
@@ -288,6 +376,7 @@ class GitLabHelper {
 			let allMergeRequests = [];
 			let allIssues = [];
 			let finalUser = null;
+			let hasPartialFailure = false;
 
 			const groups = parseGitlabGroups(orgName);
 			if (groups.length > 0) {
@@ -305,29 +394,26 @@ class GitLabHelper {
 
 					// Fetch group projects for project mapping (including subgroups)
 					const groupProjectsUrl = `${this.baseUrl}/groups/${encodeURIComponent(group)}/projects?per_page=100&include_subgroups=true`;
-					const groupProjectsRes = await fetch(groupProjectsUrl, { headers });
-					throwIfGitLabRateLimited(groupProjectsRes);
-					if (groupProjectsRes.ok) {
-						const projects = await groupProjectsRes.json();
-						allProjects.push(...projects);
+					const groupProjectsResult = await this.fetchPaginatedList(groupProjectsUrl, headers);
+					allProjects.push(...groupProjectsResult.items);
+					if (groupProjectsResult.incomplete) {
+						hasPartialFailure = true;
 					}
 
 					// Fetch group merge requests
 					const groupMRsUrl = `${this.baseUrl}/groups/${encodeURIComponent(group)}/merge_requests?author_username=${encodeURIComponent(username)}&created_after=${startDate}T00:00:00Z&created_before=${endDate}T23:59:59Z&per_page=100&order_by=updated_at&sort=desc`;
-					const groupMRsRes = await fetch(groupMRsUrl, { headers });
-					throwIfGitLabRateLimited(groupMRsRes);
-					if (groupMRsRes.ok) {
-						const mrs = await groupMRsRes.json();
-						allMergeRequests.push(...mrs);
+					const groupMRsResult = await this.fetchPaginatedList(groupMRsUrl, headers);
+					allMergeRequests.push(...groupMRsResult.items);
+					if (groupMRsResult.incomplete) {
+						hasPartialFailure = true;
 					}
 
 					// Fetch group issues
 					const groupIssuesUrl = `${this.baseUrl}/groups/${encodeURIComponent(group)}/issues?author_username=${encodeURIComponent(username)}&created_after=${startDate}T00:00:00Z&created_before=${endDate}T23:59:59Z&per_page=100&order_by=updated_at&sort=desc`;
-					const groupIssuesRes = await fetch(groupIssuesUrl, { headers });
-					throwIfGitLabRateLimited(groupIssuesRes);
-					if (groupIssuesRes.ok) {
-						const issues = await groupIssuesRes.json();
-						allIssues.push(...issues);
+					const groupIssuesResult = await this.fetchPaginatedList(groupIssuesUrl, headers);
+					allIssues.push(...groupIssuesResult.items);
+					if (groupIssuesResult.incomplete) {
+						hasPartialFailure = true;
 					}
 				}
 
@@ -441,33 +527,29 @@ class GitLabHelper {
 
 				// Fetch all projects the user is a member of (including group projects)
 				const membershipProjectsUrl = `${this.baseUrl}/users/${userId}/projects?membership=true&per_page=100&order_by=updated_at&sort=desc`;
-				const membershipProjectsRes = await fetch(membershipProjectsUrl, { headers });
-				throwIfGitLabRateLimited(membershipProjectsRes);
-				if (!membershipProjectsRes.ok) {
-					throw new Error(
-						chrome?.i18n.getMessage('gitlabMembershipError', [
-							membershipProjectsRes.status,
-							membershipProjectsRes.statusText,
-						]) ||
-							`Error fetching GitLab membership projects: ${membershipProjectsRes.status} ${membershipProjectsRes.statusText}`,
-					);
+				const membershipProjectsResult = await this.fetchPaginatedList(membershipProjectsUrl, headers, {
+					firstPageErrorMode: 'throw',
+					buildFirstPageError: (res) =>
+						chrome?.i18n.getMessage('gitlabMembershipError', [res.status, res.statusText]) ||
+						`Error fetching GitLab membership projects: ${res.status} ${res.statusText}`,
+				});
+				if (membershipProjectsResult.incomplete) {
+					hasPartialFailure = true;
 				}
-				const membershipProjects = await membershipProjectsRes.json();
+				const membershipProjects = membershipProjectsResult.items;
 
 				// Fetch all projects the user has contributed to (public, group, etc.)
 				const contributedProjectsUrl = `${this.baseUrl}/users/${userId}/contributed_projects?per_page=100&order_by=updated_at&sort=desc`;
-				const contributedProjectsRes = await fetch(contributedProjectsUrl, { headers });
-				throwIfGitLabRateLimited(contributedProjectsRes);
-				if (!contributedProjectsRes.ok) {
-					throw new Error(
-						chrome?.i18n.getMessage('gitlabContributedError', [
-							contributedProjectsRes.status,
-							contributedProjectsRes.statusText,
-						]) ||
-							`Error fetching GitLab contributed projects: ${contributedProjectsRes.status} ${contributedProjectsRes.statusText}`,
-					);
+				const contributedProjectsResult = await this.fetchPaginatedList(contributedProjectsUrl, headers, {
+					firstPageErrorMode: 'throw',
+					buildFirstPageError: (res) =>
+						chrome?.i18n.getMessage('gitlabContributedError', [res.status, res.statusText]) ||
+						`Error fetching GitLab contributed projects: ${res.status} ${res.statusText}`,
+				});
+				if (contributedProjectsResult.incomplete) {
+					hasPartialFailure = true;
 				}
-				const contributedProjects = await contributedProjectsRes.json();
+				const contributedProjects = contributedProjectsResult.items;
 
 				// Merge and deduplicate projects by project id
 				const allProjectsMap = new Map();
@@ -517,16 +599,18 @@ class GitLabHelper {
 				for (const project of allProjects) {
 					try {
 						const projectMRsUrl = `${this.baseUrl}/projects/${project.id}/merge_requests?author_id=${userId}&created_after=${startDate}T00:00:00Z&created_before=${endDate}T23:59:59Z&per_page=100&order_by=updated_at&sort=desc`;
-						const projectMRsRes = await fetch(projectMRsUrl, { headers });
-						throwIfGitLabRateLimited(projectMRsRes);
-						if (projectMRsRes.ok) {
-							const projectMRs = await projectMRsRes.json();
-							allMergeRequests = allMergeRequests.concat(projectMRs);
+						const projectMRsResult = await this.fetchPaginatedList(projectMRsUrl, headers, {
+							firstPageErrorMode: 'skip-403-404',
+						});
+						allMergeRequests = allMergeRequests.concat(projectMRsResult.items);
+						if (projectMRsResult.incomplete) {
+							hasPartialFailure = true;
 						}
 						// Add small delay to avoid rate limiting
 						await new Promise((resolve) => setTimeout(resolve, 100));
 					} catch (error) {
 						if (error?.rateLimited) throw error;
+						hasPartialFailure = true;
 						console.error(`Error fetching MRs for project ${project.name}:`, error);
 					}
 				}
@@ -535,16 +619,18 @@ class GitLabHelper {
 				for (const project of allProjects) {
 					try {
 						const projectIssuesUrl = `${this.baseUrl}/projects/${project.id}/issues?author_id=${userId}&created_after=${startDate}T00:00:00Z&created_before=${endDate}T23:59:59Z&per_page=100&order_by=updated_at&sort=desc`;
-						const projectIssuesRes = await fetch(projectIssuesUrl, { headers });
-						throwIfGitLabRateLimited(projectIssuesRes);
-						if (projectIssuesRes.ok) {
-							const projectIssues = await projectIssuesRes.json();
-							allIssues = allIssues.concat(projectIssues);
+						const projectIssuesResult = await this.fetchPaginatedList(projectIssuesUrl, headers, {
+							firstPageErrorMode: 'skip-403-404',
+						});
+						allIssues = allIssues.concat(projectIssuesResult.items);
+						if (projectIssuesResult.incomplete) {
+							hasPartialFailure = true;
 						}
 						// Add small delay to avoid rate limiting
 						await new Promise((resolve) => setTimeout(resolve, 100));
 					} catch (error) {
 						if (error?.rateLimited) throw error;
+						hasPartialFailure = true;
 						console.error(`Error fetching issues for project ${project.name}:`, error);
 					}
 				}
@@ -565,26 +651,28 @@ class GitLabHelper {
 				for (const mr of openMRs) {
 					try {
 						const commitsUrl = `${this.baseUrl}/projects/${mr.project_id}/merge_requests/${mr.iid}/commits?per_page=100`;
-						const commitsRes = await fetch(commitsUrl, { headers });
-						throwIfGitLabRateLimited(commitsRes);
-						if (commitsRes.ok) {
-							const commits = await commitsRes.json();
-							mr._allCommits = commits
-								.filter((commit) => {
-									const commitDateStr = commit.committed_date || commit.created_at || commit.authored_date;
-									if (!commitDateStr) return false;
-									const commitDate = new Date(commitDateStr);
-									return commitDate >= sinceDate && commitDate <= untilDate;
-								})
-								.map((commit) => ({
-									messageHeadline: commit.title || commit.message,
-									committedDate: commit.committed_date || commit.created_at || commit.authored_date,
-								}));
+						const commitsResult = await this.fetchPaginatedList(commitsUrl, headers, {
+							firstPageErrorMode: 'skip-403-404',
+						});
+						if (commitsResult.incomplete) {
+							hasPartialFailure = true;
 						}
+						mr._allCommits = commitsResult.items
+							.filter((commit) => {
+								const commitDateStr = commit.committed_date || commit.created_at || commit.authored_date;
+								if (!commitDateStr) return false;
+								const commitDate = new Date(commitDateStr);
+								return commitDate >= sinceDate && commitDate <= untilDate;
+							})
+							.map((commit) => ({
+								messageHeadline: commit.title || commit.message,
+								committedDate: commit.committed_date || commit.created_at || commit.authored_date,
+							}));
 						// Add small delay to avoid rate limiting
 						await new Promise((resolve) => setTimeout(resolve, 100));
 					} catch (error) {
 						if (error?.rateLimited) throw error;
+						hasPartialFailure = true;
 						console.error(`Error fetching commits for GitLab MR ${mr.iid}:`, error);
 					}
 				}
@@ -597,12 +685,17 @@ class GitLabHelper {
 				issues: allIssues,
 				comments: [],
 			};
-			// Only cache the data if no newer request has started since
+			// Only cache the data if no newer request has started since and the fetch completed cleanly
 			if (this.cache.queue === queue) {
-				this.cache.data = gitlabData;
-				this.cache.timestamp = Date.now();
-
-				await this.saveToStorage(gitlabData);
+				this.lastFetchIncomplete = hasPartialFailure;
+				if (!hasPartialFailure) {
+					this.cache.data = gitlabData;
+					this.cache.timestamp = Date.now();
+					await this.saveToStorage(gitlabData);
+				} else {
+					this.cache.data = null;
+					this.cache.timestamp = 0;
+				}
 			}
 
 			// Resolve queued calls
