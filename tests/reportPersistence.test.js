@@ -632,6 +632,244 @@ describe('scrumHelper report persistence on incomplete fetches', () => {
 		expect(storage.store.gitlabLastScrumReportHtml).toBeUndefined();
 	});
 
+	it('follows X-Next-Page in GitLab group mode and persists complete paginated reports', async () => {
+		const yesterdayNoonIso = `${window.scrumDateRangeUtils.getLocalYesterdayString()}T12:00:00Z`;
+		storage.store.platform = 'gitlab';
+		storage.store.selectedPlatforms = ['gitlab'];
+		storage.store.gitlabUsername = 'alice';
+		storage.store.gitlabGroupName = 'my-group';
+
+		fetchImpl = async (url) => {
+			const parsed = new URL(url);
+			const page = parsed.searchParams.get('page') || '1';
+			if (parsed.pathname === '/api/v4/groups/my-group') {
+				return new Response(JSON.stringify({ id: 10, full_path: 'my-group' }), {
+					status: 200,
+					headers: { 'Content-Type': 'application/json' },
+				});
+			}
+			if (parsed.pathname === '/api/v4/groups/my-group/projects') {
+				if (page === '1') {
+					return new Response(JSON.stringify([{ id: 101, name: 'repo-a', path_with_namespace: 'my-group/repo-a' }]), {
+						status: 200,
+						headers: { 'Content-Type': 'application/json', 'X-Next-Page': '2' },
+					});
+				}
+				return new Response(JSON.stringify([{ id: 102, name: 'repo-b', path_with_namespace: 'my-group/repo-b' }]), {
+					status: 200,
+					headers: { 'Content-Type': 'application/json', 'X-Next-Page': '' },
+				});
+			}
+			if (parsed.pathname === '/api/v4/groups/my-group/merge_requests') {
+				if (page === '1') {
+					return new Response(
+						JSON.stringify([
+							{
+								id: 201,
+								iid: 11,
+								title: 'Page 1 MR',
+								web_url: 'https://gitlab.com/my-group/repo-a/-/merge_requests/11',
+								state: 'opened',
+								created_at: yesterdayNoonIso,
+								updated_at: yesterdayNoonIso,
+							},
+						]),
+						{ status: 200, headers: { 'Content-Type': 'application/json', 'X-Next-Page': '2' } },
+					);
+				}
+				return new Response(
+					JSON.stringify([
+						{
+							id: 202,
+							iid: 12,
+							title: 'Page 2 MR',
+							web_url: 'https://gitlab.com/my-group/repo-b/-/merge_requests/12',
+							state: 'opened',
+							created_at: yesterdayNoonIso,
+							updated_at: yesterdayNoonIso,
+						},
+					]),
+					{ status: 200, headers: { 'Content-Type': 'application/json', 'X-Next-Page': '' } },
+				);
+			}
+			if (parsed.pathname === '/api/v4/groups/my-group/issues') {
+				if (page === '1') {
+					return new Response(
+						JSON.stringify([
+							{
+								id: 301,
+								iid: 21,
+								title: 'Page 1 Issue',
+								web_url: 'https://gitlab.com/my-group/repo-a/-/issues/21',
+								state: 'opened',
+								created_at: yesterdayNoonIso,
+								updated_at: yesterdayNoonIso,
+							},
+						]),
+						{ status: 200, headers: { 'Content-Type': 'application/json', 'X-Next-Page': '2' } },
+					);
+				}
+				return new Response(
+					JSON.stringify([
+						{
+							id: 302,
+							iid: 22,
+							title: 'Page 2 Issue',
+							web_url: 'https://gitlab.com/my-group/repo-b/-/issues/22',
+							state: 'opened',
+							created_at: yesterdayNoonIso,
+							updated_at: yesterdayNoonIso,
+						},
+					]),
+					{ status: 200, headers: { 'Content-Type': 'application/json', 'X-Next-Page': '' } },
+				);
+			}
+			if (parsed.pathname === '/api/v4/users') {
+				return new Response(JSON.stringify([{ id: 1, username: 'alice', name: 'Alice' }]), {
+					status: 200,
+					headers: { 'Content-Type': 'application/json' },
+				});
+			}
+			throw new Error(`Unexpected fetch: ${url}`);
+		};
+
+		window.generateScrumReport();
+		await waitForReportIdle();
+
+		expect(window.gitlabHelper.lastFetchIncomplete).toBe(false);
+		expect(storage.store.gitlabCache?.data?.projects).toHaveLength(2);
+		expect(storage.store.gitlabCache?.data?.mergeRequests).toHaveLength(2);
+		expect(storage.store.gitlabCache?.data?.issues).toHaveLength(2);
+		expect(storage.store.lastScrumReportHtml).toContain('#11');
+		expect(storage.store.lastScrumReportHtml).toContain('#12');
+		expect(storage.store.lastScrumReportHtml).toContain('#22');
+	});
+
+	it('marks GitLab group fetch incomplete when paginated follow-up page fails', async () => {
+		const yesterdayNoonIso = `${window.scrumDateRangeUtils.getLocalYesterdayString()}T12:00:00Z`;
+		storage.store.platform = 'gitlab';
+		storage.store.selectedPlatforms = ['gitlab'];
+		storage.store.gitlabUsername = 'alice';
+		storage.store.gitlabGroupName = 'my-group';
+		storage.store.lastScrumReportHtml = '<div>Previous GitLab report</div>';
+		storage.store.gitlabLastScrumReportHtml = '<div>Previous GitLab report</div>';
+
+		fetchImpl = async (url) => {
+			const parsed = new URL(url);
+			const page = parsed.searchParams.get('page') || '1';
+			if (parsed.pathname === '/api/v4/groups/my-group') {
+				return new Response(JSON.stringify({ id: 10, full_path: 'my-group' }), {
+					status: 200,
+					headers: { 'Content-Type': 'application/json' },
+				});
+			}
+			if (parsed.pathname === '/api/v4/groups/my-group/projects') {
+				return new Response(JSON.stringify([{ id: 101, name: 'repo-a', path_with_namespace: 'my-group/repo-a' }]), {
+					status: 200,
+					headers: { 'Content-Type': 'application/json' },
+				});
+			}
+			if (parsed.pathname === '/api/v4/groups/my-group/merge_requests') {
+				if (page === '1') {
+					return new Response(
+						JSON.stringify([
+							{
+								id: 201,
+								iid: 11,
+								title: 'Page 1 MR',
+								web_url: 'https://gitlab.com/my-group/repo-a/-/merge_requests/11',
+								state: 'opened',
+								created_at: yesterdayNoonIso,
+								updated_at: yesterdayNoonIso,
+							},
+						]),
+						{ status: 200, headers: { 'Content-Type': 'application/json', 'X-Next-Page': '2' } },
+					);
+				}
+				return new Response('Server Error', { status: 500 });
+			}
+			if (parsed.pathname === '/api/v4/groups/my-group/issues') {
+				return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+			}
+			if (parsed.pathname === '/api/v4/users') {
+				return new Response(JSON.stringify([{ id: 1, username: 'alice', name: 'Alice' }]), {
+					status: 200,
+					headers: { 'Content-Type': 'application/json' },
+				});
+			}
+			throw new Error(`Unexpected fetch: ${url}`);
+		};
+
+		window.generateScrumReport();
+		await waitForReportIdle();
+
+		expect(window.gitlabHelper.lastFetchIncomplete).toBe(true);
+		expect(document.getElementById('scrumReport').innerHTML).toContain('#11');
+		expect(storage.store.gitlabCache).toBeUndefined();
+		expect(storage.store.lastScrumReportHtml).toBeUndefined();
+		expect(storage.store.gitlabLastScrumReportHtml).toBeUndefined();
+	});
+
+	it('marks GitLab project mode incomplete when a paginated follow-up page fails', async () => {
+		const yesterdayNoonIso = `${window.scrumDateRangeUtils.getLocalYesterdayString()}T12:00:00Z`;
+		storage.store.platform = 'gitlab';
+		storage.store.selectedPlatforms = ['gitlab'];
+		storage.store.gitlabUsername = 'alice';
+		storage.store.lastScrumReportHtml = '<div>Previous GitLab report</div>';
+		storage.store.gitlabLastScrumReportHtml = '<div>Previous GitLab report</div>';
+
+		fetchImpl = async (url) => {
+			const parsed = new URL(url);
+			const page = parsed.searchParams.get('page') || '1';
+			if (parsed.pathname === '/api/v4/users') {
+				return new Response(JSON.stringify([{ id: 1, username: 'alice', name: 'Alice' }]), {
+					status: 200,
+					headers: { 'Content-Type': 'application/json' },
+				});
+			}
+			if (parsed.pathname === '/api/v4/users/1/projects') {
+				if (page === '1') {
+					return new Response(JSON.stringify([{ id: 101, name: 'repo-a', path_with_namespace: 'org/repo-a' }]), {
+						status: 200,
+						headers: { 'Content-Type': 'application/json', 'X-Next-Page': '2' },
+					});
+				}
+				return new Response('Server Error', { status: 500 });
+			}
+			if (parsed.pathname === '/api/v4/users/1/contributed_projects') {
+				return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+			}
+			if (parsed.pathname === '/api/v4/projects/101/merge_requests') {
+				return new Response(
+					JSON.stringify([
+						{
+							iid: 4,
+							title: 'Visible MR',
+							web_url: 'https://gitlab.com/org/repo-a/-/merge_requests/4',
+							state: 'opened',
+							created_at: yesterdayNoonIso,
+							updated_at: yesterdayNoonIso,
+						},
+					]),
+					{ status: 200, headers: { 'Content-Type': 'application/json' } },
+				);
+			}
+			if (parsed.pathname === '/api/v4/projects/101/issues') {
+				return new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+			}
+			throw new Error(`Unexpected fetch: ${url}`);
+		};
+
+		window.generateScrumReport();
+		await waitForReportIdle();
+
+		expect(window.gitlabHelper.lastFetchIncomplete).toBe(true);
+		expect(document.getElementById('scrumReport').innerHTML).toContain('#4');
+		expect(storage.store.gitlabCache).toBeUndefined();
+		expect(storage.store.lastScrumReportHtml).toBeUndefined();
+		expect(storage.store.gitlabLastScrumReportHtml).toBeUndefined();
+	});
+
 	it('marks Codeberg partial search failure incomplete and skips cache and HTML persistence', async () => {
 		storage.store.platform = 'codeberg';
 		storage.store.selectedPlatforms = ['codeberg'];
