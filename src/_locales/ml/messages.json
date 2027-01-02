@@ -656,6 +656,18 @@
         "message": "വിപുലീകരണ ക്രമീകരണങ്ങൾ",
         "description": "Heading for general extension settings section."
     },
+    "themeLabel": {
+        "message": "തീം"
+    },
+    "themeSystem": {
+        "message": "സിസ്റ്റം"
+    },
+    "themeLight": {
+        "message": "ലൈറ്റ്"
+    },
+    "themeDark": {
+        "message": "ഡാർക്ക്"
+    },
     "displayModeLabel": {
         "message": "ഡിസ്പ്ലേ മോഡ്",
         "description": "Label for the extension display mode selector."

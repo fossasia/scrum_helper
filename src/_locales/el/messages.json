@@ -656,6 +656,18 @@
         "message": "Ρυθμίσεις επέκτασης",
         "description": "Heading for general extension settings section."
     },
+    "themeLabel": {
+        "message": "Θέμα"
+    },
+    "themeSystem": {
+        "message": "Σύστημα"
+    },
+    "themeLight": {
+        "message": "Φωτεινό"
+    },
+    "themeDark": {
+        "message": "Σκούρο"
+    },
     "displayModeLabel": {
         "message": "Λειτουργία εμφάνισης",
         "description": "Label for the extension display mode selector."

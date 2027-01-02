@@ -654,6 +654,18 @@
     "message": "توسیع کی ترتیبات",
     "description": "Heading for general extension settings section."
   },
+  "themeLabel": {
+    "message": "تھیم"
+  },
+  "themeSystem": {
+    "message": "سسٹم"
+  },
+  "themeLight": {
+    "message": "روشن"
+  },
+  "themeDark": {
+    "message": "تاریک"
+  },
   "displayModeLabel": {
     "message": "ڈسپلے موڈ",
     "description": "Label for the extension display mode selector."

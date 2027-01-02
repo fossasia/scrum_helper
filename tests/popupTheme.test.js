@@ -49,6 +49,21 @@ describe('Popup theme', () => {
 		browser.storage.local.get.mockResolvedValue({});
 	});
 
+	it('localizes the theme choices without changing the stored values', async () => {
+		const messages = JSON.parse(readFileSync('src/_locales/fr/messages.json', 'utf8'));
+		vi.stubGlobal('browser', { ...browser, i18n: { getMessage: (key) => messages[key]?.message ?? '' } });
+		const { select, choose } = await openPopup({ theme: 'dark' });
+		expect(document.querySelector('label[for="themeSelect"]').textContent).toBe(messages.themeLabel.message);
+		expect(Array.from(select.options, (option) => [option.value, option.textContent])).toEqual([
+			['system', messages.themeSystem.message],
+			['light', messages.themeLight.message],
+			['dark', messages.themeDark.message],
+		]);
+		expect(select.value).toBe('dark');
+		choose('light');
+		expect(browser.storage.local.set).toHaveBeenCalledWith({ theme: 'light' });
+	});
+
 	it('follows the system by default and resumes following it after a manual choice', async () => {
 		const { select, choose, setSystemDark } = await openPopup({ systemDark: true });
 		expect(select.value).toBe('system');
@@ -127,7 +142,8 @@ describe('Popup theme', () => {
 		report.innerHTML =
 			'Draft<br><h3>Yesterday</h3><p>Reviewed <a style="color: white" href="https://example.org/pull/12">' +
 			'<span style="color: white">#12</span></a></p>' +
-			'<div class="State State--purple" style="color: #fff; background-color: #6f42c1"><b>merged</b></div>';
+			'<div class="State State--purple" style="color: #fff; background-color: #6f42c1">' +
+			'<b style="background-color: white">merged</b></div>';
 		report.dispatchEvent(new Event('input'));
 		const original = report.innerHTML;
 		choose('dark');
@@ -155,6 +171,7 @@ describe('Popup theme', () => {
 		expect(copy.querySelector('.State').style.color).toBe('#fff');
 		expect(copy.querySelector('.State').style.backgroundColor).toBe('#6f42c1');
 		expect(copy.querySelector('.State b').style.color).toBe('');
+		expect(copy.querySelector('.State b').style.backgroundColor).toBe('transparent');
 		expect(document.querySelector('.report-copy')).toBeNull();
 		expect(window.getSelection().rangeCount).toBe(0);
 		expect(report.innerHTML).toBe(original);

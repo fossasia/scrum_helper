@@ -590,7 +590,6 @@ hr,
 }
 
 #homeButton {
-    background: none;
     border: none;
     outline: none;
     cursor: pointer;
@@ -602,12 +601,39 @@ hr,
     font-size: 1.1875rem;
 }
 
+.popup-actions button:hover,
 #homeButton:active {
     background: #e5e7eb;
 }
 
+.dark-mode .popup-actions button:hover,
 .dark-mode #homeButton:active {
     background: #374151;
+}
+
+.dark-mode .popup-actions i,
+.dark-mode .extension-version {
+    color: #d1d5db;
+}
+
+.smtp-preset {
+    color: #1d4ed8;
+    background-color: #eff6ff;
+    border-color: #bfdbfe;
+}
+
+.smtp-preset:hover {
+    background-color: #dbeafe;
+}
+
+.dark-mode .smtp-preset {
+    color: #93c5fd;
+    background-color: rgba(30, 58, 138, 0.3);
+    border-color: rgba(30, 64, 175, 0.6);
+}
+
+.dark-mode .smtp-preset:hover {
+    background-color: rgba(30, 64, 175, 0.4);
 }
 
 .dark-mode .token-preview-char {

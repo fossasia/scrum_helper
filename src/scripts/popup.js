@@ -1337,13 +1337,15 @@ document.addEventListener('DOMContentLoaded', () => {
 			}
 
 			tempDiv.querySelectorAll('*').forEach((el) => {
-				if (el.closest('.State, .state')) {
-					return;
-				}
+				const badge = el.closest('.State, .state');
+				if (el === badge) return;
 
 				el.style.backgroundColor = 'transparent';
 				el.style.background = 'transparent';
 				el.style.backgroundImage = 'none';
+
+				// Formatted text inside a badge should show the badge's own background.
+				if (badge) return;
 
 				const inlineColor = (el.style.color || '').replace(/\s+/g, '').toLowerCase();
 				const isCommitHeadline =

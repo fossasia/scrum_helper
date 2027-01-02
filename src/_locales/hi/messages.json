@@ -656,6 +656,18 @@
         "message": "एक्सटेंशन सेटिंग्स",
         "description": "Heading for general extension settings section."
     },
+    "themeLabel": {
+        "message": "थीम"
+    },
+    "themeSystem": {
+        "message": "सिस्टम"
+    },
+    "themeLight": {
+        "message": "लाइट"
+    },
+    "themeDark": {
+        "message": "डार्क"
+    },
     "displayModeLabel": {
         "message": "प्रदर्शन मोड",
         "description": "Label for the extension display mode selector."

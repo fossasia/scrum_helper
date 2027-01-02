@@ -94,22 +94,22 @@
 			<div class="flex justify-between py-0">
 				<h3 id="scrumHelperHeading" class="text-3xl font-semibold cursor-pointer">Scrum Helper</h3>
 				<div class="center flex justify-end">
-					<div class="flex items-center">
+					<div class="popup-actions flex items-center">
 						<button id="homeButton"
-							class="ml-1 p-2 rounded hover:bg-gray-200 dark:hover:bg-gray-700 transition flex items-center justify-center cursor-pointer"
+							class="ml-1 p-2 rounded transition flex items-center justify-center cursor-pointer"
 							data-i18n-title="homeTitle">
-							<i class="fa fa-home text-gray-600 dark:text-gray-300"></i>
+							<i class="fa fa-home text-gray-600"></i>
 						</button>
 						<button id="settingsToggle"
-							class="ml-1 p-2 rounded hover:bg-gray-200 dark:hover:bg-gray-700 transition flex items-center justify-center cursor-pointer"
+							class="ml-1 p-2 rounded transition flex items-center justify-center cursor-pointer"
 							data-i18n-title="settingsTitle">
 							<img id="settingsIcon" src="icons/settings-light.png" alt="Settings"
 								class="cursor-pointer">
 						</button>
 						<button id="mailSettingsToggle" style="display: none;"
-							class="ml-1 p-2 rounded hover:bg-gray-200 dark:hover:bg-gray-700 transition flex items-center justify-center cursor-pointer"
+							class="ml-1 p-2 rounded transition flex items-center justify-center cursor-pointer"
 							data-i18n-title="mailSettingsTitle">
-							<i class="fa fa-envelope text-xl text-gray-600 dark:text-gray-300 cursor-pointer"></i>
+							<i class="fa fa-envelope text-xl text-gray-600 cursor-pointer"></i>
 						</button>
 					</div>
 				</div>
@@ -867,12 +867,12 @@
 						</div>
 
 						<div class="mb-3">
-							<label for="themeSelect" class="text-sm font-medium">Theme</label>
+							<label for="themeSelect" class="text-sm font-medium" data-i18n="themeLabel">Theme</label>
 							<select id="themeSelect"
 								class="settings-select w-full border-2 border-gray-200 bg-gray-200 rounded-xl text-gray-800 p-2 mt-1">
-								<option value="system">System</option>
-								<option value="light">Light</option>
-								<option value="dark">Dark</option>
+								<option value="system" data-i18n="themeSystem">System</option>
+								<option value="light" data-i18n="themeLight">Light</option>
+								<option value="dark" data-i18n="themeDark">Dark</option>
 							</select>
 						</div>
 
@@ -1006,15 +1006,15 @@
 						</div>
 						<div class="mt-2 flex gap-2 mb-2">
 							<button id="presetGmail" type="button"
-								class="flex-1 bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-800/40 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800/60 text-xs py-2.5 px-4 rounded-xl font-semibold transition flex items-center justify-center shadow-sm">
+								class="smtp-preset flex-1 border text-xs py-2.5 px-4 rounded-xl font-semibold transition flex items-center justify-center shadow-sm">
 								Gmail
 							</button>
 							<button id="presetOutlook" type="button"
-								class="flex-1 bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-800/40 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800/60 text-xs py-2.5 px-4 rounded-xl font-semibold transition flex items-center justify-center shadow-sm">
+								class="smtp-preset flex-1 border text-xs py-2.5 px-4 rounded-xl font-semibold transition flex items-center justify-center shadow-sm">
 								Outlook
 							</button>
 							<button id="presetYahoo" type="button"
-								class="flex-1 bg-blue-50 dark:bg-blue-900/30 hover:bg-blue-100 dark:hover:bg-blue-800/40 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800/60 text-xs py-2.5 px-4 rounded-xl font-semibold transition flex items-center justify-center shadow-sm">
+								class="smtp-preset flex-1 border text-xs py-2.5 px-4 rounded-xl font-semibold transition flex items-center justify-center shadow-sm">
 								Yahoo
 							</button>
 						</div>
@@ -1109,7 +1109,7 @@
 				<p class="text-xs text-gray-600 text-center">
 					Made with ❤️ by <a id="fossasiaLink" href="https://fossasia.org" target="_blank"
 						rel="noopener noreferrer" class="font-bold hover:text-blue-600">FOSSASIA</a> •
-					<span class="text-gray-500 dark:text-gray-300">v2.1.5</span>
+					<span class="extension-version text-gray-500">v2.1.5</span>
 				</p>
 			</div>
 		</div>
