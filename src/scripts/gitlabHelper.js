@@ -946,12 +946,14 @@ if (window.PlatformRegistry) {
 						repoStatus.textContent = chrome?.i18n.getMessage('usernameMissingError') || 'Username required';
 					return;
 				}
+				setAvailableRepos?.(null);
 				const repos = await this.fetchUserRepositories(username, items.gitlabToken, org);
 				setAvailableRepos?.(repos);
 				if (repoStatus) repoStatus.textContent = browser.i18n.getMessage('repoLoaded', [repos.length]);
 				const key = makeRepoCacheKey(username, org, 'gitlab', items);
 				browser.storage.local.set({ gitlabRepoCache: { data: repos, cacheKey: key, timestamp: Date.now() } });
 			} catch (err) {
+				context.setRepoLoadError?.(err.message || browser.i18n.getMessage('repoRefetchFailed'));
 				if (repoStatus) repoStatus.textContent = `Error: ${err.message}`;
 			}
 		},
