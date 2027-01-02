@@ -325,6 +325,7 @@ document.addEventListener('DOMContentLoaded', () => {
 			}
 			const container = document.getElementById('assignedIssuesSelector');
 			if (container) {
+				container.textContent = '';
 				container.style.display = 'none';
 				container.classList.add('hidden');
 			}
@@ -1656,6 +1657,7 @@ document.addEventListener('DOMContentLoaded', () => {
 					} else {
 						const container = document.getElementById('assignedIssuesSelector');
 						if (container) {
+							container.textContent = '';
 							container.style.display = 'none';
 							container.classList.add('hidden');
 						}

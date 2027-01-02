@@ -107,8 +107,12 @@ async function fetchIssuesFromCodeberg(scope) {
 		'platformUsername',
 	]);
 	const platform = storage.platform || 'codeberg';
-	const username = (storage.codebergUsername || (platform === 'codeberg' ? storage.platformUsername : '') || '').trim();
-	const token = storage.codebergToken;
+	const account = scope?.accounts?.codeberg;
+	const username = (
+		account?.username ??
+		(storage.codebergUsername || (platform === 'codeberg' ? storage.platformUsername : '') || '')
+	).trim();
+	const token = (account?.token ?? storage.codebergToken ?? '').trim();
 
 	if (!username) {
 		codebergShowTokenWarningForNextPlans({ animate: true });
@@ -129,7 +133,8 @@ async function fetchIssuesFromCodeberg(scope) {
 	let hasMore = true;
 
 	const baseUrl = normalizeCodebergApiBaseUrl(
-		storage.codebergApiBaseUrl || (typeof window !== 'undefined' ? window.codebergApiBaseUrl : undefined),
+		account?.apiBaseUrl ??
+			(storage.codebergApiBaseUrl || (typeof window !== 'undefined' ? window.codebergApiBaseUrl : undefined)),
 	);
 
 	while (hasMore && page <= 4) {
