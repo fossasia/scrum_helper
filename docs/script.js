@@ -111,29 +111,53 @@ document.addEventListener('DOMContentLoaded', () => {
 	 * @returns {{arm: {url: string, format: string, label: string}|null, intel: {url: string, format: string, label: string}|null}|null} Selected macOS assets or null.
 	 */
 	function getMacAsset(assets) {
+		const isArm = (n) => n.includes('arm64') || n.includes('aarch64');
+		const isIntel = (n) => n.includes('x64') || n.includes('x86_64') || n.includes('amd64') || n.includes('intel');
+		// Only a build with no architecture marker (e.g. a universal build) may
+		// stand in for both links; an aarch64/x64 build must not be offered
+		// under the other architecture's link when its counterpart is missing.
+		const hasArchMarker = (n) => isArm(n) || isIntel(n);
+		const isMacArchive = (n) =>
+			(n.endsWith('.tar.gz') || n.endsWith('.zip')) &&
+			(n.includes('darwin') || n.includes('mac') || n.includes('apple'));
 		const dmgArm = assets.find((a) => {
 			const n = a.name.toLowerCase();
-			return n.endsWith('.dmg') && (n.includes('arm64') || n.includes('aarch64'));
+			return n.endsWith('.dmg') && isArm(n);
 		});
 		const dmgIntel = assets.find((a) => {
 			const n = a.name.toLowerCase();
-			return n.endsWith('.dmg') && (n.includes('x64') || n.includes('x86_64') || n.includes('intel'));
+			return n.endsWith('.dmg') && isIntel(n);
 		});
-		const dmg = assets.find((a) => a.name.toLowerCase().endsWith('.dmg'));
+		// Architecture-marked archives serve their matching link when no DMG
+		// for that architecture is present.
+		const tarArm = assets.find((a) => {
+			const n = a.name.toLowerCase();
+			return isMacArchive(n) && isArm(n);
+		});
+		const tarIntel = assets.find((a) => {
+			const n = a.name.toLowerCase();
+			return isMacArchive(n) && isIntel(n);
+		});
+		const dmg = assets.find((a) => {
+			const n = a.name.toLowerCase();
+			return n.endsWith('.dmg') && !hasArchMarker(n);
+		});
 		const tar = assets.find((a) => {
 			const n = a.name.toLowerCase();
-			return (
-				(n.endsWith('.tar.gz') || n.endsWith('.zip')) &&
-				(n.includes('darwin') || n.includes('mac') || n.includes('apple'))
-			);
+			return isMacArchive(n) && !hasArchMarker(n);
 		});
 
+		const archiveItem = (asset, archLabel) => {
+			if (!asset) return null;
+			const format = asset.name.toLowerCase().endsWith('.zip') ? '.zip' : '.tar.gz';
+			return { url: asset.browser_download_url, format, label: `macOS ${archLabel} (${format})` };
+		};
 		const armItem = dmgArm
 			? { url: dmgArm.browser_download_url, format: '.dmg', label: 'macOS Apple Silicon (.dmg)' }
-			: null;
+			: archiveItem(tarArm, 'Apple Silicon');
 		const intelItem = dmgIntel
 			? { url: dmgIntel.browser_download_url, format: '.dmg', label: 'macOS Intel (.dmg)' }
-			: null;
+			: archiveItem(tarIntel, 'Intel');
 		const fallbackFormat = tar ? (tar.name.toLowerCase().endsWith('.zip') ? '.zip' : '.tar.gz') : '.dmg';
 		const fallbackItem = dmg
 			? { url: dmg.browser_download_url, format: '.dmg', label: 'macOS (.dmg)' }

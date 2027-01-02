@@ -208,4 +208,143 @@ const GITHUB_RELEASES_API_URL = 'https://api.github.com/repos/fossasia/scrum_hel
 		expect(cta.hasAttribute('target')).toBe(false);
 		expect(document.getElementById('win-download').getAttribute('href')).toContain('x64-setup.exe');
 	});
+
+	it.each([
+		['aarch64', 'mac-arm-download', 'mac-intel-download', 'macOS Intel (.dmg)'],
+		['x64', 'mac-intel-download', 'mac-arm-download', 'macOS Apple Silicon (.dmg)'],
+		['amd64', 'mac-intel-download', 'mac-arm-download', 'macOS Apple Silicon (.dmg)'],
+	])(
+		'does not offer a %s-only macOS build under the other architecture link',
+		async (arch, presentId, missingId, missingLabel) => {
+			const assets = [
+				{
+					name: `scrum-helper_0.1.0_${arch}.dmg`,
+					browser_download_url: `https://github.com/fossasia/scrum_helper/releases/download/v2.1.5/scrum-helper_0.1.0_${arch}.dmg`,
+				},
+			];
+			vi.stubGlobal(
+				'fetch',
+				vi.fn(async (url) => {
+					if (url === './releases.json') {
+						return new Response(JSON.stringify({ assets }), {
+							status: 200,
+							headers: { 'Content-Type': 'application/json' },
+						});
+					}
+					throw new Error(`Unexpected fetch to ${url}`);
+				}),
+			);
+
+			await bootLandingScript();
+
+			const presentLink = document.getElementById(presentId);
+			expect(presentLink.getAttribute('href')).toContain(`_${arch}.dmg`);
+			expect(presentLink.hasAttribute('download')).toBe(true);
+
+			const missingLink = document.getElementById(missingId);
+			expect(missingLink.getAttribute('href')).toBe('https://github.com/fossasia/scrum_helper/releases/latest');
+			expect(missingLink.hasAttribute('download')).toBe(false);
+			expect(document.getElementById(`${missingId}-label`).textContent).toBe(missingLabel);
+		},
+	);
+
+	it('still offers a macOS build with no architecture marker under both links', async () => {
+		const assets = [
+			{
+				name: 'scrum-helper_0.1.0_universal.dmg',
+				browser_download_url:
+					'https://github.com/fossasia/scrum_helper/releases/download/v2.1.5/scrum-helper_0.1.0_universal.dmg',
+			},
+		];
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url) => {
+				if (url === './releases.json') {
+					return new Response(JSON.stringify({ assets }), {
+						status: 200,
+						headers: { 'Content-Type': 'application/json' },
+					});
+				}
+				throw new Error(`Unexpected fetch to ${url}`);
+			}),
+		);
+
+		await bootLandingScript();
+
+		expect(document.getElementById('mac-arm-download').getAttribute('href')).toContain('_universal.dmg');
+		expect(document.getElementById('mac-intel-download').getAttribute('href')).toContain('_universal.dmg');
+	});
+
+	it('offers architecture-marked macOS archives under their matching links when no DMG is present', async () => {
+		const assets = [
+			{
+				name: 'scrum-helper_0.1.0_darwin_arm64.tar.gz',
+				browser_download_url:
+					'https://github.com/fossasia/scrum_helper/releases/download/v2.1.5/scrum-helper_0.1.0_darwin_arm64.tar.gz',
+			},
+			{
+				name: 'scrum-helper_0.1.0_mac_amd64.zip',
+				browser_download_url:
+					'https://github.com/fossasia/scrum_helper/releases/download/v2.1.5/scrum-helper_0.1.0_mac_amd64.zip',
+			},
+		];
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url) => {
+				if (url === './releases.json') {
+					return new Response(JSON.stringify({ assets }), {
+						status: 200,
+						headers: { 'Content-Type': 'application/json' },
+					});
+				}
+				throw new Error(`Unexpected fetch to ${url}`);
+			}),
+		);
+
+		await bootLandingScript();
+
+		const armLink = document.getElementById('mac-arm-download');
+		expect(armLink.getAttribute('href')).toContain('_darwin_arm64.tar.gz');
+		expect(armLink.hasAttribute('download')).toBe(true);
+		expect(document.getElementById('mac-arm-download-label').textContent).toBe(
+			'macOS Apple Silicon (.tar.gz)',
+		);
+
+		const intelLink = document.getElementById('mac-intel-download');
+		expect(intelLink.getAttribute('href')).toContain('_mac_amd64.zip');
+		expect(intelLink.hasAttribute('download')).toBe(true);
+		expect(document.getElementById('mac-intel-download-label').textContent).toBe('macOS Intel (.zip)');
+	});
+
+	it('does not offer a single-architecture macOS archive under the other architecture link', async () => {
+		const assets = [
+			{
+				name: 'scrum-helper_0.1.0_darwin_arm64.tar.gz',
+				browser_download_url:
+					'https://github.com/fossasia/scrum_helper/releases/download/v2.1.5/scrum-helper_0.1.0_darwin_arm64.tar.gz',
+			},
+		];
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url) => {
+				if (url === './releases.json') {
+					return new Response(JSON.stringify({ assets }), {
+						status: 200,
+						headers: { 'Content-Type': 'application/json' },
+					});
+				}
+				throw new Error(`Unexpected fetch to ${url}`);
+			}),
+		);
+
+		await bootLandingScript();
+
+		expect(document.getElementById('mac-arm-download').getAttribute('href')).toContain(
+			'_darwin_arm64.tar.gz',
+		);
+		const intelLink = document.getElementById('mac-intel-download');
+		expect(intelLink.getAttribute('href')).toBe('https://github.com/fossasia/scrum_helper/releases/latest');
+		expect(intelLink.hasAttribute('download')).toBe(false);
+		expect(document.getElementById('mac-intel-download-label').textContent).toBe('macOS Intel (.dmg)');
+	});
 });
