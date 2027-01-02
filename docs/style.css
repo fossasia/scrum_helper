@@ -609,3 +609,25 @@
 		transition: none;
 	}
 }
+
+/* Keyboard accessibility: skip link and a visible focus indicator */
+.skip-link {
+	position: absolute;
+	left: var(--space-sm);
+	top: -100%;
+	z-index: 100;
+	padding: var(--space-xs) var(--space-sm);
+	border-radius: 0.375rem;
+	background-color: var(--color-primary, #2563eb);
+	color: #ffffff;
+}
+
+.skip-link:focus-visible {
+	top: var(--space-sm);
+}
+
+a:focus-visible,
+button:focus-visible {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: 2px;
+}
