@@ -628,6 +628,11 @@
 
 a:focus-visible,
 button:focus-visible {
-	outline: 2px solid var(--focus-ring);
+	outline: 2px solid var(--color-primary-btn); box-shadow: 0 0 0 4px var(--focus-ring);
 	outline-offset: 2px;
+}
+
+
+#main-content {
+	scroll-margin-top: 4rem;
 }
